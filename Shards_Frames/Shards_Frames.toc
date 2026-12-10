@@ -1,0 +1,21 @@
+## Interface: 16001
+## Title: |cff7fc8ffShards|r UI · Frames
+## Notes: Unit frames, cast bars and your buffs. Loaded by Shards UI when one is on.
+## Version: 0.2.0
+## Dependencies: Shards
+## LoadOnDemand: 1
+## X-Shards-Pack: Frames
+
+BarFX.lua
+UnitFrames\UnitFrame.lua
+UnitFrames\Preview.lua
+UnitFrames\UnitFrames.lua
+GroupFrames\GroupFrames.lua
+GroupFrames\Raid.lua
+ClickCasting\ClickCasting.lua
+ClickCasting\ClickCastingConfig.lua
+ClickCasting\ClickCastingHint.lua
+CastBars\CastBar.lua
+CastBars\CastBars.lua
+BreathBar\BreathBar.lua
+Auras\Auras.lua

@@ -1,0 +1,88 @@
+local ns = Shards -- the core's namespace (this file is part of a load-on-demand pack)
+if not ns.Input:IsPad() then return end
+
+-- Bags and bank with a gamepad (the base: Bags.lua). Blizzard's navigation drives them
+-- (docs/PAD_FLOW.md): the item buttons are its secure ones, so A and X must be its clicks.
+--
+--   A   picks an item up, then puts it on another slot (moves, swaps, stacks)
+--   X   uses, equips or opens it; attaches it while a letter is being written
+--   Y   its menu: put it on the action bar, split, destroy
+--   B   puts back what is held, then closes
+
+local M = ns:GetModule("Bags")
+local pickupItem = C_Container.PickupContainerItem
+
+-- items came or went: Blizzard's navigation collects the tiles again
+local refresh = M.Window.Refresh
+function M.Window:Refresh(...)
+  refresh(self, ...)
+  if self.shown and #self.shown ~= self.padCount then
+    self.padCount = #self.shown
+    ns.Pad:Refresh(self)
+  end
+end
+
+-- "Put on action bar" hands the item to the Gamepad Bars' placing mode: the bags
+-- close, the bar lights up, and the button combination you press is where it goes
+local rows = M.ItemMenuRows
+function M:ItemMenuRows(items, tile, item, name)
+  local bars = ns:IsModuleActive("GamepadBars") and ns:GetModule("GamepadBars")
+  table.insert(items, { text = "Put on action bar", disabled = not bars or InCombatLockdown(),
+    func = function()
+      if bars and bars:StartBinding(function() pickupItem(item.bag, item.slot) end, name) then
+        self:CloseBags()
+      end
+    end })
+  if bars then
+    table.insert(items, { text = "Edit action bar", func = function()
+      if bars:StartEditing() then self:CloseBags() end
+    end })
+  end
+  rows(self, items, tile, item, name)
+end
+
+function M:PadItemMenu()
+  local cur = ns.Pad:Current()
+  if cur then self:ItemMenu(cur) end
+end
+
+-- The gamepad radial's Character opens the backpack too, in the same frame
+-- (GamepadRadial.lua ToggleCharacterAndOpenBags). Our character window lists
+-- what fits each slot itself: the bags stay as they are.
+local replace = M.ReplaceBlizzard
+function M:ReplaceBlizzard()
+  replace(self)
+  if _G.ToggleCharacter then
+    hooksecurefunc("ToggleCharacter", function(tab)
+      if tab == "PaperDollFrame" and self.actionQueued then self.pendingAction = nil end
+    end)
+  end
+end
+
+local function hints(cur)
+  if GetCursorInfo() then return { PAD1 = "Place" } end
+  if cur and cur.shItem then
+    -- the game's right click attaches it while a letter is being written
+    local letter = _G.SendMailFrame and _G.SendMailFrame:IsVisible()
+    return { PAD1 = "Pick up", PAD3 = letter and "Attach" or nil, PAD4 = "More" }
+  end
+end
+
+local create = M.CreateWindow
+function M:CreateWindow(kind)
+  local f = create(self, kind)
+  if kind == "bags" then
+    ns.Pad:Attach(f, {
+      drive = "blizzard", own = true,
+      close = function() self:CloseBags() end,
+      hints = hints,
+      actions = { PAD4 = { nil, function() self:PadItemMenu() end } },
+      -- the item's right click, as a secure click
+      secure = { PAD3 = { label = "Use", button = "RightButton",
+        match = function(cur) return cur.shItem ~= nil and not GetCursorInfo() end } },
+    })
+  else
+    ns.Pad:Attach(f, { drive = "blizzard", own = true, close = function(win) win:Hide() end })
+  end
+  return f
+end

@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: |cff7fc8ffShards|r UI · Social
+## Notes: Chat, chat bubbles and emotes. Loaded by Shards UI when one is on.
+## Version: 0.2.0
+## Dependencies: Shards
+## LoadOnDemand: 1
+## X-Shards-Pack: Social
+
+Chat\Chat.lua
+Chat\ChatLines.lua
+Chat\ChatInput.lua
+Chat\ChatCopy.lua
+Chat\ChatPlayers.lua
+Chat\LinkWindow.lua
+Chat\ChatPad.lua
+Emotes\Emotes.lua
+ChatBubbles\ChatBubbles.lua

@@ -1,0 +1,15 @@
+## Interface: 16001
+## Title: |cff7fc8ffShards|r UI · Combat
+## Notes: Combat text, damage meter and buff reminders. Loaded by Shards UI when one is on.
+## Version: 0.2.0
+## Dependencies: Shards
+## LoadOnDemand: 1
+## X-Shards-Pack: Combat
+
+CombatText\CombatText.lua
+Meter\Meter.lua
+Meter\MeterSim.lua
+Meter\MeterPad.lua
+MissingBuffs\Catalogue.lua
+MissingBuffs\MissingBuffs.lua
+MissingBuffs\MissingBuffsConfig.lua

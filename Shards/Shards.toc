@@ -1,0 +1,67 @@
+## Interface: 16001
+## Title: |cff7fc8ffShards|r UI
+## Notes: All-in-one UI with gamepad support. Features come in packs (Shards_*), loaded only when used.
+## Version: 0.2.0
+## SavedVariables: ShardsDB
+## SavedVariablesPerCharacter: ShardsCharDB
+
+# Locales
+Locales\enUS.lua
+
+# Core (order matters)
+Core\Init.lua
+Core\Compat.lua
+Core\Utils.lua
+Core\Catalogue.lua
+Core\Settings.lua
+Core\Input.lua
+Core\Database.lua
+Core\Pad\Profile.lua
+Core\Fade.lua
+Core\Packs.lua
+Core\Profiles.lua
+Core\CVars.lua
+Core\Theme.lua
+Core\Combo.lua
+Core\Tips.lua
+Core\TipsBlizzard.lua
+Core\Hint.lua
+Core\Kit.lua
+Core\Skin.lua
+Core\Role.lua
+Core\Gear.lua
+Core\Inventory.lua
+Core\ItemTile.lua
+Core\Tooltip.lua
+Core\Modules.lua
+Core\Context.lua
+Core\Movers.lua
+Core\Windows.lua
+Core\EditMode.lua
+Core\Gamepad.lua
+Core\Screen.lua
+Core\Pad\Bridge.lua
+Core\Pad\Sticks.lua
+Core\Pad\Focus.lua
+Core\Pad\Hints.lua
+Core\Pad\Keys.lua
+Core\Pad\Walk.lua
+Core\Pad\Window.lua
+Core\Pad\Combat.lua
+Core\Pad\Adapt.lua
+Core\Popup.lua
+Core\Reset.lua
+Core\Commands.lua
+
+# Settings window
+Config\Widgets.lua
+Config\Page.lua
+Config\Config.lua
+Config\Quick.lua
+Config\PanelPreview.lua
+Config\Tour.lua
+Config\Setup.lua
+Config\SetupPad.lua
+
+# Startup wiring (must be last)
+Core\Bootstrap.lua

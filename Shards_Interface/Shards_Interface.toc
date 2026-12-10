@@ -1,0 +1,47 @@
+## Interface: 16001
+## Title: |cff7fc8ffShards|r UI · Interface
+## Notes: Minimap, top strip, tooltips, item tooltips, trainer, character window and Blizzard window looks. Loaded by Shards UI when one is on.
+## Version: 0.2.0
+## Dependencies: Shards
+## LoadOnDemand: 1
+## X-Shards-Pack: Interface
+
+Strip\Strip.lua
+Strip\OneWindow.lua
+Strip\StripPad.lua
+GroupMode\GroupMode.lua
+Minimap\Minimap.lua
+Tooltips\Style.lua
+Tooltips\UnitCard.lua
+Tooltips\ObjectCard.lua
+Tooltips\Tooltips.lua
+ItemTips\ItemTip.lua
+ItemTips\ItemTipPad.lua
+ItemTips\SkinTooltip.lua
+ItemTips\ItemTips.lua
+Skins\Skins.lua
+Skins\Common.lua
+Skins\Tracker.lua
+Skins\GameMenu.lua
+Skins\GameMenuPad.lua
+Skins\Popups.lua
+Skins\Alerts.lua
+Skins\WorldRefresh.lua
+Skins\ItemText.lua
+Skins\Talents.lua
+Skins\TalentsPad.lua
+Skins\Legacy.lua
+Skins\LegacyPad.lua
+Spellbook\Spellbook.lua
+Spellbook\SpellbookPad.lua
+Trainer\Trainer.lua
+Trainer\TrainerPad.lua
+Professions\ProfessionsData.lua
+Professions\Professions.lua
+Professions\ProfessionsDock.lua
+Professions\ProfessionsPad.lua
+Professions\ProfessionsDockPad.lua
+Character\CharacterData.lua
+Character\Character.lua
+Character\CharacterTabs.lua
+Character\CharacterPad.lua

@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: |cff7fc8ffShards|r UI · Nameplates
+## Notes: Enemy nameplates. Loaded by Shards UI when on.
+## Version: 0.2.0
+## Dependencies: Shards
+## LoadOnDemand: 1
+## X-Shards-Pack: Nameplates
+
+Plate.lua
+Nameplates.lua

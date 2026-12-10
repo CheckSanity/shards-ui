@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: |cff7fc8ffShards|r UI · Hunter
+## Notes: Hunter tools: hawk tracker. Loaded by Shards UI for hunters.
+## Version: 0.2.0
+## Dependencies: Shards
+## LoadOnDemand: 1
+## X-Shards-Pack: Hunter
+
+Hawks.lua

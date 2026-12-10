@@ -1,0 +1,13 @@
+# OS / editors
+Thumbs.db
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Packaged releases
+dist/
+*.zip
+
+# Claude local settings
+.claude/settings.local.json

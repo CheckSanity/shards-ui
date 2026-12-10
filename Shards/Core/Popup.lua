@@ -1,0 +1,190 @@
+local addonName, ns = ...
+
+-- ns.Popup — every question Shards asks (yes / no, or a name to type).
+--
+--   ns.Popup:Show(name, text1, text2, data)  -- as StaticPopup_Show, for a
+--                                            -- dialog in StaticPopupDialogs
+--   ns.Popup:Ask({ text, accept = fn, acceptText, cancelText, danger })
+--
+-- Desktop: Blizzard's StaticPopup, as before. With Blizzard's gamepad UI on
+-- (also when it was only just turned on, Core/Input.lua) a popup is a window of Blizzard's navigation, and
+-- shown from our code it is taken in from our call: that taints its state and
+-- gamepad targeting is refused (docs/GAMEPAD.md "Taint"). There the same
+-- dialog is drawn by us, as a pad window of our own (ns.Pad:Window): its
+-- text, its buttons, its edit box; OnShow / OnAccept / OnCancel get a
+-- stand-in for the popup (editBox, EditBox, GetEditBox, data, data2), so the
+-- dialog definitions stay as they are. A picks, B cancels.
+
+local Popup = {}
+ns.Popup = Popup
+
+local W, PAD = 340, 16
+
+local function padUI()
+  return ns.Pad ~= nil and ns.Pad:Live() and true or false
+end
+
+-- true: questions are ours (Blizzard's gamepad UI is on)
+function Popup:PadUI() return padUI() end
+
+local function build()
+  local Theme, Kit = ns.Theme, ns.Kit
+  local f = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+  f:SetFrameStrata("FULLSCREEN_DIALOG")
+  f:SetPoint("TOP", UIParent, "TOP", 0, -160)
+  f:SetWidth(W)
+  f:EnableMouse(true)
+  f:SetClampedToScreen(true)
+  Kit:Panel(f)
+  Theme:CreateShadow(f, 3)
+  f.text = Theme:CreateFontString(f, 13, "OVERLAY", nil, "medium")
+  f.text:SetPoint("TOPLEFT", PAD, -PAD)
+  f.text:SetPoint("TOPRIGHT", -PAD, -PAD)
+  f.text:SetJustifyH("LEFT")
+  f.text:SetSpacing(3)
+  f.text:SetTextColor(Theme:Color("text"))
+
+  local eb = CreateFrame("EditBox", nil, f)
+  eb:SetHeight(28)
+  eb:SetAutoFocus(false)
+  eb:SetFont(Theme:Font("medium"), 12, "")
+  eb:SetTextColor(Theme:Color("text"))
+  eb:SetTextInsets(8, 8, 0, 0)
+  eb.bg = eb:CreateTexture(nil, "BACKGROUND")
+  eb.bg:SetAllPoints()
+  eb.bg:SetColorTexture(Theme:Color("raised"))
+  eb:SetScript("OnEnterPressed", function() Popup:Answer(true) end)
+  eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  f.editBox = eb
+
+  f.yes = Kit:Button(f, "OK", "primary", function() Popup:Answer(true) end, 110)
+  f.no = Kit:Button(f, "Cancel", "secondary", function() Popup:Answer(false) end, 110)
+  f.no:SetPoint("BOTTOMRIGHT", -PAD, PAD)
+  f.yes:SetPoint("RIGHT", f.no, "LEFT", -8, 0)
+  f:Hide()
+
+  ns.Pad:Window(f, { close = function() Popup:Answer(false) end })
+  Popup.frame = f
+  return f
+end
+
+-- what the dialog's own functions get as "the popup"
+local function standIn(f, data, data2)
+  local eb = f.editBox
+  return {
+    data = data, data2 = data2, editBox = eb, EditBox = eb,
+    GetEditBox = function() return eb end,
+    Hide = function() Popup:Close() end,
+    text = f.text,
+  }
+end
+
+local function open(spec)
+  local f = Popup.frame or build()
+  if f:IsShown() then Popup:Close(true) end
+  Popup.spec = spec
+  f.text:SetText(spec.text or "")
+  f.yes:SetLabel(spec.acceptText or OKAY or "OK", true)
+  f.no:SetLabel(spec.cancelText or CANCEL or "Cancel", true)
+  ns.Kit:DressButton(f.yes, spec.danger and "danger" or "primary")
+  f.no:SetShown(spec.cancelText ~= false)
+  local eb = f.editBox
+  eb:SetText("")
+  eb:SetMaxLetters(spec.maxLetters or 0)
+  eb:SetShown(spec.input and true or false)
+  eb:ClearAllPoints()
+  eb:SetPoint("TOPLEFT", f.text, "BOTTOMLEFT", 0, -12)
+  eb:SetPoint("TOPRIGHT", f.text, "BOTTOMRIGHT", 0, -12)
+  local th = ns.Compat.Plain(f.text:GetStringHeight()) or 16
+  f:SetHeight(PAD + th + (spec.input and (12 + 28) or 0) + 16 + 30 + PAD)
+  f:Show()
+  f:Raise()
+  if spec.onShow then pcall(spec.onShow) end
+  PlaySound(SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPEN or 850)
+  -- the pad starts on the answer (after FCM has taken the window in)
+  C_Timer.After(0, function() ns.Pad:Refresh(f); ns.Pad:FocusFirst(f, spec.careful and f.no) end)
+end
+
+-- yes: accept; no: cancel. Either way the dialog closes first (its accept
+-- may open another).
+function Popup:Answer(yes)
+  local spec = self.spec
+  if not spec then return end
+  self:Close(true)
+  local fn = yes and spec.accept or spec.cancel
+  if fn then ns:SafeCall("Popup:answer", fn) end
+end
+
+function Popup:Close(quiet)
+  local f = self.frame
+  self.spec = nil
+  if f and f:IsShown() then
+    if f.editBox:HasFocus() then f.editBox:ClearFocus() end
+    f:Hide()
+    if not quiet then PlaySound(SOUNDKIT and SOUNDKIT.IG_MAINMENU_CLOSE or 851) end
+  end
+end
+
+-- A question of our own (no StaticPopupDialogs entry): Blizzard's popups
+-- (ABANDON_QUEST...) run Blizzard's own code, so with a pad we ask in our
+-- words and do the game call ourselves.
+--   spec: text, accept(text), cancel(), acceptText, cancelText, danger,
+--         careful = true (the pad starts on Cancel: one press too many loses nothing),
+--         input = true (accept gets the typed text), maxLetters, value
+function Popup:Ask(spec)
+  if padUI() then
+    local f = self.frame or build()
+    local own = {
+      text = spec.text, acceptText = spec.acceptText, cancelText = spec.cancelText, danger = spec.danger, careful = spec.careful,
+      input = spec.input, maxLetters = spec.maxLetters,
+      onShow = spec.input and function()
+        f.editBox:SetText(spec.value or "")
+        f.editBox:HighlightText()
+      end or nil,
+      accept = spec.accept and function() spec.accept(f.editBox:GetText() or "") end,
+      cancel = spec.cancel,
+    }
+    return open(own)
+  end
+  -- desktop: Blizzard's popup, made for this question
+  local key = "SHARDS_ASK"
+  StaticPopupDialogs[key] = {
+    text = "%s", button1 = spec.acceptText or OKAY or "OK", button2 = spec.cancelText or CANCEL or "Cancel",
+    hasEditBox = spec.input, maxLetters = spec.maxLetters, showAlert = spec.danger,
+    timeout = 0, whileDead = true, hideOnEscape = true,
+    OnShow = function(self)
+      local eb = self.editBox or self.EditBox or (self.GetEditBox and self:GetEditBox())
+      if spec.input and eb then eb:SetText(spec.value or ""); eb:HighlightText() end
+    end,
+    OnAccept = function(self)
+      local eb = self.editBox or self.EditBox or (self.GetEditBox and self:GetEditBox())
+      if spec.accept then spec.accept(eb and eb:GetText() or "") end
+    end,
+    OnCancel = function() if spec.cancel then spec.cancel() end end,
+    EditBoxOnEnterPressed = function(self)
+      local parent = self:GetParent()
+      if spec.accept then spec.accept(self:GetText() or "") end
+      parent:Hide()
+    end,
+  }
+  StaticPopup_Show(key, spec.text)
+end
+
+-- As StaticPopup_Show(name, text1, text2, data) for a dialog in
+-- StaticPopupDialogs: Blizzard's on the desktop, ours with a pad.
+function Popup:Show(name, text1, text2, data, data2)
+  local d = StaticPopupDialogs and StaticPopupDialogs[name]
+  if not padUI() or not d then return StaticPopup_Show(name, text1, text2, data, data2) end
+  local f = self.frame or build()
+  local ok, text = pcall(string.format, d.text or "", text1 or "", text2 or "")
+  local me = standIn(f, data, data2)
+  open({
+    text = ok and text or d.text,
+    acceptText = d.button1, cancelText = d.button2 or false,
+    danger = d.showAlert,
+    input = d.hasEditBox, maxLetters = d.maxLetters,
+    onShow = d.OnShow and function() d.OnShow(me, data) end,
+    accept = d.OnAccept and function() d.OnAccept(me, data, data2) end,
+    cancel = d.OnCancel and function() d.OnCancel(me, data, "clicked") end,
+  })
+end

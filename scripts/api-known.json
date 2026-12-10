@@ -1,0 +1,8 @@
+{
+  "EnumerateFrames": "real, undocumented; Blizzard's own code doesn't use it (/shards find)",
+  "GetGuildRosterInfo": "real, undocumented",
+  "IsMouselooking": "real, undocumented",
+  "LibStub": "another addon's, only used when it is there (minimap buttons)",
+  "ItemTile.Prompt": "ours",
+  "SlashCmdList.SHARDS": "ours"
+}

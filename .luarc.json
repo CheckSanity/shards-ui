@@ -1,0 +1,9 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime.version": "Lua 5.1",
+  "diagnostics.globals": [
+    "ShardsDB", "ShardsCharDB", "Shards", "SLASH_SHARDS1", "SLASH_SHARDSRELOAD1", "BINDING_HEADER_SHARDS", "BINDING_NAME_SHARDS_RELOADUI", "SlashCmdList"
+  ],
+  "workspace.library": [],
+  "workspace.ignoreDir": ["dist"]
+}

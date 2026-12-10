@@ -1,0 +1,20 @@
+## Interface: 16001
+## Title: |cff7fc8ffShards|r UI · Items
+## Notes: Bags, vendor, loot, merchant and mailbox. Loaded by Shards UI when one is on.
+## Version: 0.2.0
+## Dependencies: Shards
+## LoadOnDemand: 1
+## X-Shards-Pack: Items
+
+Bags\Bags.lua
+Bags\BagsPad.lua
+Vendor\Vendor.lua
+Loot\Loot.lua
+Loot\LootRolls.lua
+Loot\LootToasts.lua
+Loot\LootWindow.lua
+Loot\LootPad.lua
+Merchant\Merchant.lua
+Merchant\MerchantPad.lua
+Mail\Mail.lua
+Mail\MailPad.lua

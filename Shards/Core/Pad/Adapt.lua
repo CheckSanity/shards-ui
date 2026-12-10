@@ -1,0 +1,80 @@
+local addonName, ns = ...
+
+--------------------------------------------------------------------------
+-- What the core does differently with a gamepad. The core loads before the input is
+-- known (Core/Input.lua), so no guard at the top as in a pack's <Module>Pad.lua:
+-- Input:Resolve calls ns.Pad:Adapt() once it is, only with a pad, before the packs load.
+-- Each part replaces a step of the core's file it names.
+--------------------------------------------------------------------------
+
+local function kit(Kit)
+  -- No cross on a window: B closes it. What sits beside the cross moves into its place.
+  -- b: the window's close button; theirs: Blizzard's own, which stays there unseen,
+  -- because B presses it (Window.lua, Blizzard's Back).
+  function Kit:WindowClose(b, theirs)
+    if not b or b.kitNoCross then return b end
+    b.kitNoCross = true
+    if not theirs then
+      b:SetWidth(1)
+      b:Hide()
+      return b
+    end
+    b:SetAlpha(0)
+    hooksecurefunc(b, "SetAlpha", function(r, a) if a ~= 0 then r:SetAlpha(0) end end)
+    ns:RunAfterCombat(function()
+      b:SetWidth(1)
+      b:EnableMouse(false)
+      ns.Pad:Ignore(b)
+    end)
+    return b
+  end
+
+  -- Nothing can point at a small HUD button: gone, one pixel wide, so what is anchored
+  -- to it takes its place. What it does is in the pad's settings (Config/Quick.lua).
+  function Kit:MouseOnly(b)
+    if b then
+      b:SetWidth(1)
+      b:Hide()
+    end
+    return b
+  end
+end
+
+local function tips(Hint, ItemTile)
+  -- beside the window: no cursor to follow
+  local owner = Hint.TipOwner
+  function Hint:TipOwner(frame)
+    if not ns.Pad:AnchorTooltip(GameTooltip, frame) then owner(self, frame) end
+  end
+  -- what A / X do here
+  function ItemTile.Prompt(frame) return ns.Pad:PromptFor(frame) end
+end
+
+-- the settings are one short window of their own, and the layout is fixed
+local function settings(Config, EditMode)
+  function Config:ShowPage() return ns.Quick:Open() end
+  function Config:Toggle() return ns.Quick:Toggle() end
+  function Config:Open() return ns.Quick:Open() end
+  function EditMode:Enter()
+    if self.active then return end
+    ns:Print("Frames can be moved without the gamepad UI only: with a gamepad the layout is fixed.")
+  end
+end
+
+-- The room on each side of the action bars, whatever the screen's shape, the UI scale and the
+-- bars' size: the chat (left) and the damage meter (right) stand in it.
+local BLOCK = { desktop = 937, handheld = 741 } -- the bars' width when Shards' own are off
+function ns.Pad:BesideBars()
+  local bars = ns:IsModuleActive("GamepadBars") and ns:GetModule("GamepadBars")
+  local block = bars and bars.root and ns.Compat.Plain(bars.root:GetWidth())
+  if not block or block < 1 then block = BLOCK[ns.Input:Layout()] or BLOCK.desktop end
+  return (UIParent:GetWidth() - block) / 2
+end
+
+function ns.Pad:Adapt()
+  kit(ns.Kit)
+  tips(ns.Hint, ns.ItemTile)
+  ns.Skin.TAB_X = 34 -- room for the LB glyph before the first tab
+  settings(ns.Config, ns.EditMode)
+  self:AdaptSetup() -- Config/SetupPad.lua
+end

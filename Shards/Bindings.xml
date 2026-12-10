@@ -1,0 +1,13 @@
+<Bindings>
+  <Binding name="SHARDS_RELOADUI" header="SHARDS" category="ADDONS">
+    ReloadUI()
+  </Binding>
+  <Binding name="CLICK ShardsMissingBuffsButton1:LeftButton" category="ADDONS"/>
+  <Binding name="SHARDS_EMOTES" category="ADDONS">
+    local m = Shards:GetModule("Emotes")
+    if m and m.enabled then m:Toggle() end
+  </Binding>
+  <Binding name="SHARDS_QUICK" category="ADDONS">
+    Shards.Config:Toggle()
+  </Binding>
+</Bindings>
