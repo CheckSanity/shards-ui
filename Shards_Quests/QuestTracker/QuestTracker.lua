@@ -77,8 +77,9 @@ local M = ns:NewModule("QuestTracker", {
     { section = "Blizzard", pad = "follow" },
     { key = "hideBlizzard", type = "toggle", label = "Hide Blizzard's tracker", default = true, reload = true,
       desc = "Blizzard's objective tracker stays hidden while this one is on." },
-    { key = "hideQuestie", type = "toggle", label = "Hide Questie's tracker", default = false, reload = true,
-      desc = "For Questie users: its own tracker stays hidden." },
+    { key = "hideQuestie", pad = "shared", type = "toggle", label = "Hide Questie's tracker", default = false, reload = true,
+      desc = "Questie's own quest list stays hidden while this one is on. Its map icons and tooltips stay.",
+      show = function() return ns.Compat.IsAddOnLoaded("Questie") end },
     { key = "autoQuestWatch", type = "toggle", label = "Watch new quests", cvar = "autoQuestWatch",
       desc = "Quests you accept are tracked straight away." },
   },
@@ -1118,36 +1119,49 @@ end
 -- Blizzard's / Questie's trackers
 --------------------------------------------------------------------------
 
--- Blizzard's tracker goes onto a hidden parent: its own Show() calls (quest
--- updates in combat) then change nothing on screen. Hiding it instead had to
--- wait for combat to end, so it popped up mid-fight beside ours.
+-- A tracker goes onto a hidden parent: its own Show() calls (quest updates in
+-- combat) then change nothing on screen. Hiding it instead had to wait for
+-- combat to end, so it popped up mid-fight beside ours.
 local parking
-function M:HideOthers()
-  local otf = _G.ObjectiveTrackerFrame or _G.QuestWatchFrame or _G.WatchFrame
-  if otf and self.db.hideBlizzard and not otf.shardsHidden then
-    otf.shardsHidden = true
-    parking = parking or CreateFrame("Frame")
-    parking:Hide()
-    local function park()
-      if otf:GetParent() == parking then return end
-      if InCombatLockdown() and otf:IsProtected() then
-        otf:SetAlpha(0) -- can't be moved now: invisible until combat ends
-        ns:RunAfterCombat(park)
-        return
-      end
-      otf:SetParent(parking)
-      otf:SetAlpha(1)
+local function parkTracker(tracker)
+  if not tracker or tracker.shardsHidden then return end
+  tracker.shardsHidden = true
+  parking = parking or CreateFrame("Frame")
+  parking:Hide()
+  local function park()
+    if tracker:GetParent() == parking then return end
+    if InCombatLockdown() and tracker:IsProtected() then
+      tracker:SetAlpha(0) -- can't be moved now: invisible until combat ends
+      ns:RunAfterCombat(park)
+      return
     end
-    hooksecurefunc(otf, "Show", park)
-    hooksecurefunc(otf, "SetParent", function(_, parent) if parent ~= parking then park() end end)
-    park()
+    tracker:SetParent(parking)
+    tracker:SetAlpha(1)
   end
-  local qt = _G.Questie_BaseFrame
-  if qt and self.db.hideQuestie and not qt.shardsHidden then
-    qt.shardsHidden = true
-    qt:HookScript("OnShow", function(s) s:Hide() end)
-    qt:Hide()
+  hooksecurefunc(tracker, "Show", park)
+  hooksecurefunc(tracker, "SetParent", function(_, parent) if parent ~= parking then park() end end)
+  park()
+end
+
+-- Questie builds its tracker in steps, some time after login: when it isn't
+-- there yet, wait for the function that makes it.
+local questieHooked
+local function parkQuestie()
+  if _G.Questie_BaseFrame then return parkTracker(_G.Questie_BaseFrame) end
+  if questieHooked or not QuestieLoader then return end
+  local base = QuestieLoader:ImportModule("TrackerBaseFrame")
+  if type(base.Initialize) ~= "function" then return end
+  questieHooked = true
+  hooksecurefunc(base, "Initialize", function()
+    ns:SafeCall("QuestTracker:questie", parkTracker, _G.Questie_BaseFrame)
+  end)
+end
+
+function M:HideOthers()
+  if self.db.hideBlizzard then
+    parkTracker(_G.ObjectiveTrackerFrame or _G.QuestWatchFrame or _G.WatchFrame)
   end
+  if self.db.hideQuestie then parkQuestie() end
 end
 
 --------------------------------------------------------------------------

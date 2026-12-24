@@ -5,6 +5,12 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+### Changed
+- Quest Tracker: "Hide Questie's tracker" is in the settings only when Questie is on, and in the gamepad's settings too
+
+### Fixed
+- "Hide Questie's tracker" now hides it: before, Questie's list could still show up after login
+
 ## 0.2.0 (2026-12-24)
 
 The first public release.

@@ -33,6 +33,7 @@ Nothing in this list has been confirmed in play. Each item: do it, `/shards erro
 - [ ] Buff Reminders: pet happiness, weapon enchants (poison, stone, imbue), tracking, known spells
 - [ ] Buff row: weapon enchants with their time and charges
 - [ ] Quest list: a timed quest shows its countdown, a failed one says so; Abandon from the list and the map panel
+- [ ] Quest list: "Hide Questie's tracker" after /reload, also one in a fight; the row is gone without Questie
 - [ ] Profession rank: object card on a herb or vein, trainer's footer
 - [ ] Zone colour (sanctuary, contested) on the minimap and Top Strip; tooltips hidden in cities
 - [ ] Top Strip: "Talent points" when there are some to spend
