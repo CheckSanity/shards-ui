@@ -21,6 +21,11 @@ Nothing in this list has been confirmed in play. Each item: do it, `/shards erro
 - [ ] A fresh character: onboarding on Desktop and with a pad; reset a profile, a character, everything (ONBOARDING.md)
 - [ ] Each window on Desktop as before the split into base and `<Module>Pad.lua`
 
+**Nameplates and the setup's end**
+- [ ] After a reload: names over friendly players and no plates, Shards' plates over enemies; a friend's name is gone with "Nothing", Blizzard's plate with "Game's plates"
+- [ ] V, Shift+V and the game's nameplate options change the rows in the open settings and the setup, and the other way round; Nameplates off puts all of it back
+- [ ] Setup: the last step reloads (mouse and pad); "Arrange frames" reloads and opens Edit Mode
+
 **The fixes of 2026-12-24**
 - [ ] Pad: Screen size > OK with A reloads; the "Gamepad UI is now on" question and Reset profile too; B and Cancel don't; with the mouse as well
 - [ ] Pad: switching a profile or "Reload UI" (Y in the settings): reloads, or asks once more and then reloads

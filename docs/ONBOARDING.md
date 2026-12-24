@@ -12,7 +12,7 @@ first run asks what matters or takes a profile, and there is a way to delete eve
 3. **Findable later.** Whatever the onboarding asks with a pad is also in the pad's settings window.
 4. **Good defaults first.** Everything has the current value picked: "Next" all the way through is a finished setup.
    "Skip" on any step ends it with what is set.
-5. **Applied as you pick**, on the real UI behind the window where it can be. At most one reload at the end, and one more when
+5. **Applied as you pick**, on the real UI behind the window where it can be. One reload at the end, always, and one more when
    the screen size or the profile changes; the onboarding goes on from the same step.
 6. **Never in a fight.** It waits for the end of combat and for a cinematic, and hides when a fight starts, on Desktop too.
 
@@ -28,7 +28,8 @@ first run asks what matters or takes a profile, and there is a way to delete eve
 | Settings > General > "Set up again", `/shards setup` | the full flow, with the current values picked |
 
 What is done is kept where it belongs: `profile.setup = { desktop = true, pad = true }`, `ShardsCharDB.setup =
-{ picked, done, step, again }` (`step`: where to go on after a reload; `again`: it was "Set up again").
+{ picked, done, step, again, arrange }` (`step`: where to go on after a reload; `again`: it was "Set up again"; `arrange`: Edit Mode opens
+after the last reload).
 
 ## Steps
 
@@ -38,14 +39,16 @@ What is done is kept where it belongs: `profile.setup = { desktop = true, pad = 
 | 2 | **Screen** | UI scale, reading font | Screen size (guess picked), UI scale | `uiScale`, `readingFont`, `padSize` |
 | 3 | **How do you play \<class\>?** (the class's list from `Core/Role.lua`) | group and raid frames, buff reminders | party layout, buff reminders | `ns.Role`, `GroupFrames:ApplySetup`, `MissingBuffs:SetRole` |
 | 4 | **Action bars** | the five layouts with a large preview (below) | not there: the bars are fixed | `ActionBars:ApplyTemplate` |
+| 4b | **Nameplates** | enemy plates; over friendly players only names, the game's plates or nothing | the same (shared) | the game's switches, through `Nameplates.showEnemies`, `Nameplates.friends` |
 | 5 | **Damage meter**, **Loot feed**, **Quest list**: a step each | meter on or off; what the panel does by itself, with pictures (below) | the same, its own values | the game's `damageMeterEnabled`, `Meter.display`, `Loot.idle`, `QuestTracker.display` |
 | 6 | **Fade when idle** | chat, quest list, loot feed, meter, your frame, your buffs | the same without your buffs, its own values | `fadeIdle` of `Chat`, `QuestTracker`, `Loot`, `Meter`, `UnitFrames`, `Auras` |
 | 7 | **Let Shards do it** | sell junk, repair, fast loot, accept and turn in quests | the same (shared) | `Vendor`, `Loot.fastLoot`, `Quests` |
 | 8 | **Chat and focus** | not there | chat window size, text size, on-screen keyboard, focus marker | `Chat.size`, `Chat.fontSize`, `Chat.padKeyboard`, `padMarker` |
 | 9 | **Where things are** | the real places outlined and numbered on the screen, a card for each; the menu row shows itself | the buttons (wheel, shortcuts, targets, windows), then the places | nothing |
-| 10 | **Done** | what was picked; Arrange frames (Edit Mode) or Play | what was picked; Play | `setup` |
+| 10 | **Done** | what was picked; Arrange frames (Edit Mode) or play, both after a reload | what was picked; reload and play | `setup` |
 
-- The "shared" step (7) is asked once per profile. "Character" steps (1 and 3) are asked for each character.
+- The "shared" steps (4b and 7) are asked once per profile. "Character" steps (1 and 3) are asked for each character.
+- Step 4b saves nothing of its own: the rows read and write the game's switches. The first run sets enemy plates on and only names over friends.
 - Which modules are on isn't asked: everything is on, and a part is switched off later in the settings.
 - Step 5: the row "How it shows" as cards with a sentence each, under three pictures: before, during and a while after (a fight,
   or a drop). Pointing at a card, or the pad's focus on it, shows it; a pick changes the real panel. `Config/PanelPreview.lua` holds looks and

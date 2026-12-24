@@ -177,6 +177,8 @@ local AUTO = {
   { "Quests", "autoAccept" }, { "Quests", "autoTurnIn" },
 }
 
+local PLATES = { { "Nameplates", "showEnemies" }, { "Nameplates", "friends" } }
+
 -- "fade", "shown", or nil for a mix
 local function seeing()
   local fade, shown = true, true
@@ -322,6 +324,15 @@ local STEPS = {
     summary = function()
       local m = active("ActionBars")
       for _, t in ipairs(m and m.TEMPLATES or {}) do if t.key == m.db.template then return t.label end end
+    end },
+
+  { key = "plates", title = function() return "Nameplates" end,
+    desc = "What stands over heads. The game's own switches: its options and Shards' settings always agree.",
+    on = function() return not answered() and #rowsOf(PLATES) > 0 end,
+    build = function(f) return rows(f, 0, PLATES) end,
+    summary = function()
+      local friends = optionLabel("Nameplates", "friends")
+      return friends and ("Enemies: %s. Friends: %s"):format(valueOf("Nameplates", "showEnemies") and "plates" or "off", friends:lower())
     end },
 
   (function()
@@ -619,7 +630,7 @@ function Setup:Create()
   self.skip = f.footer:AddRight(Kit:Button(f.footer, "Skip the rest", "ghost", function() self:Skip() end))
   -- on the last step, where Skip was
   self.arrange = Kit:Button(f.footer, "Arrange frames", "secondary", function()
-    self:Finish(function() ns.EditMode:Enter() end)
+    self:Finish(true)
   end)
   self.arrange:SetPoint("RIGHT", self.nextButton, "LEFT", -8, 0)
   self.title = Kit:Text(f.body, "title", 18)
@@ -674,7 +685,7 @@ end
 
 function Setup:NextLabel()
   if self.at < #self.list then return "Next" end
-  return ns.Reload:Count() > 0 and "Reload and play" or "Play"
+  return "Reload and play"
 end
 
 function Setup:CanSkip()
@@ -699,7 +710,7 @@ function Setup:Go(i)
   local last = i == #self.list
   self.back:SetShown(i > 1)
   self.skip:SetShown(self:CanSkip())
-  self.arrange:SetShown(last and ns.Reload:Count() == 0)
+  self.arrange:SetShown(last)
   self.nextButton:SetLabel(self:NextLabel(), true)
   enter(self)
 end
@@ -726,18 +737,18 @@ function Setup:CarryRole()
   if #ns.Role:List() > 0 then self:ApplyGroup(g, GROUP[ns.Role:Get()] or "damage") end
 end
 
-function Setup:Finish(after)
+-- Always ends with a reload: every module starts on what was picked. arrange: Edit Mode after it
+function Setup:Finish(arrange)
   self:CarryRole()
   local raw = saved()
   raw.setup = type(raw.setup) == "table" and raw.setup or {}
   raw.setup[self.input] = true
   local c = char()
-  c.picked, c.done, c.step, c.again = true, true, nil, nil
+  c.picked, c.done, c.step, c.again, c.arrange = true, true, nil, nil, arrange
   self.finishing = true
   self.frame:Hide()
   self.finishing = nil
-  if ns.Reload:Count() > 0 then return ns.Reload:Now() end
-  if after then after() end
+  ns.Reload:Now()
 end
 
 -- closed: by a fight it comes back, by hand it is asked again at the next login
@@ -793,11 +804,14 @@ end
 -- a while after login, when nothing else is going on
 function Setup:Start()
   local again = char().again -- a reload in the middle of "Set up again"
-  if not (again or self:Wanted()) then return end
+  local arrange = char().arrange -- "Arrange frames" on the last step
+  char().arrange = nil
+  if not (arrange or again or self:Wanted()) then return end
   local function try()
     local busy = InCombatLockdown() or (InCinematic and InCinematic()) or (IsInCinematicScene and IsInCinematicScene())
       or (_G.MovieFrame and _G.MovieFrame:IsShown())
     if busy then return C_Timer.After(2, try) end
+    if arrange then return ns.EditMode:Enter() end
     self:Open(again)
   end
   C_Timer.After(2, try)

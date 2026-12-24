@@ -65,7 +65,7 @@ const list = name => specs(braces(base, base.indexOf('{', base.indexOf(`local ${
 const pictures = lua['Shards/Config/PanelPreview.lua'];
 const panels = [...pictures.matchAll(/\n  (\w+) = \{\n    key = "(\w+)"/g)].map(m => [m[1], m[2]]);
 const shared = [['Meter', 'gameMeter'], ...panels];
-const asked = { desktop: [...specs(base), ...shared], pad: [...list('SEE'), ...list('AUTO'), ...specs(pad), ...shared] };
+const asked = { desktop: [...specs(base), ...shared], pad: [...list('SEE'), ...list('AUTO'), ...list('PLATES'), ...specs(pad), ...shared] };
 
 let bad = 0;
 const fail = text => { bad++; console.log('FAIL ' + text); };

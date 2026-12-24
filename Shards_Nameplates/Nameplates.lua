@@ -5,8 +5,9 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 -- drawing is hidden; Blizzard keeps clicking, tab and soft-targeting.
 -- Enemies only. Over friendly players and NPCs everything is the game's own
 -- (its friendly plates, or names over heads), as its switches say: Shards
--- never draws there and never changes those switches by itself (the
--- "Friendly units" section mirrors them, to set everything in one place).
+-- never draws there. It sets those switches once, at the first run (enemy
+-- plates on, only names over friends); after that they and the rows here are
+-- the same thing, whichever side changes them.
 
 local Theme = ns.Theme
 local Plate = ns.Plate
@@ -92,19 +93,47 @@ local function groupReset(m, keys)
   m:ApplySettings()
 end
 
--- an on / off row for one or more game settings
-local function cvarRow(key, keys, label, desc)
-  return { key = key, type = "toggle", cvar = keys[1], label = label, desc = desc,
+-- an on / off row for one or more game settings. default: Shards' own (what the first
+-- run sets); without one, the default is the game's value from before Shards
+local function cvarRow(key, keys, label, desc, default)
+  local row = { key = key, type = "toggle", cvar = keys[1], label = label, desc = desc, default = default,
     show = function() return hasGroup(keys) end,
     get = function() return groupOn(keys) end,
-    set = function(m, v) m:SetCVarGroup(keys, v) end,
-    isDefault = function() return groupIsDefault(keys) end,
-    reset = function(m) groupReset(m, keys) end }
+    set = function(m, v) m:SetCVarGroup(keys, v) end }
+  if default == nil then
+    row.isDefault = function() return groupIsDefault(keys) end
+    row.reset = function(m) groupReset(m, keys) end
+  end
+  return row
+end
+
+-- What shows over friendly players, as one choice. Nothing of its own is saved: it is read
+-- from the game's switches and writes them, so it always says what the game does.
+local FRIEND_NAMES = NAME_KEYS.friendPlayer
+
+local function friendsShown()
+  if groupOn(FRIENDLY.players) then
+    -- (plates cut down to the name look the same as names over heads)
+    return groupOn(FRIENDLY.nameOnly) and "names" or "plates"
+  end
+  return groupOn(FRIEND_NAMES) and "names" or "none"
+end
+
+local function showFriends(m, what)
+  local plates = what == "plates"
+  m:SetCVarGroup(FRIENDLY.players, plates)
+  -- names: also if the game's key (Shift+V) turns the plates on, they are names without a bar
+  m:SetCVarGroup(FRIENDLY.nameOnly, not plates)
+  if not plates then
+    m:SetCVarGroup(FRIENDLY.minions, false)
+    m:SetCVarGroup(FRIENDLY.npcs, false)
+    m:SetCVarGroup(FRIEND_NAMES, what == "names")
+  end
 end
 
 -- a friendly-unit switch; sub = only matters while friendly player plates are on
-local function friendRow(key, keys, label, desc, sub)
-  local row = cvarRow(key, keys, label, desc)
+local function friendRow(key, keys, label, desc, sub, default)
+  local row = cvarRow(key, keys, label, desc, default)
   if sub then row.enable = function() return groupOn(FRIENDLY.players) end end
   return row
 end
@@ -142,6 +171,16 @@ NAMES_ROW = { key = "names", type = "chips", cvar = "UnitNameOwn", label = "Name
 local SETTINGS = {
   { section = "Preview", desc = "Example plates with your settings: a mob with threat on you, your target and a minor mob.",
     custom = function(m, parent, width) return m:BuildPreview(parent, width) end },
+
+  { section = "Who gets what", pad = "shared", cvar = true,
+    desc = "The game's own switches: changed in its options or with its keys, they change here too." },
+  { key = "showEnemies", type = "toggle", cvar = "nameplateShowEnemies", default = true, label = "Enemy plates",
+    desc = "Shards' plates over enemies (the game's V key).",
+    set = function(m, v) m:SetCVarGroup({ "nameplateShowEnemies" }, v) end },
+  { key = "friends", type = "choice", cvar = "UnitNameFriendlyPlayerName", default = "names", label = "Friendly players",
+    options = { { "names", "Only names" }, { "plates", "Game's plates" }, { "none", "Nothing" } },
+    desc = "Only names: no plates over friendly players and NPCs. Game's plates: Blizzard's own, with a health bar. Names of NPCs are under Friendly units.",
+    get = friendsShown, set = showFriends },
 
   { section = "Size" },
   { key = "width", type = "range", label = "Width", min = 80, max = 200, step = 2, unit = "px",
@@ -201,8 +240,7 @@ local SETTINGS = {
 
   { section = "Game", cvar = true,
     desc = "The game's own nameplate switches, the same as in its options and on V / Shift+V. Turning Nameplates off puts back any that Shards changed." },
-  cvarRow("showAll", { "nameplateShowAll" }, "Always show plates", "Off: plates only show in combat."),
-  cvarRow("showEnemies", { "nameplateShowEnemies" }, "Enemy plates", "Plates for enemies (the game's V key)."),
+  cvarRow("showAll", { "nameplateShowAll" }, "Always show plates", "Off: plates only show in combat.", true),
   cvarRow("showMinions", { "nameplateShowEnemyMinions" }, "Enemy pets and minions",
     "Plates for enemy pets, guardians and summoned minions."),
   cvarRow("showMinus", { "nameplateShowEnemyMinus" }, "Enemy minor mobs", "Plates for critters and other minor mobs."),
@@ -220,16 +258,16 @@ local SETTINGS = {
   { section = "Friendly units", cvar = true,
     desc = "Shards never draws over friendly players and NPCs: what shows there is the game's own (its friendly plates, or names over heads). These are the game's switches, the same as in its options, here so everything is set in one place." },
   friendRow("showFriends", FRIENDLY.players, "Friendly player plates",
-    "The game's plates over friendly players (Shift+V). Off: only their name over the head, if Names over heads shows it."),
-  friendRow("friendNameOnly", FRIENDLY.nameOnly, "Names only", "Friendly player plates show just the name, no health bar.", true),
+    "The game's plates over friendly players (Shift+V). Off: only their name over the head, if Names over heads shows it.", nil, false),
+  friendRow("friendNameOnly", FRIENDLY.nameOnly, "Names only", "Friendly player plates show just the name, no health bar.", true, true),
   friendRow("friendNameClass", FRIENDLY.nameClass, "Class-coloured names", "Names on friendly player plates in their class colour.", true),
   friendRow("friendBarClass", FRIENDLY.barClass, "Class-coloured health bars", "Health bars on friendly player plates in their class colour.", true),
   friendRow("friendRealm", FRIENDLY.realm, "Realm names", "Players from other realms show their realm after the name.", true),
-  friendRow("friendMinions", FRIENDLY.minions, "Friendly pets and minions", "Plates for friendly players' pets, guardians and minions.", true),
+  friendRow("friendMinions", FRIENDLY.minions, "Friendly pets and minions", "Plates for friendly players' pets, guardians and minions.", true, false),
   friendRow("friendPets", FRIENDLY.pets, "Friendly pets", "Plates for friendly players' pets."),
   friendRow("friendGuardians", FRIENDLY.guardians, "Friendly guardians", "Plates for friendly guardians."),
   friendRow("friendTotems", FRIENDLY.totems, "Friendly totems", "Plates for friendly totems."),
-  friendRow("friendNpcs", FRIENDLY.npcs, "Friendly NPC plates", "The game's plates over friendly NPCs."),
+  friendRow("friendNpcs", FRIENDLY.npcs, "Friendly NPC plates", "The game's plates over friendly NPCs.", nil, false),
   NAMES_ROW,
 }
 
@@ -238,7 +276,7 @@ local M = ns:NewModule("Nameplates", {
   defaults = {
     width = 140,            -- (also set by the layout presets)
     height = 7,
-    turnedOn = false,       -- plates switched on once, at the first run
+    gameSet = false,        -- the game's switches set once, at the first run
   },
   presets = {
     desktop = { width = 140, height = 7 },
@@ -584,12 +622,13 @@ function M:SetCVarGroup(keys, on)
   end
 end
 
--- re-read the settings page after a change made outside it (V, Shift+V,
--- Blizzard's options)
+-- re-read the settings page (and the gamepad's window, the onboarding) after a
+-- change made outside it (V, Shift+V, Blizzard's options)
 function M:RefreshPage()
   local cfg = ns.Config
   local f = cfg and cfg.pages and cfg.pages[self.name]
   if f and f.schemaPage then f.schemaPage:Refresh() end
+  ns:FireCallback("SETTING_CHANGED", self.name, "game")
 end
 
 function M:ApplyCVars()
@@ -611,12 +650,13 @@ function M:OnEnable()
     if hasGroup(g[3]) then table.insert(NAMES_ROW.items, { g[1], g[2] }) end
   end
   self:UpdateDistanceRow()
-  -- first run only: plates on (enemies, always shown). After that Blizzard's
-  -- controls (V, Shift+V, Interface options) and ours are the same switches.
-  if not self.db.turnedOn then
-    self.db.turnedOn = true
+  -- first run only: plates over enemies, always shown, and only names over friends.
+  -- After that Blizzard's controls (V, Shift+V, its options) and ours are the same switches.
+  if not self.db.gameSet then
+    self.db.gameSet = true
     self:SetCVar("nameplateShowEnemies", "1")
     self:SetCVar("nameplateShowAll", "1")
+    showFriends(self, "names")
   end
   local f = CreateFrame("Frame")
   self.eventFrame = f

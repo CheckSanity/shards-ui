@@ -5,7 +5,12 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+### Added
+- Nameplates: one choice for friendly players (only names, the game's own plates, or nothing), in the settings, the gamepad's settings and the first setup. It is the game's own switch, so its options and Shards always agree
+
 ### Changed
+- Out of the box only names stand over friendly players, with no plates; enemies have Shards' nameplates
+- The first setup always ends with a reload; "Arrange frames" opens Edit Mode after it
 - Quest Tracker: "Hide Questie's tracker" is in the settings only when Questie is on, and in the gamepad's settings too
 
 ### Fixed

@@ -141,7 +141,7 @@ before the combat rules hold; Shards windows as B closes them, Blizzard's throug
 | Gamepad Bars, Rings, Hints | on; no size setting |
 | Chat | small at rest, an on-screen keyboard while writing; text size and keyboard are settings |
 | Unit and Group Frames, Cast Bars, Auras, Breath | same look; no fade "until hovered": there is no hover |
-| Nameplates, Combat Text | same look, no settings |
+| Nameplates, Combat Text | same look; of Nameplates only who gets a plate is in the settings |
 | Meter, Loot feed, Quest Tracker | always readable without hover; their small buttons live in Settings |
 | Buff Reminders | shown; casting from an icon needs a mouse |
 | Minimap, Top Strip | no hover menu, no tray |
