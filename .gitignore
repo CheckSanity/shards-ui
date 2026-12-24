@@ -11,3 +11,10 @@ dist/
 
 # Claude local settings
 .claude/settings.local.json
+
+# Releases: the packager's folder, this version's part of CHANGELOG.md
+.release/
+RELEASE_NOTES.md
+
+# Screenshots as the game saved them (big, other players may be in them); the finished pictures are kept
+store/shots/raw/

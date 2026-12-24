@@ -16,6 +16,8 @@ Two questions, answered by `ns.Input` (`Core/Input.lua`) at load, before the pac
 
 The table is `ns.Input.sizes`.
 
+Desktop has no sizes to pick: what doesn't fit a laptop measures the room itself (the chat: DESIGN.md "Chat").
+
 ## What it decides
 
 - **Sizes and positions**: tables keyed by layout (`T[ns.Input:Layout()]`), module `presets = { desktop = ..., handheld = ... }`.
@@ -67,6 +69,7 @@ game pixel per monitor pixel, so layout and sharpness are the device's. Leaving 
 
 - **Input**: the game's own switch, Options > Gamepad > "Gamepad UI". Shards never turns it on or off. Blizzard's UI
   changes over at once; ours is built at login, so `Input:Watch` asks to reload.
-- **Size**: Settings > General > Screen size, or `/shards size monitor|laptop|handheld`. Reloads. Kept for the device
+- **Size**: Settings > General > Screen size, or `/shards size monitor|laptop|handheld`. Reloads; without Gamepad UI the
+  command only saves it for later. Kept for the device
   (`ShardsDB.global.padSize`), the same for every profile. Until it is picked: Handheld when `PlatformIsHandheld()`,
   else Monitor.

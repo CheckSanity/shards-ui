@@ -491,7 +491,7 @@ function Setup:ApplyWho()
   self.who = nil
   if name == current then return end
   DB:SetProfile(name)
-  ReloadUI()
+  ns.Reload:Now()
   return false
 end
 
@@ -736,7 +736,7 @@ function Setup:Finish(after)
   self.finishing = true
   self.frame:Hide()
   self.finishing = nil
-  if ns.Reload:Count() > 0 then return ReloadUI() end
+  if ns.Reload:Count() > 0 then return ns.Reload:Now() end
   if after then after() end
 end
 

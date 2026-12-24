@@ -261,7 +261,7 @@ local function overviewCard(f, id, y)
       ns:SetModuleEnabled(id, true, true); Config:RebuildPage(id); Config:RefreshSidebar()
     end)
   elseif st == "starting" or st == "stopping" then
-    button = Kit:Button(card, "Reload now", "primary", function() ReloadUI() end)
+    button = Kit:Button(card, "Reload now", "primary", function() ns.Reload:Now() end)
   end
   if button then
     button:SetPoint("TOPLEFT", 22, -yy)
@@ -364,6 +364,7 @@ StaticPopupDialogs["SHARDS_SET_SIZE"] = {
   text = "Switch to the %s size?\n%s\nThe UI reloads now.",
   button1 = OKAY or "OK",
   button2 = CANCEL or "Cancel",
+  reload = true,
   OnAccept = function(_, key) ns.Input:SetSize(key) end,
   timeout = 0,
   whileDead = true,
@@ -661,7 +662,7 @@ builders.profiles = function(f)
         if name == current then return end
         ask(("Switch %s to the profile \"%s\"?\nThe UI reloads."):format(me, name), function()
           DB:SetProfile(name)
-          ReloadUI()
+          ns.Reload:Now()
         end)
       end })
     end
@@ -695,7 +696,7 @@ builders.profiles = function(f)
       add("Use", "primary", function()
         ask(("Switch %s to the profile \"%s\"?\nThe UI reloads."):format(me, name), function()
           DB:SetProfile(name)
-          ReloadUI()
+          ns.Reload:Now()
         end)
       end)
     end
@@ -777,7 +778,7 @@ builders.profiles = function(f)
     Config.shareText, Config.shareNote = nil, ("Imported as \"%s\"."):format(name)
     if useIt then
       DB:SetProfile(name)
-      ReloadUI()
+      ns.Reload:Now()
     else
       Config:RebuildPage("profiles")
     end
@@ -1151,7 +1152,7 @@ function Config:Create()
   local edit = Kit:Button(bar, "Edit layout", "secondary", function() ns.EditMode:Enter() end)
   edit:SetPoint("RIGHT", close, "LEFT", -10, 0)
   -- Apply: reload the UI so settings that need it take effect (green while any wait)
-  local apply = Kit:Button(bar, "Apply", "secondary", function() ReloadUI() end)
+  local apply = Kit:Button(bar, "Apply", "secondary", function() ns.Reload:Now() end)
   apply:SetPoint("RIGHT", edit, "LEFT", -6, 0)
   apply:HookScript("OnEnter", function(b) ns.Hint:Show(b, "Apply", "Reloads the UI. Settings marked Reload take effect.") end)
   apply:HookScript("OnLeave", function(b) ns.Hint:Hide(b) end)
@@ -1232,7 +1233,7 @@ function Config:Create()
   Theme:CreateShadow(banner, 2)
   banner.text = text(banner, 12, "medium", "text")
   banner.text:SetPoint("LEFT", 14, 0)
-  local reload = Kit:Button(banner, "Reload now", "primary", function() ReloadUI() end)
+  local reload = Kit:Button(banner, "Reload now", "primary", function() ns.Reload:Now() end)
   reload:SetPoint("RIGHT", -8, 0)
   local later = Kit:Button(banner, "Later", "ghost", function()
     Config.bannerDismissed = ns.Reload:Count()

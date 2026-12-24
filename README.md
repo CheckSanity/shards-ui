@@ -1,84 +1,141 @@
+<!-- The pictures: a "shot" comment names a screenshot; `node scripts/store-art.js shots` puts it under the comment once it is taken. -->
+![Shards UI](store/art/banner.png)
+
 # Shards UI
 
-All-in-one World of Warcraft UI replacement: unit and group frames, action bars, nameplates, cast bars, auras, bags, loot,
-chat, quests, minimap, tooltips and Blizzard's windows, with **no dependencies** and full **gamepad** support.
+**One calm interface for World of Warcraft.** Frames, bars, bags, chat, quests and windows share one look, fade when nothing is
+going on, and work with a mouse, a gamepad or a handheld. One download, no other addons needed.
 
-Client: `_forever_` (interface `16001`). Retail comes later.
+[Install](#install) · [What it does](#what-it-does) · [Gamepad and handheld](#gamepad-and-handheld) ·
+[Report a problem](#something-is-broken) · [Help out](#help-the-project) · [What changed](CHANGELOG.md)
 
-> Status: before the first release; most of it is built and is being checked in game. What is left: [docs/PLAN.md](docs/PLAN.md).
+> [!NOTE]
+> For the **Forever** client (interface 16001). Retail and other Classic versions are not supported yet.
+> The first release is being prepared: expect rough edges, and please tell us about them.
 
-## Install for development
+<!-- shot: desktop-party | Shards UI in a five-player group -->
+![Shards UI in a five-player group](store/shots/01-desktop-party.png)
 
-```powershell
-.\scripts\link.ps1
-```
+## What it does
 
-This creates a junction in `World of Warcraft\_forever_\Interface\AddOns` for `Shards/` (the core)
-and every `Shards_*` pack folder in this repo. Packs are load-on-demand: Shards loads one only when a
-module in it is switched on. Edit files here, then `/reload` in game. New files (Lua, fonts, textures,
-`Bindings.xml`), any `.toc` change and a new pack folder need a full game restart.
-Use `-Flavor _retail_` or `-WowPath <path>` for other installs.
+### Fighting
 
-## Usage
+- Player, target, focus, pet, party and raid frames, with incoming heals and debuffs you can remove
+- Click casting on group frames: mouse buttons, wheel, Shift, Ctrl and Alt
+- Action bars in five layouts, with drawers for what you rarely press. Your spells and key bindings carry over
+- Nameplates, cast bars, combat text, a damage meter and reminders for missing buffs
 
-| Command | Action |
+<!-- shot: desktop-raid | Raid frames for 20 players and the damage meter -->
+![Raid frames for 20 players and the damage meter](store/shots/03-desktop-raid.png)
+<!-- shot: desktop-plates | Nameplates: the target stands out -->
+![Nameplates: the target stands out](store/shots/10-desktop-plates.png)
+
+### Items
+
+- One bag window sorted by category, with search such as `boe`, `epic+` or `ilvl>60`
+- Your bank and your other characters' bags, to look at from anywhere
+- Item tooltips that say whether something is an upgrade for you
+- A loot feed, compact roll cards, junk selling and repair
+
+<!-- shot: desktop-bags | The bag window, sorted by category -->
+![The bag window, sorted by category](store/shots/07-desktop-bags.png)
+<!-- shot: desktop-loot | The loot feed and roll cards -->
+![The loot feed and roll cards](store/shots/11-desktop-loot.png)
+
+### Quests, spells and professions
+
+- Quest windows, a tracker that puts the nearest quest first, and a world map with your quests beside it
+- Every spell on one list, with what is missing from your bars or still on an old rank
+- All professions in one window, with a crafting queue and its shopping list
+
+<!-- shot: desktop-map | The world map with the quest list -->
+<!-- shot: desktop-spellbook | The spellbook -->
+<!-- shot: desktop-professions | Professions and the crafting queue -->
+
+### Quiet when you are
+
+Chat, quest list, loot, meter and your own frame fade after a few seconds of nothing, and come back when you need them. Or
+switch the fading off.
+
+<!-- shot: desktop-quiet | The same screen when nothing is going on -->
+![The same screen when nothing is going on](store/shots/04-desktop-quiet.png)
+
+### Only what you like
+
+Every part has its own switch. Turn one off and the game's own comes back. Parts you don't use aren't loaded.
+
+<!-- shot: desktop-settings | The settings window -->
+![The settings window](store/shots/15-desktop-settings.png)
+
+## Gamepad and handheld
+
+Turn on the game's own **Gamepad UI** (Options > Gamepad) and Shards UI changes with it: gamepad bars and rings, windows you walk
+with the D-pad, hints for the buttons. **A** acts, **B** goes back. Pick your screen size (monitor, laptop or handheld) and
+each has sizes made for it.
+
+<!-- shot: handheld-party | Shards UI on a handheld -->
+![Shards UI on a handheld](store/shots/02-handheld-party.png)
+<!-- shot: handheld-bags | Bags on a handheld -->
+![Bags on a handheld](store/shots/05-handheld-bags.png)
+<!-- shot: handheld-chat | Writing in the chat with the on-screen keyboard -->
+![Writing in the chat with the on-screen keyboard](store/shots/06-handheld-chat.png)
+<!-- shot: handheld-wheel | The menu wheel -->
+
+## Install
+
+1. Download the newest zip from [Releases](https://github.com/CheckSanity/shards-ui/releases).
+2. Unpack it into `World of Warcraft\_forever_\Interface\AddOns`. You get `Shards` and several `Shards_...` folders: keep them all.
+3. Start the game, log in and answer a few short questions.
+
+Using another full UI addon? Turn one of them off, or switch off the parts that overlap.
+
+| Command | What it does |
 |---|---|
-| `/shards` | Open the settings |
-| `/shards setup` | The first-run questions again |
-| `/shards move` | Edit layout: grid, snapping, Save / Cancel (Desktop) |
-| `/shards lock` | Save the layout and leave edit mode |
-| `/shards preview` | Show sample data on unit frames and cast bars |
-| `/shards size [monitor\|laptop\|handheld]` | With a gamepad: show or pick the screen size (each has its own layout; reloads) |
-| `/shards screen [deck\|ally\|1280x800\|off]` | Play in a window the size of a handheld's screen |
-| `/shards reload` | Reload the UI (a "Reload UI" key binding is under Key Bindings > AddOns) |
-| `/shards reset <key\|all>` | Reset frame positions |
-| `/shards modules` | List modules |
-| `/shards enable <module>` / `disable <module>` | Toggle a module (reload) |
-| `/shards profile [name]` | Show or switch profile |
-| `/shards wipe` | Delete everything Shards saved |
-| `/shards debug` | Toggle debug output |
-| `/shards errors [clear]` | Show or clear the error log |
-| `/shards help` | All commands |
+| `/shards` | Settings |
+| `/shards setup` | The first questions again |
+| `/shards move` | Arrange the frames (mouse and keyboard) |
+| `/shards size` | With a gamepad: show or pick the screen size |
+| `/shards reset all` | Every frame back to its place (mouse and keyboard) |
+| `/shards errors` | What went wrong, for a report |
+| `/shards help` | Every command |
 
-With Blizzard's "Gamepad UI" option on, every window works with the pad: the D-pad moves, **A** acts, **B** goes back.
+## Something is broken
 
-## Checks
+1. Type `/reload`. If it is still there, turn your other addons off and try once more.
+2. Look whether [someone reported it already](https://github.com/CheckSanity/shards-ui/issues). If so, add what you know there.
+3. If not, [open a report](https://github.com/CheckSanity/shards-ui/issues/new/choose). The form asks for what we need:
+   - what you did, what happened, what you expected
+   - mouse, gamepad or handheld
+   - the version (first line of `/shards help`) and what `/shards errors` says
+   - a screenshot, if there is something to see. Mind other players' names and your chat
 
-No Lua is needed, only Node:
+"The bags don't open at the mailbox after a fight, with a gamepad" can be fixed. "Bags are broken" can't.
 
-```powershell
-node scripts/luacheck.js <files>
-```
+Something in your way right now? Switch that part off in `/shards`: the rest keeps working.
 
-```powershell
-node scripts/check-pad.js
-```
+## Help the project
 
-```powershell
-node scripts/check-setup.js
-```
+You don't need to write code.
 
-```powershell
-node scripts/check-api.js <wow-ui-source>
-```
+- **Play and report.** Classes, levels and group sizes we don't play ourselves find the most
+- **Try it on a real handheld or an unusual controller** and say what is too small, too far or missing
+- **Suggest something.** [Start with what gets in your way](https://github.com/CheckSanity/shards-ui/issues/new/choose), not only with the solution
+- **Help others** in the [issues](https://github.com/CheckSanity/shards-ui/issues): confirm a bug, narrow it down
+- **Write code or documentation.** [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the rules and the checks;
+  [docs/PLAN.md](docs/PLAN.md) is what is left to do
 
-Syntax and globals; the gamepad rules; the onboarding's rows; the game functions and events we use against a checkout of
-Blizzard's UI source (`wow-ui-source`, branch `forever`).
+## Licence
 
-## Docs
+[PolyForm Noncommercial 1.0.0](LICENSE.md). In short (the licence itself is what counts):
 
-| | |
-|---|---|
-| [PLAN](docs/PLAN.md) | what is left |
-| [ARCHITECTURE](docs/ARCHITECTURE.md) | how the core and modules fit together |
-| [MODULES](docs/MODULES.md) | packs, settings schema, rules between modules |
-| [DESIGN](docs/DESIGN.md) | colours, type, sizes, states |
-| [MODES](docs/MODES.md) | Desktop, gamepad, screen sizes, what is saved |
-| [WINDOWS](docs/WINDOWS.md) | where windows open |
-| [ONBOARDING](docs/ONBOARDING.md) | the first run, reset and delete |
-| [REFACTOR](docs/REFACTOR.md) | Desktop base, gamepad in files of its own: the rules |
-| [GAMEPAD](docs/GAMEPAD.md) | the client's gamepad UI, our bars, taint |
-| [PAD_FLOW](docs/PAD_FLOW.md) | every window with a pad |
-| [GAMEPAD_BINDING](docs/GAMEPAD_BINDING.md) | the gamepad bar editor |
-| [GROUP_FRAMES](docs/GROUP_FRAMES.md) | party, raid, click casting, Group Mode |
-| [SPELLBOOK](docs/SPELLBOOK.md) | the spellbook |
+- **Yes:** use it, change it, share it, build your own addon on it, for free
+- **Always:** pass on the licence and its "Required Notice" lines, which name Shards UI and its author. Please also link to this page where
+  people find your version
+- **Not without our agreement:** selling it, putting it or parts of it behind a payment, or using it commercially in any other way.
+  [Ask first](https://github.com/CheckSanity/shards-ui/issues/new/choose)
+
+## Thanks
+
+Text is set in [Inter](https://github.com/rsms/inter) and Golos Text, both under the SIL Open Font License.
+
+Shards UI is a fan project, not made or endorsed by Blizzard Entertainment.

@@ -22,6 +22,9 @@ and `Blizzard_GamepadSharedUtility` load everywhere but stay idle until the cons
   frame with mouse scripts or `smartNavigationCanFocus` as a target. D-pad picks the nearest target
   within ±45° of the direction (optional grid mode, wrapping, per-button jump overrides).
   A = `MouseDown()`+`MouseUp()` (or `OnSmartNavClick`), B = `SmartNavigationCloseHandler` / `CloseButton`.
+  A press made that way doesn't let our code reload: `ReloadUI()` from it is blocked (seen 2026-12-24, twice: binding A
+  ourselves didn't help). So a question that ends in a reload says `reload = true`: its yes is a secure button that runs
+  `/reload` (`Core/Popup.lua`). Every reload of ours goes through `ns.Reload:Now()`: refused, it asks such a question.
 - **FrameControlsManager** (`GamepadMode.FrameControlsManager`): tracks panels opened through
   `ShowUIPanel`, bags, menus and popups; LT/RT cycle between open panels; while a panel has focus a
   catcher blocks every D-pad and face button from reaching other bindings.
@@ -144,6 +147,10 @@ Never `Hide()` from our code in combat a window Blizzard's navigation has held: 
 `RemovePanelInfo`, which refuses addons there ("action blocked" on the screen, no event; read in Blizzard's code
 2026-12-24). So a fight closes the windows just before (`Core/Pad/Combat.lua`): Blizzard's by `Hide` in a secure
 snippet (`SecureHandlerExecute`, out of combat works on any frame), so its `OnHide` runs untainted.
+The chat (2026-12-24): a screenshot scene that opened it with `FrameShown` from a timer of ours and closed it with
+`FrameHidden` was refused in `SmartNavigation:DeactivateBinding`; from then on our bags and settings were refused in
+`ActivateBinding`, and `SetPreferredGamepadInteractTarget` was forbidden "because of Shards_Social". Which value was tainted
+first is not known (no taint log). The scene now only draws the open chat (`Chat:PadPose`), without the navigation.
 **Check:** `/shards pad` lists tainted
 gamepad / chat state; a guard runs at login (gamepad UI on) and prints a warning only if the binding
 stack, gamepad focus or chat globals are tainted.

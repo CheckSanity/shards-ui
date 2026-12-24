@@ -1,0 +1,75 @@
+# Store and releases
+
+Everything the CurseForge page and a release are made of. What is the source and what is made from it:
+
+| File | What it is |
+|---|---|
+| [project.json](project.json) | name, one-line summary, categories, links: the fields of the CurseForge form |
+| [curseforge.md](curseforge.md) | the page's description: paste it (Markdown mode) |
+| [logo/mark.svg](logo/mark.svg) | the logo. Everything else in `logo/` and `art/*.png` is made from it |
+| [logo/concepts/](logo/concepts/) | the three ideas: `a` Interlock (in use), `b` Broken tile, `c` Four shards |
+| [art/handheld.svg](art/handheld.svg) | the handheld, vector, with a place for a picture |
+| [art/screen.svg](art/screen.svg) | the drawn screen of the banner (a drawing, not a screenshot) |
+| [shots/shots.json](shots/shots.json) | the gallery in order: which screenshot, how it is framed, its words |
+| [../CHANGELOG.md](../CHANGELOG.md) | what changed, for players |
+
+Another logo: copy it over `logo/mark.svg` (one path has `class="lit"`: the gold one), then `node scripts/store-art.js logo`.
+
+## Screenshots
+
+`Shards_Shots/` is an addon for this only; it never ships. Link it once with `powershell -ExecutionPolicy Bypass -File scripts\link.ps1` and restart the game.
+
+**The short way.** Stand somewhere pretty without players, type `/shots go` and wait about a minute and a half without touching anything. When the chat says
+it is done: `/shots end`. Then `node scripts/store-art.js all`: every picture is made and put into the main README.
+
+By hand, for a scene again or for what `go` can't do (your spellbook, professions, map, the wheel):
+
+1. `/shots start`: a profile of its own with the defaults (`/shots start mine`: a copy of yours). Your profile isn't touched.
+   Other players' names and chat bubbles are off meanwhile, and screenshots are PNG.
+2. `/shots` lists the scenes. `/shots party`, then `/shots take`; `/shots next` goes on. `/shots take 5` counts down first,
+   for what you have to hold (the wheel, LB).
+3. `/shots end`: back to your profile, the game's settings as they were.
+4. `node scripts/store-art.js all` does both: `collect` copies them to `shots/raw/` under the scene's name, then
+   `shots` makes the gallery, puts the pictures into the main README and says what is still missing.
+
+Do it three times:
+
+| Set | Before | Scenes |
+|---|---|---|
+| Desktop | Gamepad UI off | `/shots go`; by hand spellbook, professions, map |
+| Gamepad | Gamepad UI on, `/shards size monitor` | `/shots go`, then close the chat with B: it starts then |
+| Handheld | Gamepad UI on, `/shards size handheld`, `/shards screen deck` | `/shots go`, B in the same way; by hand wheel |
+
+Afterwards `/shards screen off` and your own `/shards size`.
+
+Before publishing, look at each picture for real names: your character and guild, your bags, chat lines that came in after the
+sample ones. A place without players and an evening sky look best. `raw/` stays out of git.
+
+One picture without scenes: `node scripts/store-art.js frame <picture> <out.png> "Title" "Text"`.
+
+## Changelog and release
+
+1. While working: a line under **Unreleased** in `CHANGELOG.md` for what a player notices.
+   `node scripts/release.js draft` lists the commits since the last release, in case something was forgotten.
+2. `node scripts/release.js 0.3.0-beta.1`: checks everything, writes the version into every `.toc`, moves Unreleased under it,
+   commits and tags. `alpha` or `beta` in the version makes an alpha or beta file. Nothing leaves your PC yet.
+3. The `git push` line it prints publishes it: `.github/workflows/release.yml` builds the zip and puts it on GitHub and CurseForge with
+   that version's notes.
+4. If it says `store/` changed: paste the description and update the gallery by hand. CurseForge's upload API takes files only.
+
+To try the build without publishing: GitHub > Actions > Release > Run workflow; the zip is kept with the run.
+
+## Setting it up, once
+
+- [ ] Make the repository public. The page's banner, the bug tracker and the source link need it
+- [ ] In CurseForge's form under Project License: Custom License, the text of `LICENSE.md`
+- [ ] Create the project on CurseForge from `project.json`: check that the name is free, avatar `logo/avatar-400.png` (they want exactly
+      400 x 400), description `curseforge.md`, issue tracker and source links
+- [ ] Its number ("About this project") into `Shards/Shards.toc`: `## X-Curse-Project-ID: <number>`. Without it nothing is uploaded there
+- [ ] A CurseForge API token as the repository secret `CF_API_TOKEN` (GitHub > Settings > Secrets and variables > Actions)
+- [ ] GitHub > Settings > General > Social preview: `art/social.png`
+- [ ] Optional: Wago Addons, `## X-Wago-ID: <id>` and the secret `WAGO_API_TOKEN`
+
+CurseForge's rules that touch us: the name can't contain the game's name, a class or a version; the text is in English; no
+links to downloads elsewhere; donation links only at the bottom; every file needs a changelog; the CurseForge app lists a project only once it
+has a file of type Release, so betas alone aren't found there.

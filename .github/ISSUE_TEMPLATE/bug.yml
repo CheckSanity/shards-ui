@@ -1,0 +1,52 @@
+name: Something is broken
+description: An error, a frame in the wrong place, a button that does nothing
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: A screenshot helps. Drop it here.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      placeholder: "1. Open the bags at a merchant  2. ..."
+    validations:
+      required: true
+  - type: dropdown
+    id: input
+    attributes:
+      label: How do you play?
+      options:
+        - Mouse and keyboard
+        - Gamepad on a monitor or TV
+        - Gamepad on a laptop
+        - Handheld (Steam Deck, ROG Ally...)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Shards version
+      description: The first line of /shards help
+    validations:
+      required: true
+  - type: input
+    id: character
+    attributes:
+      label: Class, level, game language
+  - type: textarea
+    id: errors
+    attributes:
+      label: Error log
+      description: Type /shards errors in the game and paste what it says.
+      render: text
+  - type: checkboxes
+    id: alone
+    attributes:
+      label: Other addons
+      options:
+        - label: It also happens with only Shards UI turned on

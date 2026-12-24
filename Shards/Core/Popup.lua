@@ -21,13 +21,13 @@ ns.Popup = Popup
 local W, PAD = 340, 16
 
 local function padUI()
-  return ns.Pad ~= nil and ns.Pad:Live() and true or false
+  return ns.Pad:Live() and true or false
 end
 
 -- true: questions are ours (Blizzard's gamepad UI is on)
 function Popup:PadUI() return padUI() end
 
-local function build()
+local function build(reloads)
   local Theme, Kit = ns.Theme, ns.Kit
   local f = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
   f:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -57,14 +57,39 @@ local function build()
   eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
   f.editBox = eb
 
-  f.yes = Kit:Button(f, "OK", "primary", function() Popup:Answer(true) end, 110)
+  f.yes = Kit:Button(f, "OK", "primary", not reloads and function() Popup:Answer(true) end or nil, 110,
+    reloads and "SecureActionButtonTemplate" or nil)
   f.no = Kit:Button(f, "Cancel", "secondary", function() Popup:Answer(false) end, 110)
   f.no:SetPoint("BOTTOMRIGHT", -PAD, PAD)
   f.yes:SetPoint("RIGHT", f.no, "LEFT", -8, 0)
   f:Hide()
 
   ns.Pad:Window(f, { close = function() Popup:Answer(false) end })
-  Popup.frame = f
+  if not reloads then Popup.frame = f end
+  return f
+end
+
+-- The question whose yes reloads the UI (spec.reload). The game refuses a reload from our code when the
+-- pad presses the button, so its yes is a secure button that runs /reload; what goes before (saving the
+-- choice) is done in PreClick. A window of its own: a secure button in it means it can't be shown or
+-- hidden in a fight, which the others may be.
+local function reloadFrame()
+  local f = Popup.reloadFrame
+  if f then return f end
+  f = build(true)
+  Popup.reloadFrame = f
+  f.yes:RegisterForClicks("AnyUp")
+  f.yes:SetAttribute("useOnKeyDown", false)
+  f.yes:SetAttribute("type", "macro")
+  f.yes:SetAttribute("macrotext", "/reload")
+  f.yes:SetScript("PreClick", function()
+    local spec = Popup.spec
+    if not spec then return end
+    ns.Reload.coming = true -- Reload:Now in accept has nothing to do
+    if spec.accept then ns:SafeCall("Popup:answer", spec.accept) end
+    ns.Reload.coming = nil
+    C_Timer.After(0.5, function() Popup:Close(true); ns.Reload:Say() end) -- still here: refused
+  end)
   return f
 end
 
@@ -80,8 +105,9 @@ local function standIn(f, data, data2)
 end
 
 local function open(spec)
-  local f = Popup.frame or build()
-  if f:IsShown() then Popup:Close(true) end
+  Popup:Close(true)
+  local f = spec.reload and not InCombatLockdown() and reloadFrame() or Popup.frame or build()
+  Popup.shown = f
   Popup.spec = spec
   f.text:SetText(spec.text or "")
   f.yes:SetLabel(spec.acceptText or OKAY or "OK", true)
@@ -116,9 +142,10 @@ function Popup:Answer(yes)
 end
 
 function Popup:Close(quiet)
-  local f = self.frame
+  local f = self.shown
   self.spec = nil
   if f and f:IsShown() then
+    if f == self.reloadFrame and InCombatLockdown() then return ns:RunAfterCombat(function() f:Hide() end) end
     if f.editBox:HasFocus() then f.editBox:ClearFocus() end
     f:Hide()
     if not quiet then PlaySound(SOUNDKIT and SOUNDKIT.IG_MAINMENU_CLOSE or 851) end
@@ -130,12 +157,14 @@ end
 -- words and do the game call ourselves.
 --   spec: text, accept(text), cancel(), acceptText, cancelText, danger,
 --         careful = true (the pad starts on Cancel: one press too many loses nothing),
+--         reload = true (yes always reloads the UI, by ns.Reload:Now in accept),
 --         input = true (accept gets the typed text), maxLetters, value
 function Popup:Ask(spec)
   if padUI() then
     local f = self.frame or build()
     local own = {
       text = spec.text, acceptText = spec.acceptText, cancelText = spec.cancelText, danger = spec.danger, careful = spec.careful,
+      reload = spec.reload,
       input = spec.input, maxLetters = spec.maxLetters,
       onShow = spec.input and function()
         f.editBox:SetText(spec.value or "")
@@ -181,7 +210,7 @@ function Popup:Show(name, text1, text2, data, data2)
   open({
     text = ok and text or d.text,
     acceptText = d.button1, cancelText = d.button2 or false,
-    danger = d.showAlert,
+    danger = d.showAlert, reload = d.reload,
     input = d.hasEditBox, maxLetters = d.maxLetters,
     onShow = d.OnShow and function() d.OnShow(me, data) end,
     accept = d.OnAccept and function() d.OnAccept(me, data, data2) end,

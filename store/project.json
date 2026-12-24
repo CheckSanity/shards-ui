@@ -1,0 +1,16 @@
+{
+  "name": "Shards UI",
+  "tagline": "The whole interface, calm. On your desk or in your hands.",
+  "summary": "A complete, calm UI replacement in one addon: unit frames, action bars, nameplates, bags, chat, quests and more, with real gamepad and handheld support.",
+  "mainCategory": "Unit Frames",
+  "categories": ["Action Bars", "Bags & Inventory", "Chat & Communication", "Quests & Leveling"],
+  "license": "Custom License: paste LICENSE.md (PolyForm Noncommercial 1.0.0)",
+  "gameVersion": "Forever (interface 16001)",
+  "links": {
+    "source": "https://github.com/CheckSanity/shards-ui",
+    "issues": "https://github.com/CheckSanity/shards-ui/issues",
+    "newIssue": "https://github.com/CheckSanity/shards-ui/issues/new/choose",
+    "changelog": "https://github.com/CheckSanity/shards-ui/blob/main/CHANGELOG.md",
+    "releases": "https://github.com/CheckSanity/shards-ui/releases"
+  }
+}

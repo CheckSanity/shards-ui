@@ -72,10 +72,11 @@ end
 
 -- Another screen size. Reloads at once: frames are built at login.
 function Input:SetSize(key)
-  if not (self.pad and sizeInfo(key)) or key == self.size then return false end
+  if not sizeInfo(key) then return false end
   ns.db.global.padSize = key
+  if not self.pad or key == self.size then return true end -- (kept for when Gamepad UI is on)
   if key ~= "handheld" then ns.Screen:Stop() end -- the handheld window on a PC goes with it
-  ReloadUI()
+  ns.Reload:Now()
   return true
 end
 
@@ -94,7 +95,8 @@ local function check()
         text = ("The game's Gamepad UI is now %s. Shards UI follows after a reload."):format(on and "on" or "off"),
         acceptText = "Reload UI",
         cancelText = "Later",
-        accept = function() ReloadUI() end,
+        reload = true,
+        accept = function() ns.Reload:Now() end,
       })
     end)
   end)

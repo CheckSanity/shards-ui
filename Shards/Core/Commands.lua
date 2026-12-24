@@ -15,8 +15,8 @@ add("quick", "- with a gamepad: the settings (the same as config)", function() n
 -- escape hatch: back to Blizzard's bags if ours ever fail
 add("bags", "blizzard | shards | debug - Blizzard's or Shards bags (reloads); debug: bank report", function(arg)
   arg = (arg or ""):lower()
-  if arg == "blizzard" then ns:SetModuleEnabled("Bags", false, true); ReloadUI() return end
-  if arg == "shards" then ns:SetModuleEnabled("Bags", true, true); ReloadUI() return end
+  if arg == "blizzard" then ns:SetModuleEnabled("Bags", false, true); ns.Reload:Now() return end
+  if arg == "shards" then ns:SetModuleEnabled("Bags", true, true); ns.Reload:Now() return end
   local module = ns:GetModule("Bags")
   if not (module and module.enabled) then ns:Print("Shards bags are off. /shards bags shards turns them on.") return end
   if arg == "debug" then module:Diagnose()
@@ -95,12 +95,18 @@ add("preview", "- toggle sample data on unit frames and cast bars", function() n
 add("size", "[monitor|laptop|handheld] - with a gamepad: show or pick the screen size (reloads)", function(arg)
   local Input = ns.Input
   arg = strtrim(arg or ""):lower()
-  if not Input:IsPad() then
-    ns:Print("Desktop. Screen sizes are for the gamepad: turn on Gamepad UI in the game's Options > Gamepad.")
-  elseif arg == "" or arg == Input:Size() then
-    ns:Print("Gamepad, screen size:", Input:SizeInfo().label)
-  elseif not Input:SetSize(arg) then
+  if arg ~= "" and not Input:SizeInfo(arg) then
     ns:Printf("Unknown size: %s (monitor, laptop or handheld)", arg)
+    return
+  end
+  if arg ~= "" then Input:SetSize(arg) end -- another one than now: reloads
+  if Input:IsPad() then
+    if arg == "" or arg == Input:Size() then ns:Print("Gamepad, screen size:", Input:SizeInfo().label) end
+  elseif arg == "" then
+    ns:Print("Mouse and keyboard. Screen sizes are for the gamepad: turn on Gamepad UI in the game's Options > Gamepad.")
+  else
+    ns:Printf("%s is saved, but shows only with a gamepad: turn on Gamepad UI in the game's Options > Gamepad.",
+      Input:SizeInfo(arg).label)
   end
 end)
 add("screen", "[deck|ally|<width>x<height>|off] - play in a window the size of a handheld's screen", function(arg)
@@ -426,7 +432,7 @@ add("import", "- import a profile string (Profiles page)", function()
   ns.Config:ShowPage("profiles")
 end)
 
-add("reload", "- reload the UI (or bind a key in Key Bindings > AddOns)", function() ReloadUI() end)
+add("reload", "- reload the UI (or bind a key in Key Bindings > AddOns)", function() ns.Reload:Now() end)
 
 add("help", "- show this list", function()
   ns:Print("v" .. ns.version)

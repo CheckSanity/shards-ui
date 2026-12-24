@@ -2,7 +2,7 @@ local addonName, ns = ...
 
 ns.name = addonName
 ns.version = C_AddOns.GetAddOnMetadata(addonName, "Version") or "dev"
-ns.title = "|cff7fc8ffShards|r UI"
+ns.title = "|cffe6b450Shards|r UI"
 
 _G.Shards = ns -- exported for /dump debugging only; addon code uses ns
 

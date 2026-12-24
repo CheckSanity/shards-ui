@@ -21,6 +21,14 @@ Nothing in this list has been confirmed in play. Each item: do it, `/shards erro
 - [ ] A fresh character: onboarding on Desktop and with a pad; reset a profile, a character, everything (ONBOARDING.md)
 - [ ] Each window on Desktop as before the split into base and `<Module>Pad.lua`
 
+**The fixes of 2026-12-24**
+- [ ] Pad: Screen size > OK with A reloads; the "Gamepad UI is now on" question and Reset profile too; B and Cancel don't; with the mouse as well
+- [ ] Pad: switching a profile or "Reload UI" (Y in the settings): reloads, or asks once more and then reloads
+- [ ] Loot feed, open: the money never runs into the filter buttons (Handheld, Desktop)
+- [ ] Pad: `/shots go` starts with the chat and its keyboard, closed again before the next scene, with no "blocked" question to the end; a fight still closes the chat
+- [ ] Pad: `/shots <scene>` typed in the chat asks for B, then sets the scene
+- [ ] Desktop: chat and loot feed stop short of the player and pet frames; again after a UI scale change and Edit Mode
+
 **The API clean-up of 2026-12-24**
 - [ ] Buff Reminders: pet happiness, weapon enchants (poison, stone, imbue), tracking, known spells
 - [ ] Buff row: weapon enchants with their time and charges

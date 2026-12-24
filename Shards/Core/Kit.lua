@@ -198,8 +198,8 @@ function Kit:DressButton(b, variant, text)
   return b
 end
 
-function Kit:Button(parent, text, variant, onClick, width)
-  local b = CreateFrame("Button", nil, parent)
+function Kit:Button(parent, text, variant, onClick, width, template)
+  local b = CreateFrame("Button", nil, parent, template)
   b:SetHeight(self.BUTTON_H)
   local fs = Theme:CreateFontString(b, 12, "OVERLAY", nil, "semibold")
   fs:SetPoint("CENTER")

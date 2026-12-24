@@ -1,0 +1,29 @@
+# How the packager builds a release (github.com/BigWigsMods/packager, .github/workflows/release.yml).
+# A new pack needs a line in move-folders: `node scripts/release.js check` says when one is missing.
+package-as: Shards
+
+manual-changelog:
+  filename: RELEASE_NOTES.md
+  markup-type: markdown
+
+move-folders:
+  Shards/Shards: Shards
+  Shards/Shards_ActionBars: Shards_ActionBars
+  Shards/Shards_Combat: Shards_Combat
+  Shards/Shards_Frames: Shards_Frames
+  Shards/Shards_Hunter: Shards_Hunter
+  Shards/Shards_Interface: Shards_Interface
+  Shards/Shards_Items: Shards_Items
+  Shards/Shards_Nameplates: Shards_Nameplates
+  Shards/Shards_Quests: Shards_Quests
+  Shards/Shards_Social: Shards_Social
+
+ignore:
+  - docs
+  - scripts
+  - store
+  - Shards_Shots
+  - CHANGELOG.md
+  - CLAUDE.md
+  - README.md
+  - RELEASE_NOTES.md

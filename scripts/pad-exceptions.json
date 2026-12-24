@@ -2,7 +2,7 @@
   "base Shards/Core/Commands.lua": 4,
   "base Shards/Core/Database.lua": 2,
   "base Shards/Core/Kit.lua": 3,
-  "base Shards/Core/Popup.lua": 5,
+  "base Shards/Core/Popup.lua": 4,
   "base Shards/Core/Settings.lua": 1,
   "base Shards/Core/Tips.lua": 2,
   "bridge Shards/Core/Gamepad.lua": 13

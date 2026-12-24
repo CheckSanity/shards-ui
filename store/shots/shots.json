@@ -1,0 +1,17 @@
+[
+  { "raw": "desktop-party", "frame": "full" },
+  { "raw": "handheld-party", "frame": "handheld", "title": "At home on a handheld", "text": "Larger text, fewer things on the screen, everything on the buttons." },
+  { "raw": "desktop-raid", "frame": "full" },
+  { "raw": "desktop-quiet", "frame": "full" },
+  { "raw": "handheld-bags", "frame": "handheld", "title": "Every window, no mouse", "text": "Walk your bags, quests and spells with the D-pad." },
+  { "raw": "handheld-chat", "frame": "handheld", "title": "Chat without a keyboard", "text": "Letters on the screen, for the D-pad or a finger." },
+  { "raw": "desktop-bags", "frame": "full" },
+  { "raw": "handheld-wheel", "frame": "handheld", "title": "The whole menu on a wheel", "text": "Hold, point, let go." },
+  { "raw": "pad-party", "frame": "full" },
+  { "raw": "desktop-plates", "frame": "zoom", "crop": [0.2, 0.25, 0.6, 0.35], "title": "Calm nameplates", "text": "Your target stands out. The rest steps back." },
+  { "raw": "desktop-loot", "frame": "zoom", "crop": [0, 0.465, 0.61, 0.27], "title": "Loot at a glance", "text": "Your drops, the group's drops and the rolls." },
+  { "raw": "desktop-spellbook", "frame": "full" },
+  { "raw": "desktop-professions", "frame": "full" },
+  { "raw": "desktop-map", "frame": "full" },
+  { "raw": "desktop-settings", "frame": "full" }
+]

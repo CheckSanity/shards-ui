@@ -1,0 +1,127 @@
+// The store's pictures, all from vectors and screenshots (store/README.md). Needs Chrome or Edge, no packages.
+//   node scripts/store-art.js logo      store/logo/mark.svg -> avatar, PNGs, the game's icon, banner and GitHub's preview
+//   node scripts/store-art.js collect   the game's screenshots taken with /shots take -> store/shots/raw/<input>-<scene>
+//   node scripts/store-art.js shots     store/shots/shots.json + raw -> store/shots/*.png, and those into README.md
+//   node scripts/store-art.js all       collect, then shots
+//   node scripts/store-art.js frame <picture> <out.png> [title] [text]   any picture in the handheld
+const fs = require('fs'), path = require('path');
+const { pathToFileURL } = require('url');
+const render = require('./render');
+const ROOT = path.join(__dirname, '..'), STORE = path.join(ROOT, 'store'), RAW = path.join(STORE, 'shots/raw');
+const read = f => fs.readFileSync(path.join(STORE, f), 'utf8');
+const url = f => pathToFileURL(path.resolve(f)).href;
+const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const say = f => console.log(path.relative(ROOT, f).replace(/\\/g, '/'));
+
+// docs/DESIGN.md tokens
+const C = { void: '#111112', panel: '#1b1b1c', raised: '#242426', text: '#f2f2f2', soft: '#a3a3a3', gold: '#e6b450', brown: '#5c3a1e' };
+const font = (w, f) => `@font-face{font-family:Inter;font-weight:${w};src:url("${url(path.join(ROOT, 'Shards/Media/Fonts', f))}")}`;
+const BASE = `${font(500, 'Inter-Medium.ttf')}${font(600, 'Inter-SemiBold.ttf')}
+*{box-sizing:border-box;margin:0}body{position:relative;overflow:hidden;background:${C.void};color:${C.text};font:500 34px/1.4 Inter;width:var(--w);height:var(--h)}
+svg{display:block}.mark{color:${C.text}}.mark .lit{fill:${C.gold}}
+.glow{position:absolute;inset:0;background:radial-gradient(60% 75% at 72% 60%,${C.brown}99,transparent 70%)}
+.ghost{position:absolute;opacity:.045}.ghost .lit{fill:currentColor}
+h1{font-weight:600;letter-spacing:-.025em;line-height:1.05}p{color:${C.soft}}
+.device{position:absolute;filter:drop-shadow(0 50px 60px #000b)}`;
+const page = (css, body, out, w, h) => { render.page(`<!doctype html><meta charset="utf-8"><style>${BASE}${css}body{--w:${w}px;--h:${h}px}</style>${body}`, out, w, h); say(out); };
+const mark = () => `<div class="mark">${read('logo/mark.svg')}</div>`;
+const ghost = css => `<div class="ghost" style="${css}">${read('logo/mark.svg')}</div>`;
+const device = (picture, css) => `<div class="device" style="${css}">${read('art/handheld.svg').replace('xlink:href=""', `href="${url(picture)}"`)}</div>`;
+
+function logo() {
+  const info = JSON.parse(read('project.json')), out = f => path.join(STORE, 'logo', f);
+  const icon = (f, s) => page(`body{background:linear-gradient(145deg,#2b2b2e,${C.void} 75%)}.mark{position:absolute;inset:11%}`, mark(), f, s, s);
+  icon(out('avatar-400.png'), 400); // CurseForge asks for exactly 400 x 400
+  icon(out('avatar-1024.png'), 1024);
+  for (const [name, color, lit] of [['mark-light', C.text, C.gold], ['mark-black', '#000', '#000'], ['mark-white', '#fff', '#fff']]) {
+    render.page(`<!doctype html><style>*{margin:0}svg{width:512px;height:512px;display:block;color:${color}}.lit{fill:${lit}}</style>${read('logo/mark.svg')}`, out(name + '.png'), 512, 512);
+    say(out(name + '.png'));
+  }
+  const small = path.join(STORE, 'logo/.icon.png'), tga = path.join(ROOT, 'Shards/Media/Textures/logo.tga');
+  icon(small, 128); render.tga(small, tga); fs.unlinkSync(small); say(tga);
+  const picture = path.join(STORE, 'art/screen.svg');
+  const banner = (f, w, h, k) => page(`.words{position:absolute;left:${90 * k}px;top:0;bottom:0;width:${w * .35}px;display:flex;flex-direction:column;justify-content:center}
+    .words svg{width:${104 * k}px;margin:0 0 ${26 * k}px -${14 * k}px}h1{font-size:${92 * k}px}p{font-size:${29 * k}px;margin-top:${18 * k}px}`,
+    `<div class="glow"></div>${ghost(`width:${h * 1.7}px;right:-${h * .3}px;top:-${h * .35}px`)}<div class="words">${mark()}<h1>${esc(info.name)}</h1><p>${esc(info.tagline)}</p></div>
+    ${device(picture, `width:${w * .6}px;left:${w * .47}px;top:${(h - w * .6 * .44) / 2}px`)}`, f, w, h);
+  banner(path.join(STORE, 'art/banner.png'), 1600, 500, 1);
+  banner(path.join(STORE, 'art/social.png'), 1280, 640, .9); // GitHub: Settings > General > Social preview
+}
+
+// one picture for the gallery, 2560 wide: 1440 tall, a plain screenshot as tall as it is
+function shot(s, picture, out) {
+  const W = 2560, H = 1440, { width, height } = render.size(picture);
+  const words = `<div class="words"><h1>${esc(s.title)}</h1><p>${esc(s.text)}</p></div>`;
+  const head = `.words{position:absolute;left:0;right:0;top:78px;text-align:center}h1{font-size:92px}p{font-size:42px;margin-top:20px}`;
+  if (s.frame === 'handheld') {
+    page(head, `<div class="glow" style="background:radial-gradient(60% 60% at 50% 65%,${C.brown}88,transparent 70%)"></div>${ghost('width:1900px;left:-500px;top:-250px')}${words}
+      ${device(picture, 'width:2340px;left:110px;top:352px')}`, out, W, H);
+  } else if (s.frame === 'zoom') { // s.crop: x, y, width, height as parts of the picture
+    const [x, y, w, h] = s.crop, k = Math.min(2200 / (w * width), 960 / (h * height)), bw = w * width * k, bh = h * height * k;
+    page(head + `.z{position:absolute;left:${(W - bw) / 2}px;top:${360 + (960 - bh) / 2}px;width:${bw}px;height:${bh}px;overflow:hidden;border-radius:12px;box-shadow:0 40px 90px #000c}
+      .z img{position:absolute;width:${width * k}px;left:${-x * width * k}px;top:${-y * height * k}px}`,
+      `<div class="glow" style="background:radial-gradient(60% 60% at 50% 65%,${C.brown}77,transparent 70%)"></div>${ghost('width:1900px;right:-500px;top:-250px')}${words}<div class="z"><img src="${url(picture)}"></div>`, out, W, H);
+  } else { // full: the screenshot itself, untouched
+    page('img{position:absolute;inset:0;width:100%;height:100%}', `<img src="${url(picture)}">`, out, W, Math.round(W * height / width));
+  }
+}
+
+const rawOf = name => ['png', 'jpg', 'jpeg'].map(e => path.join(RAW, `${name}.${e}`)).find(f => fs.existsSync(f));
+
+const outOf = (s, i) => `store/shots/${String(i + 1).padStart(2, '0')}-${s.name || s.raw}.png`;
+
+// README.md: <!-- shot: <name> | <words> --> gets its picture on the next line, when there is one
+function readme(list) {
+  const file = path.join(ROOT, 'README.md'), names = list.map(s => s.name || s.raw);
+  const text = fs.readFileSync(file, 'utf8').replace(/(<!-- shot: ([\w-]+) \| (.+?) -->)(\r?\n!\[[^\n]*)?/g, (_, mark, name, words) => {
+    const i = names.indexOf(name);
+    if (i < 0) throw Error(`README.md: no "${name}" in shots.json`);
+    const f = outOf(list[i], i);
+    return fs.existsSync(path.join(ROOT, f)) ? `${mark}\n![${words}](${f})` : mark;
+  });
+  fs.writeFileSync(file, text);
+}
+
+function shots() {
+  const list = JSON.parse(read('shots/shots.json')), missing = [];
+  list.forEach((s, i) => {
+    const picture = rawOf(s.raw);
+    if (!picture) { missing.push(s.raw); return; }
+    shot(s, picture, path.join(ROOT, outOf(s, i)));
+  });
+  readme(list);
+  if (missing.length) console.log(`Not taken yet: ${[...new Set(missing)].join(', ')}`);
+}
+
+function collect() {
+  const game = process.env.WOW_FOREVER || 'C:/Program Files (x86)/World of Warcraft/_forever_';
+  const accounts = path.join(game, 'WTF/Account'), pictures = path.join(game, 'Screenshots');
+  const when = t => { const m = /(\d\d)(\d\d)(\d\d)_(\d\d)(\d\d)(\d\d)/.exec(t); return m && Date.UTC(2000 + +m[3], m[1] - 1, +m[2], +m[4], +m[5], +m[6]); };
+  const files = fs.readdirSync(pictures).filter(f => /^WoWScrnShot_.*\.(png|jpe?g)$/i.test(f));
+  const log = [];
+  for (const a of fs.readdirSync(accounts)) {
+    const f = path.join(accounts, a, 'SavedVariables/Shards_Shots.lua');
+    if (!fs.existsSync(f)) continue;
+    for (const entry of fs.readFileSync(f, 'utf8').match(/\{[^{}]*\}/g) || []) {
+      const time = /"?time"?\]?\s*=\s*"([^"]+)"/.exec(entry), name = /"?name"?\]?\s*=\s*"([\w-]+)"/.exec(entry);
+      if (time && name) log.push({ time: when(time[1]), name: name[1] });
+    }
+  }
+  if (!log.length) return console.log('No /shots take noted yet. The game writes its notes on /reload or logout.');
+  fs.mkdirSync(RAW, { recursive: true });
+  for (const e of log.sort((a, b) => a.time - b.time)) { // the last one of a scene wins
+    const f = files.find(x => Math.abs(when(x) - e.time) <= 2000);
+    if (!f) continue;
+    const old = rawOf(e.name), to = path.join(RAW, e.name + path.extname(f).toLowerCase());
+    if (old && old !== to) fs.unlinkSync(old);
+    fs.copyFileSync(path.join(pictures, f), to); say(to);
+  }
+}
+
+const [cmd, ...args] = process.argv.slice(2);
+if (cmd === 'logo') logo();
+else if (cmd === 'shots') shots();
+else if (cmd === 'collect') collect();
+else if (cmd === 'all') { collect(); shots(); }
+else if (cmd === 'frame' && args[1]) shot({ frame: 'handheld', title: args[2], text: args[3] }, args[0], path.resolve(args[1]));
+else { console.log('node scripts/store-art.js logo | all | collect | shots | frame <picture> <out.png> [title] [text]'); process.exitCode = 1; }

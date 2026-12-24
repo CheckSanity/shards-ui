@@ -268,7 +268,7 @@ function Quick:Create()
     tabs = function(step) self:Select((self.at - 1 + step) % #self.parts + 1) end,
     tabsLabel = "Section",
     actions = function()
-      if ns.Reload:Count() > 0 then return { PAD4 = { "Reload UI", function() ReloadUI() end } } end
+      if ns.Reload:Count() > 0 then return { PAD4 = { "Reload UI", function() ns.Reload:Now() end } } end
     end,
     hints = function(cur) return cur and cur.padHints and cur:padHints() or nil end,
   })

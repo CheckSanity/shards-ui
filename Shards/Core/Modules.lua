@@ -153,7 +153,8 @@ function ns:RequestReload()
     text = ns.title .. "\n" .. L["RELOAD_REQUIRED"],
     button1 = RELOADUI or "Reload UI",
     button2 = LATER or "Later",
-    OnAccept = function() ReloadUI() end,
+    reload = true,
+    OnAccept = function() ns.Reload:Now() end,
     timeout = 0,
     whileDead = true,
     hideOnEscape = true,
@@ -178,6 +179,21 @@ function Reload:Track(key, atLogin, now)
     self.count = self.count + (differs and 1 or -1)
   end
   ns:FireCallback("RELOAD_PENDING", self.count)
+end
+
+-- Every reload of ours. The game may refuse it from our code (a button pressed with the pad): then
+-- a question whose yes is a secure button (Popup.lua), or with a mouse a line that says what to do.
+function Reload:Now()
+  if self.coming then return end -- that button is doing it
+  ReloadUI()
+  C_Timer.After(0.5, function()
+    if not ns.Popup:PadUI() or InCombatLockdown() then return self:Say() end
+    ns.Popup:Ask({ text = "The UI has to reload to finish the change.", acceptText = "Reload UI", cancelText = "Later", reload = true })
+  end)
+end
+
+function Reload:Say()
+  ns:Print("The game didn't let Shards reload the UI. Type /reload to finish the change.")
 end
 
 function Reload:Count()

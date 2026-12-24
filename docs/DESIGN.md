@@ -19,6 +19,11 @@ When the code needs to deviate, change this file in the same commit.
 7. White is the focus colour: current target, selection, procs.
 8. On handheld show less (hide elements) rather than shrinking below the floor sizes.
 
+## Logo
+
+`store/logo/mark.svg`: an S of two interlocked shards, one white, one gold (cast `#E6B450`, the pad focus' family); the 2 px gap rule at
+logo size. On charcoal; one colour where gold can't be. Clear space: the thickness of a bar all round; not under 16 px. The rest: `store/README.md`.
+
 ## Tokens
 
 ### Neutrals
@@ -325,6 +330,9 @@ input, always shown; a black shade behind the text area at 25% (50% while hoveri
 (guild green, group blue #66A6FF: party, raid and instance alike, whisper pink, emote orange...), softened: 88% colour + 12% light grey; tab labels in the full colour (70% opaque when not selected). Mentions and the
 news dot in `warning` amber; links in sand #E6D3A6. Tabs and the channel pill use the pill
 texture (Media/Textures/pill.tga, three-slice).
+
+On Desktop the window sizes are the most it takes: it stops 8 short of the player and pet frames (`Chat:Room`), so it is
+narrower on a 16:10 laptop or at a larger UI scale, and the loot feed on top of it too. Not once it was moved or given an exact size.
 
 With a controller (`Chat/ChatPad.lua`; Gamepad and Handheld): at rest no empty input row, and never wider than
 the room beside the bars (`ns.Pad:BesideBars`: any scale or shape; the damage meter on the right too); Handheld, and a chat under 300 wide (Laptop), drops the tabs

@@ -44,6 +44,8 @@ local MIN_W, TABS_W = 160, 300      -- the narrowest text; under TABS_W the tabs
 
 local function room() return ns.Pad:BesideBars() - EDGE - BESIDE - SIDE * 2 end
 
+function M:Room() return nil end -- the base's, beside the player frame
+
 local size = M.Size
 function M:Size()
   local w, h = size(self)
@@ -384,7 +386,7 @@ local PAD_OPTS = {
 --------------------------------------------------------------------------
 
 local function legend()
-  if not ns.Pad:HasFocus(M.padOpen) then return {} end -- a finger: nothing of the pad's works
+  if not M.posed and not ns.Pad:HasFocus(M.padOpen) then return {} end -- a finger: nothing of the pad's works
   if not kb.on then
     -- Blizzard's own keys
     return { { "PAD1", "Send" }, { "PAD3", "Channels" }, { "PAD4", "Tab menu" }, { "PAD2", "Close" } }
@@ -548,6 +550,20 @@ local function takePad()
   restoreDraft()
 end
 
+-- The open chat as a picture (Shards_Shots): drawn as while writing, with `text` in the line, but
+-- Blizzard's navigation is never told. Opened and closed from our code it was refused, and
+-- every window after it too (2026-12-24; docs/GAMEPAD.md "Taint"). nil: put away.
+function M:PadPose(text)
+  if not text and self.posed and self.padOpen then
+    self.closeAsked = true
+    if kb and currentKey() then currentKey():SetKitFocus(false) end
+  end
+  self.posed = text
+end
+
+-- really open: only the player can close it (B)
+function M:PadBusy() return self.padOpen ~= nil and not self.posed end
+
 -- Blizzard's keys of the chat (LB / RB tabs, Send) work only while its navigation stands on
 -- the input box. A tab just brought to the front isn't laid out yet when it gets the focus:
 -- the box is passed over and LB / RB go dead. Put on the box once it is there.
@@ -567,7 +583,7 @@ end
 
 -- once per press: the key's own OnMouseDown and the watcher below both see it
 function M:PadTouchKey(k)
-  if not live() or kb.touchedAt == GetTime() then return end
+  if not live() or self.posed or kb.touchedAt == GetTime() then return end
   kb.touchedAt = GetTime()
   self.touched = true
   restoreDraft()
@@ -588,7 +604,7 @@ end
 -- a press anywhere while the chat is open. With a finger the cursor may only get there
 -- a frame later: looked at again then
 local function onPress()
-  if not M.padOpen or not kb then return end
+  if not M.padOpen or M.posed or not kb then return end
   local at = GetTime()
   M.touchAt = at -- the chat waits for the verdict
   local function look(last)
@@ -696,7 +712,7 @@ end
 local function setOpen(frame)
   local was = M.padOpen
   -- the chat or another window, never both
-  if frame and not was then ns.Pad:CloseAll("chat") end
+  if frame and not was and not M.posed then ns.Pad:CloseAll("chat") end
   M.padOpen = frame
   if frame then
     if not kb then build() end
@@ -764,6 +780,38 @@ local function givesWay(holder)
   return GetTime() - M.padOtherAt >= LEAVE
 end
 
+-- Blizzard has put the box to rest: as it looks while writing
+local function dressBox(box, strata)
+  if not box then return end
+  if box:GetFrameStrata() ~= strata then box:SetFrameStrata(strata) end
+  if box.header and not box.header:IsShown() then box.header:Show() end
+end
+
+local function drawLegend()
+  local list = legend()
+  local sig = ""
+  for _, e in ipairs(list) do sig = sig .. e[1] .. e[2] end
+  if sig ~= kb.legendSig then
+    kb.legendSig = sig
+    kb.legend:Set(list)
+  end
+end
+
+-- M:PadPose, every frame
+local function drawPose()
+  local frame = frontWindow()
+  if frame ~= M.padOpen then setOpen(frame) end
+  if not frame then return end
+  local box = frame.editBox
+  local text = box and box:GetText()
+  if text and not IsSecret(text) and text == "" and M.posed ~= "" then insert(box, M.posed) end
+  setKeyboard(true)
+  if not currentKey().focused then currentKey():SetKitFocus(true) end -- (ns.Pad marks it only with the pad's focus)
+  badge()
+  dressBox(box, "DIALOG")
+  drawLegend()
+end
+
 -- every frame, from M:Tick
 function M:PadTick()
   if not self.padHolder then return end
@@ -773,6 +821,8 @@ function M:PadTick()
     if math.abs((self:Size()) - (ns.Compat.Plain(self.holder:GetWidth()) or 0)) > 1 then self:ApplySize() end
   end
   local writing = writingIn() or nil
+  if writing then self.posed = nil end -- the player opened it
+  if self.posed then drawPose() return end
   if writing then self.closeAsked = nil end
   local frame = writing or staysOpen() or nil
   if frame ~= self.padOpen then setOpen(frame) end
@@ -812,22 +862,11 @@ function M:PadTick()
   elseif held and held:GetParent() == kb then
     ns.Pad:Hold(nil)
   end
-  if not focused and frame.editBox then
-    -- Blizzard has put the box to rest: as it looks while writing
-    local strata = behind and "LOW" or "DIALOG"
-    if frame.editBox:GetFrameStrata() ~= strata then frame.editBox:SetFrameStrata(strata) end
-    if frame.editBox.header and not frame.editBox.header:IsShown() then frame.editBox.header:Show() end
-  end
+  if not focused then dressBox(frame.editBox, behind and "LOW" or "DIALOG") end
   -- Blizzard's scroll glyph sits on the scroll bar, which the chat doesn't draw
   if _G.GamepadScrollBarHint then _G.GamepadScrollBarHint:SetAlpha(0) end
   self.padHintHidden = true
-  local list = legend()
-  local sig = ""
-  for _, e in ipairs(list) do sig = sig .. e[1] .. e[2] end
-  if sig ~= kb.legendSig then
-    kb.legendSig = sig
-    kb.legend:Set(list)
-  end
+  drawLegend()
 end
 
 -- the glyph is shared by every window: given back when the chat closes
@@ -887,6 +926,7 @@ function M:PadSetup()
       -- a fight starts: the pad goes back to the player, as with every window
       -- (Core/Pad/Combat.lua), before nothing can take the chat off the list any more.
       -- A line typed on a real keyboard is left alone.
+      self.posed = nil
       if not ns.Pad:Live() or ns.Pad:Locked() then return end
       if ns.Pad:IsListed(standIn) then ns.Pad:Call("FrameHidden", standIn) end
       local chat = self.padOpen

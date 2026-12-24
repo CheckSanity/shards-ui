@@ -1,7 +1,8 @@
 ## Interface: 16001
-## Title: |cff7fc8ffShards|r UI · Combat
+## Title: |cffe6b450Shards|r UI · Combat
 ## Notes: Combat text, damage meter and buff reminders. Loaded by Shards UI when one is on.
 ## Version: 0.2.0
+## IconTexture: Interface\AddOns\Shards\Media\Textures\logo
 ## Dependencies: Shards
 ## LoadOnDemand: 1
 ## X-Shards-Pack: Combat

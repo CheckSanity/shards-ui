@@ -921,8 +921,14 @@ function M:Render()
   if not self.win:IsShown() then return end
   local win = self.win
   -- the one total: money looted since the last Clear, said as such
-  win.sub:SetText(self.session > 0 and "money this session" or "")
-  win.money:SetText(self.session > 0 and coins(self.session) or "")
+  win.sub:SetText("money this session")
+  win.money:SetText(coins(self.session))
+  -- a narrow feed: the words go first, then the money, never over the buttons
+  local from, to = Plain(win.title:GetRight()), Plain(win.filters.all:GetLeft())
+  local free = self.session > 0 and from and to and to - from - 14 or 0
+  local sum = Plain(win.money:GetUnboundedStringWidth()) or 0
+  if free < sum + 8 + (Plain(win.sub:GetUnboundedStringWidth()) or 0) then win.sub:SetText("") end
+  if self.session <= 0 or free < sum + 8 then win.money:SetText("") end
   local filter = self.db.filter or "all"
   if not win.filters[filter] then filter = "all"; self.db.filter = "all" end
   for key, b in pairs(win.filters) do

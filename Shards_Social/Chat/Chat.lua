@@ -21,7 +21,7 @@ local FADE_SOURCE, FADE_OPACITY = ns.Fade.Rows({ desc = "How faint the chat gets
 local SETTINGS = {
   { section = "Window", layout = "chat", desc = "Resizing the chat in Blizzard's Edit Mode sets an exact size." },
   { key = "size", pad = "own", type = "choice", label = "Window size", default = "standard",
-    desc = "The size of the text area. An exact width and height (More settings) take its place.",
+    desc = "The size of the text area, narrower where it would reach your own frame. An exact width and height (More settings) take its place.",
     options = { { "compact", "Compact" }, { "standard", "Standard" }, { "large", "Large" } },
     set = function(m, v) m.db.size, m.db.width, m.db.height = v, 0, 0 end },
   { key = "width", type = "range", label = "Exact width", unit = "px", min = 200, max = 900, step = 10, advanced = true,
@@ -119,6 +119,15 @@ local SIZES = {
   handheld = { compact = { 222, 78 }, standard = { 222, 130 }, large = { 222, 182 } },
 }
 
+-- where the main window sits (Edit Mode moves it): text area's bottom-left
+local POINTS = {
+  desktop = { "BOTTOMLEFT", "BOTTOMLEFT", 24, 60 },
+  handheld = { "BOTTOMLEFT", "BOTTOMLEFT", 24, 16 }, -- its panel is 8 from the corner
+}
+
+local NEIGHBOURS = { "unit:player", "unit:pet" } -- the frames right of it
+local SIDE, GAP, MIN_W = 16, 8, 200 -- panel around the text, panel to those frames, the narrowest text
+
 -- Always shown? Your setting, unless Group Mode overrides it while you're in
 -- a group (pinOverride; cleared when you leave the group or use the pin button).
 function M:Pinned()
@@ -130,7 +139,30 @@ function M:Size()
   if (self.db.width or 0) > 0 and (self.db.height or 0) > 0 then return self.db.width, self.db.height end
   local set = SIZES[ns.Input:Layout()] or SIZES.desktop
   local s = set[self.db.size or "standard"] or set.standard
-  return s[1], s[2]
+  local room = self:Room()
+  return room and math.max(MIN_W, math.min(s[1], room)) or s[1], s[2]
+end
+
+-- The widest text area that leaves the player and pet frames free (nil: nothing to mind). The
+-- HUD hangs on the screen's centre and the chat on its corner: on a 16:10 laptop or at a larger
+-- UI scale they meet. A chat moved in Edit Mode, or given an exact size, is left as it is.
+function M:Room()
+  if ns.Movers:GetSavedPosition("chat") then return nil end
+  local middle, left = UIParent:GetWidth() / 2, nil
+  for _, key in ipairs(NEIGHBOURS) do
+    local mover = not ns.Movers.disabled[key] and ns.Movers:Get(key)
+    local x = mover and ns.Compat.Plain(mover:GetLeft())
+    if x and x < middle and (not left or x < left) then left = x end
+  end
+  if not left then return nil end
+  local room = math.floor(left - GAP - SIDE - POINTS.desktop[3])
+  return room >= MIN_W and room or nil -- (moved over the chat by hand: theirs to sort out)
+end
+
+-- the screen, the UI scale or the frames beside it changed
+function M:Refit()
+  if not self.holder then return end
+  if math.abs((self:Size()) - (ns.Compat.Plain(self.holder:GetWidth()) or 0)) > 1 then self:ApplySize() end
 end
 
 -- Blizzard's own Edit Mode changed the chat's size: take it
@@ -144,13 +176,6 @@ function M:FromBlizzard(w, h)
   self.db.width, self.db.height = w, h
   C_Timer.After(0, function() self:ApplySize() end)
 end
-
--- where the main window sits (Edit Mode moves it): text area's bottom-left
-local POINTS = {
-  desktop = { "BOTTOMLEFT", "BOTTOMLEFT", 24, 60 },
-  handheld = { "BOTTOMLEFT", "BOTTOMLEFT", 24, 16 }, -- its panel is 8 from the corner
-}
-
 
 M.TEX = [[Interface\AddOns\Shards\Media\Textures\]]
 
@@ -940,6 +965,15 @@ function M:SetupPosition()
     end)
   end
   self:PlaceMain()
+  -- once every module has its frames, then with the screen
+  local function refit() C_Timer.After(0, function() ns:SafeCall("Chat:refit", self.Refit, self) end) end
+  local screen = CreateFrame("Frame")
+  for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }) do screen:RegisterEvent(e) end
+  screen:SetScript("OnEvent", refit)
+  ns:RegisterCallback("MOVERS_TOGGLED", self, refit)
+  ns:RegisterCallback("SETTING_CHANGED", self, function(_, _, owner, key)
+    if owner == "General" and key == "uiScale" then refit() end
+  end)
 end
 
 function M:ApplySize()

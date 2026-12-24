@@ -1,0 +1,25 @@
+name: An idea
+description: Something Shards UI should do, or do differently
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What gets in your way today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: input
+    attributes:
+      label: Where?
+      multiple: true
+      options:
+        - Mouse and keyboard
+        - Gamepad
+        - Handheld

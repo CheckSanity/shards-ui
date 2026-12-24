@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 2000 880">
+  <!-- A handheld of no particular make. The screen is 1184 x 740 (16:10) at 408,52: scripts/store-art.js puts a picture there; a 16:9 one leaves bars in the frame's own black. -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3e"/><stop offset=".12" stop-color="#2b2b2e"/><stop offset="1" stop-color="#1c1c1e"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a8a8a"/><stop offset=".25" stop-color="#4a4a4e"/><stop offset="1" stop-color="#2a2a2c"/></linearGradient>
+    <linearGradient id="bumper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a4e"/><stop offset="1" stop-color="#242426"/></linearGradient>
+    <radialGradient id="cap" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#46464b"/><stop offset="1" stop-color="#1b1b1c"/></radialGradient>
+    <linearGradient id="key" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4a4e"/><stop offset="1" stop-color="#2e2e31"/></linearGradient>
+    <clipPath id="glass"><rect x="408" y="52" width="1184" height="740" rx="10"/></clipPath>
+  </defs>
+  <path fill="url(#bumper)" d="M96 40Q120 4 180 4H372Q392 4 396 24V60H90ZM1904 40Q1880 4 1820 4H1628Q1608 4 1604 24V60H1910Z"/>
+  <path fill="url(#body)" stroke="url(#rim)" stroke-width="3" d="M150 18H1850C1935 18 1974 66 1978 150L1994 600C2000 770 1960 868 1868 868C1790 868 1770 826 1690 826H310C230 826 210 868 132 868C40 868 0 770 6 600L22 150C26 66 65 18 150 18Z"/>
+  <rect x="384" y="30" width="1232" height="784" rx="24" fill="#0b0b0c"/>
+  <g clip-path="url(#glass)"><rect x="408" y="52" width="1184" height="740" fill="#0b0b0c"/><image id="screen" x="408" y="52" width="1184" height="740" preserveAspectRatio="xMidYMid meet" xlink:href=""/></g>
+  <g id="left">
+    <circle cx="206" cy="222" r="92" fill="#141415"/><circle cx="206" cy="222" r="70" fill="url(#cap)"/><circle cx="206" cy="222" r="46" fill="#222224"/>
+    <circle cx="206" cy="458" r="96" fill="#1a1a1b"/>
+    <path fill="url(#key)" d="M184 380h44a6 6 0 0 1 6 6v44h44a6 6 0 0 1 6 6v44a6 6 0 0 1-6 6h-44v44a6 6 0 0 1-6 6h-44a6 6 0 0 1-6-6v-44h-44a6 6 0 0 1-6-6v-44a6 6 0 0 1 6-6h44v-44a6 6 0 0 1 6-6Z"/>
+    <rect x="312" y="96" width="44" height="16" rx="8" fill="#4a4a4e"/>
+  </g>
+  <g id="right">
+    <circle cx="1794" cy="222" r="104" fill="#1a1a1b"/>
+    <circle cx="1794" cy="162" r="32" fill="url(#key)"/><circle cx="1734" cy="222" r="32" fill="url(#key)"/><circle cx="1854" cy="222" r="32" fill="url(#key)"/><circle cx="1794" cy="282" r="32" fill="#e6b450"/>
+    <circle cx="1794" cy="458" r="92" fill="#141415"/><circle cx="1794" cy="458" r="70" fill="url(#cap)"/><circle cx="1794" cy="458" r="46" fill="#222224"/>
+    <rect x="1644" y="96" width="44" height="16" rx="8" fill="#4a4a4e"/>
+  </g>
+  <path stroke="#0f0f10" stroke-width="10" stroke-linecap="round" d="M150 660h112M150 690h112M150 720h112M1738 660h112M1738 690h112M1738 720h112"/>
+</svg>

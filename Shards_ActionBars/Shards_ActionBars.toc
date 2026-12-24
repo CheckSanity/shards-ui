@@ -1,7 +1,8 @@
 ## Interface: 16001
-## Title: |cff7fc8ffShards|r UI · Action Bars
+## Title: |cffe6b450Shards|r UI · Action Bars
 ## Notes: Action, stance, pet and totem bars. Loaded by Shards UI when on.
 ## Version: 0.2.0
+## IconTexture: Interface\AddOns\Shards\Media\Textures\logo
 ## Dependencies: Shards
 ## LoadOnDemand: 1
 ## X-Shards-Pack: ActionBars
