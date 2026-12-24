@@ -1,0 +1,56 @@
+# The release button: GitHub > Actions > New version > Run workflow. Checks everything, writes the version and the
+# changelog, commits and tags main, then starts release.yml on that tag (a tag pushed by a workflow doesn't start it).
+name: New version
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: 'Kind: beta to try out, patch for fixes, minor for new things, major for a big change'
+        type: choice
+        options: [beta, patch, minor, major]
+        default: beta
+      exact:
+        description: 'Or the exact version, like 0.3.0 or 0.3.0-alpha.1 (then the kind is ignored)'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency: new-version
+
+# only the repository's owner, whoever else may get the right to push one day
+jobs:
+  check:
+    if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/check.yml
+
+  tag:
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Version, changelog, commit, tag
+        env:
+          VERSION: ${{ inputs.exact || inputs.kind }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          node scripts/release.js "$VERSION"
+          echo "TAG=$(git describe --tags --exact-match)" >> "$GITHUB_ENV"
+      - run: git push --atomic origin main "$TAG"
+      - name: Build and publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run release.yml --ref "$TAG"
+          echo "$TAG is tagged. The Release workflow is building and publishing it." >> "$GITHUB_STEP_SUMMARY"

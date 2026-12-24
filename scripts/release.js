@@ -2,6 +2,7 @@
 //   node scripts/release.js check           what the scripts can check, and that every part of a release agrees
 //   node scripts/release.js draft           the commits since the last release: raw material for CHANGELOG.md
 //   node scripts/release.js 0.3.0[-beta.1]  checks, version in every .toc, Unreleased -> 0.3.0, commit, tag. Pushes nothing
+//   node scripts/release.js beta|patch|minor|major   the same, with the next version of that kind
 //   node scripts/release.js notes <v0.3.0>  that version's part of CHANGELOG.md -> RELEASE_NOTES.md (the workflow does it)
 const fs = require('fs'), path = require('path');
 const { spawnSync, spawn } = require('child_process');
@@ -76,15 +77,45 @@ function notes(version) {
   console.log(text);
 }
 
+// the next version of a kind. One that has no tag yet, or a beta, is still to come: it is finished, not skipped
+function next(kind) {
+  const now = field(read(toc('Shards')), 'Version'), [base, pre] = now.split('-'), [a, b, c] = base.split('.').map(Number);
+  const open = pre || !git('tag', '--list', 'v' + now);
+  if (kind === 'beta') {
+    const n = /^beta\.(\d+)$/.exec(pre || '');
+    return n ? `${base}-beta.${git('tag', '--list', 'v' + now) ? +n[1] + 1 : n[1]}` : `${open ? base : `${a}.${b + 1}.0`}-beta.1`;
+  }
+  if (kind === 'major') return open && !b && !c ? base : `${a + 1}.0.0`;
+  if (kind === 'minor') return open && !c ? base : `${a}.${b + 1}.0`;
+  return open ? base : `${a}.${b}.${c + 1}`;
+}
+
+// CHANGELOG.md with Unreleased under the version. A full version takes in its betas, so its notes are complete
+function changelog(text, version, day) {
+  const [head, ...parts] = text.split(/^## /m), name = p => p.split('\n')[0].split(' ')[0];
+  const mine = p => name(p) === 'Unreleased' || (!version.includes('-') && name(p).startsWith(version + '-'));
+  const groups = new Map([['', []]]); // the lines under each "### ", the newest first
+  for (const p of parts.filter(mine)) {
+    let at = '';
+    for (const line of p.split('\n').slice(1)) {
+      if (line.startsWith('### ')) { at = line; if (!groups.has(at)) groups.set(at, []); } else if (line.trim()) groups.get(at).push(line);
+    }
+  }
+  const body = [...groups].filter(([, lines]) => lines.length).map(([h, lines]) => (h ? h + '\n' : '') + lines.join('\n')).join('\n\n');
+  if (!body) fail('nothing under Unreleased in CHANGELOG.md (node scripts/release.js draft lists the commits)');
+  const rest = parts.filter(p => !mine(p)).map(p => '## ' + p.trim() + '\n');
+  return [head.trim() + '\n', '## Unreleased\n', `## ${version} (${day})\n\n${body}\n`, ...rest].join('\n');
+}
+
 async function release(version) {
   if (git('status', '--porcelain')) fail('commit or put away your changes first');
   if (git('branch', '--show-current') !== 'main') fail('releases are made from main');
   if (git('tag', '--list', 'v' + version)) fail(`v${version} exists`);
-  if (!section('Unreleased')) fail('nothing under Unreleased in CHANGELOG.md (node scripts/release.js draft lists the commits)');
   if (!await check()) process.exit(1);
   const before = lastTag(), d = new Date(), day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  const log = changelog(read('CHANGELOG.md'), version, day);
   for (const f of folders.map(toc)) fs.writeFileSync(path.join(ROOT, f), read(f).replace(/^(## Version: *).+$/m, `$1${version}`));
-  fs.writeFileSync(LOG, read('CHANGELOG.md').replace(/^## Unreleased$/m, `## Unreleased\n\n## ${version} (${day})`));
+  fs.writeFileSync(LOG, log);
   git('commit', '-am', `Release ${version}`);
   git('tag', '-a', 'v' + version, '-m', `Shards UI ${version}`);
   console.log(`\nv${version} is committed and tagged here. To publish it:\n  git push origin main v${version}\nTo take it back before that:\n  git tag -d v${version}; git reset --keep HEAD~1`);
@@ -96,5 +127,6 @@ const [cmd, arg] = process.argv.slice(2);
 if (cmd === 'check') check().then(ok => { process.exitCode = ok ? 0 : 1; });
 else if (cmd === 'notes' && arg) notes(arg);
 else if (cmd === 'draft') console.log(git('log', '--no-merges', '--format=- %s', ...(lastTag() ? [`${lastTag()}..HEAD`] : [])) || 'No commits since the last release.');
+else if (['beta', 'patch', 'minor', 'major'].includes(cmd)) release(next(cmd));
 else if (VERSION.test(cmd || '')) release(cmd);
-else { console.log('node scripts/release.js check | draft | <version> | notes <version>'); process.exitCode = 1; }
+else { console.log('node scripts/release.js check | draft | <version> | beta | patch | minor | major | notes <version>'); process.exitCode = 1; }

@@ -1,5 +1,5 @@
 # A tag v1.2.3 becomes a release on GitHub and CurseForge ("beta" or "alpha" in the tag: a beta or alpha file).
-# Run by hand ("Run workflow"): builds the zip and keeps it with the run, publishes nothing.
+# new-version.yml makes the tag and starts this. Run by hand on a branch: builds the zip and keeps it with the run, publishes nothing.
 name: Release
 on:
   push:
@@ -9,8 +9,10 @@ on:
 permissions:
   contents: write
 
+# only the owner, or new-version.yml (its token starts this as github-actions[bot])
 jobs:
   check:
+    if: contains(fromJSON(format('["{0}", "github-actions[bot]"]', github.repository_owner)), github.triggering_actor)
     uses: ./.github/workflows/check.yml
     permissions:
       contents: read
@@ -28,12 +30,12 @@ jobs:
       - run: node scripts/release.js notes "${{ github.ref_type == 'tag' && github.ref_name || 'Unreleased' }}"
       - name: Build only
         if: github.ref_type != 'tag'
-        uses: BigWigsMods/packager@v2
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2, pinned: it gets the CurseForge token
         with:
           args: -d
       - name: Build and publish
         if: github.ref_type == 'tag'
-        uses: BigWigsMods/packager@v2
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2, pinned: it gets the CurseForge token
         env:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           WAGO_API_TOKEN: ${{ secrets.WAGO_API_TOKEN }}

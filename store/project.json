@@ -6,6 +6,10 @@
   "categories": ["Action Bars", "Bags & Inventory", "Chat & Communication", "Quests & Leveling"],
   "license": "Custom License: paste LICENSE.md (PolyForm Noncommercial 1.0.0)",
   "gameVersion": "Forever (interface 16001)",
+  "github": {
+    "description": "A calm, complete UI replacement for World of Warcraft (Forever client): frames, bars, nameplates, bags, chat and quests, with gamepad and handheld support",
+    "topics": ["world-of-warcraft", "wow", "wow-addon", "world-of-warcraft-addon", "wow-classic", "lua", "ui", "gamepad", "handheld", "unit-frames", "nameplates", "action-bars"]
+  },
   "links": {
     "source": "https://github.com/CheckSanity/shards-ui",
     "issues": "https://github.com/CheckSanity/shards-ui/issues",

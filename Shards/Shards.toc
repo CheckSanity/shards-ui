@@ -5,6 +5,7 @@
 ## IconTexture: Interface\AddOns\Shards\Media\Textures\logo
 ## X-Website: https://github.com/CheckSanity/shards-ui
 ## X-License: PolyForm Noncommercial 1.0.0 (LICENSE.md)
+## X-Curse-Project-ID: 1900700
 ## SavedVariables: ShardsDB
 ## SavedVariablesPerCharacter: ShardsCharDB
 
