@@ -10,7 +10,7 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 -- Position: each action bar layout has its own spot, at the right end of a
 -- bar whose width never changes (Action Bar 2 or 1, see DOCK), never beside
 -- bars that grow with your class (stances, pet, totems). It follows that bar
--- and re-docks when the layout, a bar's size or position changes. Moving it
+-- and re-docks when the layout, a bar's size or position or the UI scale changes. Moving it
 -- in Edit Mode pins it there instead (Reset docks it again).
 
 local Theme = ns.Theme
@@ -341,7 +341,7 @@ end
 -- Spots, first clear one wins:
 --   1. left of Action Bar 1's row (past drawer launchers / side bars touching it)
 --   2. right of that row
---   3. above Action Bar 1, just outside its left end
+--   3. above Action Bar 1, just outside its left end, as far up as it takes
 function M:DockPoint()
   local ab = ns:GetModule("ActionBars")
   local main = ab and ab.bars and ab.bars.main
@@ -395,8 +395,8 @@ function M:DockPoint()
     return { "LEFT", "BOTTOMLEFT", x, midY }
   end
   x = mainL - DOCK_GAP
-  if clear(list, x - BUTTON, top + 6, x, top + 6 + BUTTON) then
-    return { "BOTTOMRIGHT", "BOTTOMLEFT", x, top + 6 }
+  for y = top + 6, UIParent:GetHeight() / 2, 6 do
+    if clear(list, x - BUTTON, y, x, y + BUTTON) then return { "BOTTOMRIGHT", "BOTTOMLEFT", x, y } end
   end
   return { "RIGHT", "BOTTOMLEFT", walk(mainL, -1) - DOCK_GAP, midY } -- crowded: left of the row anyway
 end
@@ -406,6 +406,8 @@ function M:Dock()
   if not self.mover then return end
   local point = self:DockPoint()
   if not point then return end
+  -- from the screen's middle, as the bars are: a new UI scale moves both alike
+  point[2], point[3] = "BOTTOM", point[3] - UIParent:GetWidth() / 2
   self.mover.defaultPoint = point
   if not ns.Movers:GetSavedPosition("emotes") then ns.Movers:RestorePosition(self.mover) end
   if self.panel and self.panel:IsShown() then self:Anchor() end
@@ -423,14 +425,22 @@ function M:WatchActionBars()
   hooksecurefunc(ns.Movers, "SaveFromRect", queue)
   hooksecurefunc(ns.Movers, "SetPosition", queue)
   hooksecurefunc(ns.Movers, "RestoreAll", queue)
-  local ab = ns:GetModule("ActionBars")
-  if ab and ab.bars then
+  -- a frame later: packs load in no fixed order, the bars may not be built yet
+  C_Timer.After(0, function()
+    local ab = ns:GetModule("ActionBars")
+    if not (ab and ab.bars) then return end
     if ab.ApplyAll then hooksecurefunc(ab, "ApplyAll", queue) end
     for _, bar in pairs(ab.bars) do
       if bar.Layout then hooksecurefunc(bar, "Layout", queue) end
     end
+    queue()
+  end)
+  for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }) do
+    self:RegisterEvent(event, "QueueDock")
   end
-  self:RegisterEvent("PLAYER_ENTERING_WORLD", "QueueDock")
+  ns:RegisterCallback("SETTING_CHANGED", self, function(_, _, owner, key)
+    if owner == "General" and key == "uiScale" then queue() end
+  end)
 end
 
 function M:OnEnable()

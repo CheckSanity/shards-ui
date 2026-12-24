@@ -12,9 +12,14 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 - Out of the box only names stand over friendly players, with no plates; enemies have Shards' nameplates
 - The first setup always ends with a reload; "Arrange frames" opens Edit Mode after it
 - Quest Tracker: "Hide Questie's tracker" is in the settings only when Questie is on, and in the gamepad's settings too
+- Gamepad: a finished quest is always completed with X; A only chooses the reward
+- Handheld: the chat in the corner is a little wider
 
 ### Fixed
 - "Hide Questie's tracker" now hides it: before, Questie's list could still show up after login
+- Tooltips: with the MultiLanguage addon set to the game's own language, a second box no longer repeats a creature's name
+- Emotes: the button and its picker no longer end up under the action bars after a change of the UI scale or a bar's size
+- Professions: no more error when the mouse passes over an "Open" button on the All page
 
 ## 0.2.0 (2026-12-24)
 

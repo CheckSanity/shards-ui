@@ -3,8 +3,8 @@ if not ns.Input:IsPad() then return end
 
 -- The quest window and NPC dialogue with a gamepad (the base: QuestWindow.lua).
 -- Blizzard's gamepad UI drives both (A accepts / continues / talks); ours is the look, the
--- hint bar, and the reward page: A on a reward chooses it; X completes once a reward is
--- chosen (or there is nothing to choose). The reward card says which button does what.
+-- hint bar, and the reward page: A only chooses a reward; X, and nothing else, completes, once
+-- one is chosen or when there is nothing to choose. The reward card says which button does what.
 -- Our keys are bindings (ns.Pad:Attach keys), per page: Blizzard's own A would complete
 -- without a choice. Nothing of ours takes presses.
 
@@ -65,15 +65,13 @@ function M:PadButton(button)
     C_Timer.After(0, function() if cur:IsVisible() then ns:SafeCall("Quests:tileTip", M.ShowTileTip, M, cur) end end)
     return true
   end
-  if button == "PAD1" or button == "PAD3" then
-    if self:RewardReady() then
-      ns:SafeCall("Quests:complete", self.Complete, self)
-    else
-      nudge("Choose a reward first: A on a reward")
-    end
-    return true
+  if button ~= "PAD1" and button ~= "PAD3" then return false end
+  if not self:RewardReady() then
+    nudge("Choose a reward first: A on a reward")
+  elseif button == "PAD3" then
+    ns:SafeCall("Quests:complete", self.Complete, self)
   end
-  return false
+  return true -- A too: Blizzard's own would complete
 end
 
 -- the hint bar's labels (ns.Pad:Dress)
@@ -90,7 +88,7 @@ function M:PadHints(cur)
   if isChoice(cur) then
     h.PAD1 = cur.data.selected and "Chosen" or "Choose reward"
   else
-    h.PAD1 = ready and "Complete quest" or "Choose a reward"
+    h.PAD1 = not ready and "Choose a reward" -- false: no A in the bar, X completes
   end
   if ready then h.PAD3 = "Complete quest" end
   return h

@@ -103,7 +103,7 @@ Weights 500 and 600 only (700 for keybind glyphs). Floor: 9px desktop, 11px hand
 | Aura icon | 30 | 24 |
 | Minimap | 172 | 170 |
 | Cast bar (player) | 280×18 | 220×16 |
-| Chat | 7 lines | 222×130 (10 lines), 10 px; writing: 768×150, 14 px, top centre, keys 52 |
+| Chat | 7 lines | 264×130, 235 wide on 16:10 (10 lines), 10 px; writing: 768×150, 14 px, top centre, keys 52 |
 
 ## Component states
 - **Unit frames v2 (direction A, chosen 2026-12-10;** prototype board "Unit frames v2 ·
@@ -318,7 +318,7 @@ bars take the keyboard bars' place, the emote button is gone.
 - **Handheld:** the canvas is 1280×800 units (UI scale 96%, docs/MODES.md), a unit = a Deck pixel; 16:9
   screens are wider (1422), same height. Bottom row: gamepad bars centre (741 wide), meter right;
   269 stays free on each side of the bars. The chat fills the left side of it, down in the corner (panel
-  254×146 at 8, 8: lines only, no tabs or input); the loot line is on top of it, 244 wide. Party column above both. Middle, from the bottom: party row 200, player cast bar 238, player /
+  284×146 at 8, 8, 255 wide on 16:10: lines only, no tabs or input); the loot line is on top of it, 244 wide. Party column above both. Middle, from the bottom: party row 200, player cast bar 238, player /
   target 296 at ±280. Minimap top right, buffs left of it, quests
   under it down to the meter's line (290 wide on 16:9, 246 on 16:10); the list gets shorter while the meter is open. No target-of-target, no focus frame, no utility block.
 

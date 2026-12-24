@@ -38,8 +38,9 @@ local function openSizes() return OPEN[ns.Input:Layout()] or OPEN.desktop end
 local function handheld() return ns.Input:Layout() == "handheld" end
 
 -- The chat stands beside the gamepad bars: never wider than the room there, whatever the
--- screen's shape, the UI scale and the bars' size. In the panel: 16 on each side of the text.
-local EDGE, BESIDE, SIDE = 8, 6, 16 -- to the screen's edge, to the bars, around the text
+-- screen's shape, the UI scale and the bars' size.
+local EDGE, BESIDE = 8, 6 -- to the screen's edge, to the bars
+local SIDE = handheld() and 10 or 16 -- panel left and right of the text (the shade behind it takes 10)
 local MIN_W, TABS_W = 160, 300      -- the narrowest text; under TABS_W the tabs have no room
 
 local function room() return ns.Pad:BesideBars() - EDGE - BESIDE - SIDE * 2 end

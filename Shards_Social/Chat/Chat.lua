@@ -115,14 +115,15 @@ local M = ns:NewModule("Chat", {
 -- the text area's size: three fixed choices per layout preset (no dragging)
 local SIZES = {
   desktop = { compact = { 340, 150 }, standard = { 400, 190 }, large = { 480, 250 } },
-  -- at rest, beside the gamepad bars (269 free): 6, 10 or 14 lines of 13. Writing: ChatPad.lua
-  handheld = { compact = { 222, 78 }, standard = { 222, 130 }, large = { 222, 182 } },
+  -- at rest, beside the gamepad bars, 6, 10 or 14 lines of 13; on 16:10 ChatPad.lua narrows it to
+  -- the room there (235). Writing: ChatPad.lua
+  handheld = { compact = { 264, 78 }, standard = { 264, 130 }, large = { 264, 182 } },
 }
 
 -- where the main window sits (Edit Mode moves it): text area's bottom-left
 local POINTS = {
   desktop = { "BOTTOMLEFT", "BOTTOMLEFT", 24, 60 },
-  handheld = { "BOTTOMLEFT", "BOTTOMLEFT", 24, 16 }, -- its panel is 8 from the corner
+  handheld = { "BOTTOMLEFT", "BOTTOMLEFT", 18, 16 }, -- its panel is 8 from the corner
 }
 
 local NEIGHBOURS = { "unit:player", "unit:pet" } -- the frames right of it

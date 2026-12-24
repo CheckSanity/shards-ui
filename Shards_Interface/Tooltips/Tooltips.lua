@@ -282,7 +282,21 @@ function M:Compact()
   return self.db.combat == "COMPACT" and InCombatLockdown() and not IsAltKeyDown()
 end
 
+-- The MultiLanguage addon puts a box with the creature's name in its language by the unit
+-- tooltip. In the game's own language that is the name the tooltip already shows: no box then.
+local function dropRepeatedName()
+  local box, header = _G.TranslationTooltipFrame, _G.TranslationTooltipFrameHeader
+  if M.boxHooked or not (box and header) then return end
+  M.boxHooked = true
+  hooksecurefunc(box, "Show", function() -- each frame of the hover, its text already set
+    if not M.enabled then return end
+    local name, text = Plain((UnitName("mouseover"))), Plain(header:GetText())
+    if name and text and name:lower() == text:lower() then box:Hide() end
+  end)
+end
+
 function M:OnEnable()
+  dropRepeatedName()
   -- fixed spot: an empty frame Edit Mode moves
   local holder = CreateFrame("Frame", nil, UIParent)
   holder:SetSize(HOLDER_W, HOLDER_H)

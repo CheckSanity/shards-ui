@@ -116,15 +116,15 @@ local function paintButton(b)
   local bgKey = hover and v.hover or v.bg
   if bgKey then color(b.bg, bgKey); b.bg:Show() else b.bg:Hide() end
   if b.kitDown and enabled then b.bg:SetVertexColor(0.85, 0.85, 0.85) else b.bg:SetVertexColor(1, 1, 1) end
-  if b.line then
-    b.line:SetShown(v.line ~= nil and not hover)
-    if v.line then for _, t in ipairs(b.line.parts) do color(t, v.line) end end
+  if b.kitLine then
+    b.kitLine:SetShown(v.line ~= nil and not hover)
+    if v.line then for _, t in ipairs(b.kitLine.parts) do color(t, v.line) end end
   end
   local tKey = (hover and v.hoverText) or v.text
   if not enabled then
     -- disabled: same shape, flat and quiet (never a faded colour)
     if v.bg or v.line then color(b.bg, "raised", 0.6); b.bg:Show() end
-    if b.line then b.line:Hide() end
+    if b.kitLine then b.kitLine:Hide() end
     tKey = "textMuted"
   end
   if b.text then b.text:SetTextColor(Theme:Color(tKey)) end
@@ -186,7 +186,7 @@ function Kit:DressButton(b, variant, text)
   b.variant = variant or "secondary"
   b.bg = b:CreateTexture(nil, "BACKGROUND", nil, 1)
   b.bg:SetAllPoints()
-  if b.variant == "danger" then b.line = outline(b) end
+  if b.variant == "danger" then b.kitLine = outline(b) end -- not "line": windows keep their own data there (Professions: the profession)
   addFocus(b)
   b.text = text or b.text or (b.GetFontString and b:GetFontString())
   if b.text then

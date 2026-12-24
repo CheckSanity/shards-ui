@@ -33,6 +33,10 @@ Nothing in this list has been confirmed in play. Each item: do it, `/shards erro
 - [ ] Pad: `/shots go` starts with the chat and its keyboard, closed again before the next scene, with no "blocked" question to the end; a fight still closes the chat
 - [ ] Pad: `/shots <scene>` typed in the chat asks for B, then sets the scene
 - [ ] Desktop: chat and loot feed stop short of the player and pet frames; again after a UI scale change and Edit Mode
+- [ ] Pad: a finished quest completes with X only, with and without a reward to choose; A chooses, and does nothing when there is none
+- [ ] Handheld: the wider chat stays clear of the gamepad bars (16:10 and 16:9)
+- [ ] With MultiLanguage in the game's language: one tooltip over a creature; in another language its box is still there
+- [ ] Desktop: the emote button stays beside the bars after a UI scale change, a bar's Size and each layout; the same after a few /reloads
 
 **The API clean-up of 2026-12-24**
 - [ ] Buff Reminders: pet happiness, weapon enchants (poison, stone, imbue), tracking, known spells
