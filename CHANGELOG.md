@@ -5,6 +5,8 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+## 0.2.0 (2026-12-24)
+
 The first public release.
 
 ### Added
