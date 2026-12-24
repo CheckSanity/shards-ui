@@ -1,7 +1,7 @@
 // The store's pictures, all from vectors and screenshots (store/README.md). Needs Chrome or Edge, no packages.
 //   node scripts/store-art.js logo      store/logo/mark.svg -> avatar, PNGs, the game's icon, banner and GitHub's preview
 //   node scripts/store-art.js collect   the game's screenshots taken with /shots take -> store/shots/raw/<input>-<scene>
-//   node scripts/store-art.js shots     store/shots/shots.json + raw -> store/shots/*.png, and those into README.md
+//   node scripts/store-art.js shots     store/shots/shots.json + raw -> store/shots/*.png and .jpg, and those into README.md
 //   node scripts/store-art.js all       collect, then shots
 //   node scripts/store-art.js frame <picture> <out.png> [title] [text]   any picture in the handheld
 const fs = require('fs'), path = require('path');
@@ -68,7 +68,9 @@ function shot(s, picture, out) {
 
 const rawOf = name => ['png', 'jpg', 'jpeg'].map(e => path.join(RAW, `${name}.${e}`)).find(f => fs.existsSync(f));
 
-const outOf = (s, i) => `store/shots/${String(i + 1).padStart(2, '0')}-${s.name || s.raw}.png`;
+const LIMIT = 2e6; // CurseForge's gallery takes nothing from 2 MB up
+// a plain screenshot is a JPEG: as a PNG it is over the limit
+const outOf = (s, i) => `store/shots/${String(i + 1).padStart(2, '0')}-${s.name || s.raw}.${s.frame === 'full' ? 'jpg' : 'png'}`;
 
 // README.md: <!-- shot: <name> | <words> --> gets its picture on the next line, when there is one
 function readme(list) {
@@ -87,7 +89,12 @@ function shots() {
   list.forEach((s, i) => {
     const picture = rawOf(s.raw);
     if (!picture) { missing.push(s.raw); return; }
-    shot(s, picture, path.join(ROOT, outOf(s, i)));
+    const out = path.join(ROOT, outOf(s, i));
+    if (s.frame === 'full') {
+      const png = out.replace(/jpg$/, 'tmp.png');
+      shot(s, picture, png); render.jpeg(png, out, LIMIT * .97); fs.unlinkSync(png); say(out);
+    } else shot(s, picture, out);
+    if (fs.statSync(out).size >= LIMIT) console.log('  over 2 MB: CurseForge will not take it');
   });
   readme(list);
   if (missing.length) console.log(`Not taken yet: ${[...new Set(missing)].join(', ')}`);

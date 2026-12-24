@@ -28,6 +28,24 @@ function page(html, out, w, h) {
   } finally { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
 }
 
+// a picture as a JPEG of at most `limit` bytes, as good as fits (the browser encodes it: page.html prints it as text)
+function jpeg(picture, out, limit) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shards-art-'));
+  try {
+    const src = path.join(dir, 'page.html');
+    fs.writeFileSync(src, `<!doctype html><img src="data:image/png;base64,${fs.readFileSync(picture, 'base64')}"><pre></pre><script>onload = () => {
+      const i = document.images[0], c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0);
+      let q = .95, t; do t = c.toDataURL('image/jpeg', q).split(',')[1]; while (t.length * .75 > ${limit} && (q -= .03) > .5);
+      i.remove(); document.querySelector('pre').textContent = 'JPEG:' + q.toFixed(2) + ':' + t + ':END'; }</script>`);
+    const r = spawnSync(browser(), ['--headless=new', '--disable-gpu', `--user-data-dir=${path.join(dir, 'profile')}`, '--virtual-time-budget=8000',
+      '--dump-dom', pathToFileURL(src).href], { encoding: 'utf8', timeout: 60000, maxBuffer: 1 << 28 });
+    const m = /JPEG:([\d.]+):([\w+/=]+):END/.exec(r.stdout || '');
+    if (!m) throw Error('The browser made no JPEG: ' + (r.stderr || r.error || ''));
+    fs.writeFileSync(out, Buffer.from(m[2], 'base64'));
+    return +m[1];
+  } finally { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+}
+
 function svg(markup, out, w, h = w) {
   page(`<!doctype html><style>*{margin:0}svg{display:block;width:${w}px;height:${h}px}</style>${markup}`, out, w, h);
 }
@@ -76,7 +94,7 @@ function tga(png, out) {
   fs.writeFileSync(out, Buffer.concat([h, body]));
 }
 
-module.exports = { page, svg, size, pixels, tga };
+module.exports = { page, jpeg, svg, size, pixels, tga };
 if (require.main === module) {
   const [src, out, w, h] = process.argv.slice(2);
   if (!w) { console.log('node scripts/render.js <in.svg> <out.png> <width> [height]'); process.exit(1); }

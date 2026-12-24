@@ -14,7 +14,7 @@ going on, and work with a mouse, a gamepad or a handheld. One download, no other
 > The first release is being prepared: expect rough edges, and please tell us about them.
 
 <!-- shot: desktop-party | Shards UI in a five-player group -->
-![Shards UI in a five-player group](store/shots/01-desktop-party.png)
+![Shards UI in a five-player group](store/shots/01-desktop-party.jpg)
 
 ## What it does
 
@@ -26,7 +26,7 @@ going on, and work with a mouse, a gamepad or a handheld. One download, no other
 - Nameplates, cast bars, combat text, a damage meter and reminders for missing buffs
 
 <!-- shot: desktop-raid | Raid frames for 20 players and the damage meter -->
-![Raid frames for 20 players and the damage meter](store/shots/03-desktop-raid.png)
+![Raid frames for 20 players and the damage meter](store/shots/03-desktop-raid.jpg)
 <!-- shot: desktop-plates | Nameplates: the target stands out -->
 ![Nameplates: the target stands out](store/shots/10-desktop-plates.png)
 
@@ -38,7 +38,7 @@ going on, and work with a mouse, a gamepad or a handheld. One download, no other
 - A loot feed, compact roll cards, junk selling and repair
 
 <!-- shot: desktop-bags | The bag window, sorted by category -->
-![The bag window, sorted by category](store/shots/07-desktop-bags.png)
+![The bag window, sorted by category](store/shots/07-desktop-bags.jpg)
 <!-- shot: desktop-loot | The loot feed and roll cards -->
 ![The loot feed and roll cards](store/shots/11-desktop-loot.png)
 
@@ -58,14 +58,14 @@ Chat, quest list, loot, meter and your own frame fade after a few seconds of not
 switch the fading off.
 
 <!-- shot: desktop-quiet | The same screen when nothing is going on -->
-![The same screen when nothing is going on](store/shots/04-desktop-quiet.png)
+![The same screen when nothing is going on](store/shots/04-desktop-quiet.jpg)
 
 ### Only what you like
 
 Every part has its own switch. Turn one off and the game's own comes back. Parts you don't use aren't loaded.
 
 <!-- shot: desktop-settings | The settings window -->
-![The settings window](store/shots/15-desktop-settings.png)
+![The settings window](store/shots/15-desktop-settings.jpg)
 
 ## Gamepad and handheld
 

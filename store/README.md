@@ -45,6 +45,8 @@ Afterwards `/shards screen off` and your own `/shards size`.
 Before publishing, look at each picture for real names: your character and guild, your bags, chat lines that came in after the
 sample ones. A place without players and an evening sky look best. `raw/` stays out of git.
 
+The gallery's pictures are kept under 2 MB each, CurseForge's limit: plain screenshots are JPEG for that.
+
 One picture without scenes: `node scripts/store-art.js frame <picture> <out.png> "Title" "Text"`.
 
 ## Changelog and release
