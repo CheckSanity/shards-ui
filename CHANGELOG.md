@@ -5,6 +5,8 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+## 0.2.2 (2026-12-27)
+
 ### Added
 - First setup: a Tooltips step: whether other players have a tooltip in cities, and which units go without one in combat. With a gamepad these are in the settings too, under Combat
 - Bags: on a rogue, poisons and what they are made of (Deathweed, dusts, essences, vials), Flash Powder, Blinding Powder, Thieves' Tools and Thistle Tea have a section of their own
