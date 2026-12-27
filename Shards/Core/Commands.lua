@@ -419,6 +419,12 @@ add("buffs", "- Missing Buffs settings", function()
   m:OpenSettings()
 end)
 
+add("graphics", "- Graphics Tweaks: each setting now, in the preset and your own", function()
+  local m = ns:GetModule("Graphics")
+  if not (m and m.enabled) then ns:Print("Graphics Tweaks is off (Home page of the settings).") return end
+  m:Report()
+end)
+
 add("export", "- export the current profile as a string (Profiles page)", function()
   local s = ns.ProfileIO:Export()
   if ns.Input:IsPad() then ns:Print("Profiles are shared from the settings without the gamepad UI.") return end

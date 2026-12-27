@@ -14,6 +14,9 @@ local addonName, ns = ...
 -- guarded the same way: RemoveChatGroup / RestoreChatGroups. So are chat
 -- colours (kept per character, as the game saves them): SetChatColor /
 -- RestoreChatColors.
+--
+-- Settings a player tunes by hand and must never lose (graphics) have a stricter
+-- guard of their own: "Kept settings" below.
 
 local CVars = {}
 ns.CVars = CVars
@@ -81,6 +84,7 @@ end
 -- Some CVars (nameplates) are protected in combat: then it waits for combat
 -- to end, and the backup is only dropped once the old value is really back.
 function CVars:Restore(name)
+  if self:IsKept(name) then return self:ForceKept(name) end
   local e = backups()[name]
   if not e then return end
   if InCombatLockdown() then
@@ -95,6 +99,7 @@ function CVars:RestoreOwner(owner)
   for name, e in pairs(backups()) do
     if e.owner == owner then self:Restore(name) end
   end
+  self:ReleaseKept(owner)
   self:RestoreChatGroups(owner)
   self:RestoreChatColors(owner)
 end
@@ -104,8 +109,170 @@ function CVars:List()
   for name, e in pairs(backups()) do
     table.insert(list, { name = name, value = get(name), original = e.value, owner = e.owner })
   end
+  self:ListKept(list)
   table.sort(list, function(a, b) return a.name < b.name end)
   return list
+end
+
+--------------------------------------------------------------------------
+-- Kept settings: a stricter guard, for what the player tuned by hand
+--
+-- The backup above is written to disk only at a reload or logout, while the
+-- game saves its CVars on its own. If the game crashes in between, the disk can hold
+-- our value without the player's. For graphics that must not happen, so:
+--
+--   1. Nothing is changed until the player's value is in the file this session
+--      was loaded from (`onDisk`). The first time that takes one reload.
+--   2. The entry also lists every value Shards may write (`ours`), saved
+--      with it. After a crash that tells our value from the player's.
+--   3. A value that is neither the player's old one nor ours was set by the
+--      player in the game's options. It is never overwritten on its own.
+--   4. A value the game doesn't take exactly is undone at once.
+--   5. The player's values go back at every logout and reload (Bootstrap), and
+--      ours come again at login. So the game's own config holds the player's
+--      values whenever Shards isn't running, also once it is uninstalled.
+--
+-- ShardsDB.global.cvarKept[name] = {
+--   value = the player's,  owner = module,  ours = { values Shards may write },
+--   used  = true while a value of ours is on top (or the player replaced it) }
+--
+-- State(name): "player"   the player's value from the entry is in the game
+--              "ours"     a value of ours is (also when the player picks that very number)
+--              "changed"  neither: the player set another one since
+--              nil        not kept
+--------------------------------------------------------------------------
+
+local onDisk = {} -- the entries as they were loaded; empty means nothing may be written
+
+-- Once, right after the saved variables are loaded and before any module runs.
+function CVars:RememberDisk()
+  onDisk = ns.Utils.DeepCopy(self:Kept())
+end
+
+function CVars:Kept()
+  local g = ns.db and ns.db.global
+  if not g then return {} end
+  g.cvarKept = g.cvarKept or {}
+  return g.cvarKept
+end
+
+function CVars:IsKept(name)
+  return self:Kept()[name] ~= nil
+end
+
+function CVars:KeptValue(name)
+  local e = self:Kept()[name]
+  return e and e.value
+end
+
+local function has(list, value)
+  for _, v in ipairs(list) do
+    if same(v, value) then return true end
+  end
+  return false
+end
+
+function CVars:State(name)
+  local e, now = self:Kept()[name], get(name)
+  if not e or now == nil then return nil end
+  if same(now, e.value) then return "player" end
+  return has(e.ours, now) and "ours" or "changed"
+end
+
+-- Did the player change it over a value of ours? Then it stays theirs.
+function CVars:TakenOver(name)
+  local e = self:Kept()[name]
+  return e ~= nil and e.used == true and self:State(name) == "changed"
+end
+
+-- Remember the player's value before a module changes it. `values`: all the
+-- module may ever write. `adopt`: the player asked for a change just now, so
+-- what they have at this moment is what to go back to, even over ours.
+-- Returns true when it is safe on disk and Write may be called.
+function CVars:Keep(owner, name, values, adopt)
+  local now = get(name)
+  if now == nil or backups()[name] then return false end -- not on this client, or guarded above
+  local kept = self:Kept()
+  local e = kept[name]
+  if not e then
+    e = { value = now, owner = owner, ours = {} }
+    kept[name] = e
+  elseif e.owner ~= owner then
+    return false
+  elseif self:State(name) == "changed" and (adopt or not e.used) then
+    e.value, e.used = now, nil
+  end
+  for _, v in ipairs(values) do
+    if not has(e.ours, v) then table.insert(e.ours, str(v)) end
+  end
+  local saved = onDisk[name]
+  if not saved or not same(saved.value, e.value) then return false end
+  for _, v in ipairs(values) do
+    if not has(saved.ours, v) then return false end
+  end
+  return true
+end
+
+-- Change a kept setting. False: refused, and the value from before is in place.
+-- Checks everything again itself: a caller that forgot Keep can't cost a value.
+function CVars:Write(name, value)
+  local e, saved, before = self:Kept()[name], onDisk[name], get(name)
+  if not e or before == nil then return false end
+  if not saved or not same(saved.value, e.value) or not has(saved.ours, value) then return false end
+  if self:State(name) == "changed" then return false end -- the player's newer value, saved nowhere
+  if same(before, value) then return true end
+  pcall(SetCVar, name, str(value))
+  if same(get(name), value) then
+    e.used = true
+    return true
+  end
+  pcall(SetCVar, name, before) -- refused or cut to its limits: no half-way value
+  return false
+end
+
+-- The player's value back, unless they changed it themselves since.
+-- False only when the game didn't take it; the entry stays then.
+function CVars:PutBack(name)
+  local e = self:Kept()[name]
+  if not e then return true end
+  if self:State(name) == "ours" then pcall(SetCVar, name, e.value) end
+  local state = self:State(name)
+  if state == "player" then e.used = nil end
+  return state ~= "ours"
+end
+
+-- Every kept setting; the names the game didn't take go into `stuck`.
+function CVars:PutBackAllKept(stuck)
+  for name, e in pairs(self:Kept()) do
+    if not self:PutBack(name) and stuck then
+      stuck[#stuck + 1] = ("%s (was %s)"):format(name, tostring(e.value))
+    end
+  end
+end
+
+-- "Restore" in Advanced: the player asks for the old value, whatever is there now.
+function CVars:ForceKept(name)
+  local e = self:Kept()[name]
+  pcall(SetCVar, name, e.value)
+  if self:State(name) == "player" then e.used = nil end
+end
+
+-- The module is off: values back, then the entries can go. One the game didn't
+-- take or the player took over stays, so that its old value is still in Advanced.
+function CVars:ReleaseKept(owner)
+  local kept = self:Kept()
+  for name, e in pairs(kept) do
+    if e.owner == owner and self:PutBack(name) and not e.used then kept[name] = nil end
+  end
+end
+
+-- For Advanced: only what differs from the player's value because of us.
+function CVars:ListKept(list)
+  for name, e in pairs(self:Kept()) do
+    if e.used and self:State(name) ~= "player" then
+      table.insert(list, { name = name, value = get(name), original = e.value, owner = e.owner })
+    end
+  end
 end
 
 --------------------------------------------------------------------------
@@ -202,6 +369,7 @@ function CVars:RestoreAll()
     local e = backups()[name]
     if e then stuck[#stuck + 1] = ("%s (was %s)"):format(name, tostring(e.value)) end
   end
+  self:PutBackAllKept(stuck)
   self:RestoreChatGroups()
   self:RestoreChatColors()
   return stuck
@@ -213,6 +381,7 @@ function CVars:RestoreDisabled()
   for _, e in pairs(backups()) do owners[e.owner] = true end
   for _, who in pairs(chatBackups()) do owners[who] = true end
   for _, e in pairs(colorBackups()) do owners[e.owner] = true end
+  for _, e in pairs(self:Kept()) do owners[e.owner] = true end
   for owner in pairs(owners) do
     if not ns:IsModuleActive(owner) then self:RestoreOwner(owner) end
   end

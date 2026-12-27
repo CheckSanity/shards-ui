@@ -5,6 +5,9 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+### Added
+- Graphics Tweaks (experimental, off until you turn it on under Interface): presets for grass, shadows, weather and view distance beyond the game's own sliders. Your own graphics settings are saved before anything changes and come back with Off, when the module is off, and at every logout
+
 ### Fixed
 - Chat: a repeated message now replaces the earlier line and shows a count (×2, ×3); before, the earlier lines stayed. It also no longer causes an error when the window holds messages the game keeps secret
 

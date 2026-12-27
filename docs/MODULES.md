@@ -37,6 +37,13 @@ settings = {
 `module:SetCVar(name, value)` keeps the value from before Shards the first time (`ShardsDB.global.cvarBackup`) and puts it back
 at login when the module is off. The same for chat message groups and colours. Advanced lists them with Restore.
 
+**Kept settings** (`ns.CVars:Keep` / `Write` / `PutBack`, used by Graphics Tweaks) are stricter, for what a player tuned by hand:
+nothing is written until their value is in the saved file, it goes back at every logout and reload, and what they change in the
+game's options meanwhile stays. Why and how: `Shards/Core/CVars.lua` "Kept settings".
+
+An experimental module says `experimental = true, default = false` in the catalogue (a badge in the settings) and is left out of the
+onboarding.
+
 ## Rules between modules
 
 | What | Who owns it |

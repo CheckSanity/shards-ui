@@ -33,7 +33,7 @@ local ICONS = {
   ChatBubbles = "Spell_Holy_PrayerOfHealing02", Emotes = "Spell_Shadow_Charm", Skins = "INV_Misc_Gear_01",
   Bags = "INV_Misc_Bag_08", Vendor = "INV_Misc_Coin_01", Loot = "INV_Box_01", Merchant = "INV_Misc_Coin_02", Trainer = "INV_Misc_Book_11",
   Mail = "INV_Letter_01", ItemTips = "INV_Misc_Note_01", Quests = "INV_Misc_Book_07", QuestTracker = "INV_Misc_Note_06",
-  Hawks = "Spell_Nature_RavenForm",
+  Hawks = "Spell_Nature_RavenForm", Graphics = "INV_Misc_Spyglass_03",
 }
 local function iconOf(id) return "Interface\\Icons\\" .. (ICONS[id] or "INV_Misc_QuestionMark") end
 
@@ -56,6 +56,7 @@ end
 local function badgesFor(parent, id)
   local entry = Catalogue:Get(id)
   local list = {}
+  if entry.experimental then table.insert(list, Widgets:Badge(parent, "Experimental", "warning")) end
   if entry.replaces then table.insert(list, Widgets:Badge(parent, "Replaces Blizzard", "neutral")) end
   if entry.class then
     local name = (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[entry.class]) or entry.class

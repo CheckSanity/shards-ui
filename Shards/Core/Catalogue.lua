@@ -11,6 +11,8 @@ local addonName, ns = ...
 --   replaces  what the game shows instead when the module is off
 --   class     only offered to this class (and its pack only loaded for it)
 --   default   on for new profiles (default true)
+--   experimental  a badge in the settings; use it with default = false, and leave the
+--             module out of the onboarding (Config/Setup.lua)
 --   only      only with this input ("desktop" | "pad", ns.Input:Fits; default both):
 --             elsewhere the module is not loaded and not listed (docs/MODES.md)
 
@@ -167,6 +169,12 @@ Catalogue.modules = {
     does = { "Each slot: item name, item level, low durability, upgrade in your bags",
       "Click a slot: what fits from your bags, with verdicts and Equip",
       "Stats ordered by role, what each does; sets and titles beside them" } },
+  { id = "Graphics", label = "Graphics Tweaks", category = "interface", pack = "Interface", icon = "graphics",
+    default = false, experimental = true,
+    summary = "Presets for grass, shadows, weather and view distance beyond the game's own sliders.",
+    does = { "Light, Atmosphere, Cinematic and Dark, off until you pick one",
+      "Your own graphics settings are saved first and come back when it is off",
+      "Heavier presets cost frame rate" } },
 
   -- Items -------------------------------------------------------------------
   { id = "Bags", label = "Bags", category = "items", pack = "Items", icon = "bags",

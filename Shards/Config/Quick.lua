@@ -23,6 +23,7 @@ local PARTS = {
   { label = "Items", "Loot", "Vendor" },
   { label = "Combat", "Nameplates", "Tooltips", "Meter", "MissingBuffs" },
   { label = "Frames", "UnitFrames", "GroupFrames" },
+  { label = "Graphics", "Graphics" },
 }
 
 -- words for rows that say less away from their own page, or speak of a mouse
@@ -76,7 +77,8 @@ local function moduleRows()
   for _, m in ipairs(ns.Catalogue.modules) do
     if ns.Catalogue:IsOffered(m.id) then
       out[#out + 1] = {
-        key = "module:" .. m.id, type = "toggle", label = m.label, desc = m.summary,
+        key = "module:" .. m.id, type = "toggle", label = m.label,
+        desc = (m.experimental and "Experimental. " or "") .. m.summary,
         get = function() return ns:IsModuleEnabled(m.id) and true or false end,
         set = function(_, v) ns:SetModuleEnabled(m.id, v, true) end,
         isDefault = function() return (ns:IsModuleEnabled(m.id) and true or false) == (ns.Catalogue:DefaultEnabled(m.id) and true or false) end,

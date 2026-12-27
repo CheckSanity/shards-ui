@@ -12,6 +12,7 @@ Strip\OneWindow.lua
 Strip\Performance.lua
 Strip\StripPad.lua
 GroupMode\GroupMode.lua
+Graphics\Graphics.lua
 Minimap\Minimap.lua
 Tooltips\Style.lua
 Tooltips\UnitCard.lua

@@ -50,6 +50,10 @@ Each item: do it, `/shards errors`, delete the line.
 
 ### Not released yet
 
+- [ ] Graphics Tweaks: before the first try, copy `WTF/Config.wtf`. Turn it on: the picture is the same. Pick a preset: nothing changes until the reload, then it does; the next preset goes on at once; `/shards graphics` shows the preset's values under "now", also after a loading screen
+- [ ] Graphics Tweaks: Off, module off and logout each bring back every value (compare `Config.wtf` after closing the game); so does the next login after the game is killed with a preset on
+- [ ] Graphics Tweaks: move Ground Clutter in the game's options with a preset on: it stays as you set it, also after /reload. Does any preset value need a restart or a zone change to show, and does a reload hitch?
+- [ ] Graphics Tweaks: look at the ambient shadows (the guides' 0.5 / 5000, over the client's own description), Light and Dark; a raid with and without the game's raid graphics; the Experimental badge; the preset with a pad
 - [ ] Chat: someone says the same thing twice within a minute: one line with ×2, the earlier one is gone; also in a window with secret messages (after a dungeon), without an error
 
 ### Everything else, as you come across it
