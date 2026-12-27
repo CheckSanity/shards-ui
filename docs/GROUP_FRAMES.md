@@ -210,8 +210,8 @@ First time Group Frames turns on (or "Choose a setup" button on its page): **Wha
 | Setup | Party | Raid | Power bars | Click casting | Fade |
 |---|---|---|---|---|---|
 | **Healer** | B row, you included, HoTs on | D healer block | mana only | suggested class set turned on | none |
-| **Tank** | A column | C grid | none | off (Target / Menu) | out of combat 70% |
-| **Damage** | A column, compact | C grid, small | none | off | out of combat 60% |
+| **Tank** | A column | C grid | party: mana only, raid: none | off (Target / Menu) | out of combat 70% |
+| **Damage** | A column, compact | C grid, small | party: mana only, raid: none | off | out of combat 60% |
 
 Class default: Priest → Healer; Druid / Paladin / Shaman → Healer offered first but asks; Warrior → Tank;
 others → Damage. Picking a setup writes the module's settings once (like layout presets); "Reset to
