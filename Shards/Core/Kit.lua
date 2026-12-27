@@ -368,8 +368,7 @@ end
 
 -- the dark panel with a shadow (also used behind Blizzard windows)
 function Kit:Panel(frame)
-  if not frame.SetBackdrop then Mixin(frame, BackdropTemplateMixin) end
-  frame:SetBackdrop({ bgFile = Theme.media.flat })
+  Theme:FlatBackdrop(frame)
   Theme:CreateShadow(frame, 3)
   Theme:Paint(frame, paintPanel)
   return frame

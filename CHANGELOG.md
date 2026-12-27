@@ -22,6 +22,7 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 ### Fixed
 - Quests, NPC dialogue and books: the Forever Rosetta Stone addon's translation beside the window looks like the window: no torn parchment, the text in its full width
 - Tooltips: the game's own tooltip (white text, no background) no longer flashes for a moment when the mouse leaves a player or a creature
+- Tooltips and other panels: no more error when the game keeps a panel's size secret, as it can in a fight
 - Trainer: reagents you have never seen get their icon instead of a red question mark
 - Trainer: a long list of reagents scrolls instead of running over the Train buttons
 - Less memory and less work in a fight: nameplates, unit frames, action bars, the quest list and the damage meter no longer redo or rebuild what did not change

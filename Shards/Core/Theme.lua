@@ -455,13 +455,21 @@ end
 -- Factories
 --------------------------------------------------------------------------
 
+local function noop() end
+
 -- Flat background, no border (design rule 2). Keeps the backdrop API so
--- callers can still use SetBackdropColor.
-function Theme:ApplyBackdrop(frame, bgKey)
-  if not frame.SetBackdrop then
-    Mixin(frame, BackdropTemplateMixin)
-  end
+-- callers can still use SetBackdropColor. Blizzard's template redoes the
+-- tiling of its art on every size change, with maths on the width: that fails
+-- when the size is secret (a panel over a tooltip with secret text), and a
+-- flat colour has nothing to tile, so it is off on these frames.
+function Theme:FlatBackdrop(frame)
+  if not frame.SetBackdrop then Mixin(frame, BackdropTemplateMixin) end
+  frame.SetupTextureCoordinates = noop
   frame:SetBackdrop({ bgFile = FLAT })
+end
+
+function Theme:ApplyBackdrop(frame, bgKey)
+  self:FlatBackdrop(frame)
   frame:SetBackdropColor(self:Color(bgKey or "background"))
 end
 
@@ -473,8 +481,7 @@ local function paintTooltip(f)
 end
 
 function Theme:ApplyTooltip(frame)
-  if not frame.SetBackdrop then Mixin(frame, BackdropTemplateMixin) end
-  frame:SetBackdrop({ bgFile = FLAT })
+  self:FlatBackdrop(frame)
   self:CreateShadow(frame, 3)
   self:Paint(frame, paintTooltip)
   return frame
