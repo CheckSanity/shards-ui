@@ -80,6 +80,14 @@ function Pad:HasFocus(frame)
   return m ~= nil and m.focusedFrame == frame and m.isUIFocused and true or false
 end
 
+-- this window has the focus now, if it is shown (out of combat). FCM gives the focus to a window
+-- it takes in, and does nothing for one it already lists: so out and in again, by its wrapped calls
+function Pad:TakeFocus(frame)
+  if not (self:Live() and frame:IsShown()) or self:Locked() or self:HasFocus(frame) then return end
+  self:Call("FrameHidden", frame)
+  self:Call("FrameShown", frame)
+end
+
 -- the window that has it (nil: the pad plays the game)
 function Pad:FocusedWindow()
   local m = fcm()

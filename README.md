@@ -11,7 +11,7 @@ going on, and work with a mouse, a gamepad or a handheld. One download, no other
 
 > [!NOTE]
 > For the **Forever** client (interface 16001). Retail and other Classic versions are not supported yet.
-> The first release is being prepared: expect rough edges, and please tell us about them.
+> This is an early version: expect rough edges, and please tell us about them.
 
 <!-- shot: desktop-party | Shards UI in a five-player group -->
 ![Shards UI in a five-player group](store/shots/01-desktop-party.jpg)

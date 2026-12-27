@@ -10,7 +10,7 @@ local addonName, ns = ...
 -- (also when it was only just turned on, Core/Input.lua) a popup is a window of Blizzard's navigation, and
 -- shown from our code it is taken in from our call: that taints its state and
 -- gamepad targeting is refused (docs/GAMEPAD.md "Taint"). There the same
--- dialog is drawn by us, as a pad window of our own (ns.Pad:Window): its
+-- dialog is drawn by us, as a window we walk ourselves (ns.Pad:Walk): its
 -- text, its buttons, its edit box; OnShow / OnAccept / OnCancel get a
 -- stand-in for the popup (editBox, EditBox, GetEditBox, data, data2), so the
 -- dialog definitions stay as they are. A picks, B cancels.
@@ -44,7 +44,9 @@ local function build(reloads)
   f.text:SetSpacing(3)
   f.text:SetTextColor(Theme:Color("text"))
 
-  local eb = CreateFrame("EditBox", nil, f)
+  local ui = CreateFrame("Frame", nil, f) -- ours to walk: Blizzard's navigation passes it over
+  ui:SetAllPoints()
+  local eb = CreateFrame("EditBox", nil, ui)
   eb:SetHeight(28)
   eb:SetAutoFocus(false)
   eb:SetFont(Theme:Font("medium"), 12, "")
@@ -55,16 +57,28 @@ local function build(reloads)
   eb.bg:SetColorTexture(Theme:Color("raised"))
   eb:SetScript("OnEnterPressed", function() Popup:Answer(true) end)
   eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+  eb.padActions = function() return { PAD1 = { "Type", function() eb:SetFocus() end } } end
   f.editBox = eb
 
-  f.yes = Kit:Button(f, "OK", "primary", not reloads and function() Popup:Answer(true) end or nil, 110,
+  f.yes = Kit:Button(ui, "OK", "primary", not reloads and function() Popup:Answer(true) end or nil, 110,
     reloads and "SecureActionButtonTemplate" or nil)
-  f.no = Kit:Button(f, "Cancel", "secondary", function() Popup:Answer(false) end, 110)
+  f.no = Kit:Button(ui, "Cancel", "secondary", function() Popup:Answer(false) end, 110)
   f.no:SetPoint("BOTTOMRIGHT", -PAD, PAD)
   f.yes:SetPoint("RIGHT", f.no, "LEFT", -8, 0)
   f:Hide()
 
-  ns.Pad:Window(f, { close = function() Popup:Answer(false) end })
+  -- (Walk, not Attach: also when the gamepad UI was only just turned on)
+  f.walk = ns.Pad:Walk(f, {
+    ui = ui, own = true,
+    items = function() return { eb, f.yes, f.no } end,
+    first = function()
+      local spec = Popup.spec
+      return spec and (spec.input and eb or spec.careful and f.no) or f.yes
+    end,
+    close = function() Popup:Answer(false) end,
+    secure = reloads and { PAD1 = { label = "Select", button = "LeftButton",
+      match = function(cur) return cur == f.yes end, target = function() return f.padYes end } } or nil,
+  })
   if not reloads then Popup.frame = f end
   return f
 end
@@ -78,18 +92,29 @@ local function reloadFrame()
   if f then return f end
   f = build(true)
   Popup.reloadFrame = f
+  -- A presses a button of its own, by name and on the press: the release may still be the A that asked
+  f.padYes = CreateFrame("Button", "ShardsReloadButton1", f, "SecureActionButtonTemplate")
+  f.padYes:SetSize(1, 1)
+  f.padYes:SetPoint("CENTER", f.yes)
+  f.padYes:EnableMouse(false)
+  ns.Pad:Ignore(f.padYes)
+  f.padYes:RegisterForClicks("AnyDown")
+  f.padYes:SetAttribute("useOnKeyDown", true)
   f.yes:RegisterForClicks("AnyUp")
   f.yes:SetAttribute("useOnKeyDown", false)
-  f.yes:SetAttribute("type", "macro")
-  f.yes:SetAttribute("macrotext", "/reload")
-  f.yes:SetScript("PreClick", function()
+  local function before()
     local spec = Popup.spec
     if not spec then return end
     ns.Reload.coming = true -- Reload:Now in accept has nothing to do
     if spec.accept then ns:SafeCall("Popup:answer", spec.accept) end
     ns.Reload.coming = nil
     C_Timer.After(0.5, function() Popup:Close(true); ns.Reload:Say() end) -- still here: refused
-  end)
+  end
+  for _, b in ipairs({ f.yes, f.padYes }) do
+    b:SetAttribute("type", "macro")
+    b:SetAttribute("macrotext", "/reload")
+    b:SetScript("PreClick", before)
+  end
   return f
 end
 
@@ -123,12 +148,15 @@ local function open(spec)
   eb:SetPoint("TOPRIGHT", f.text, "BOTTOMRIGHT", 0, -12)
   local th = ns.Compat.Plain(f.text:GetStringHeight()) or 16
   f:SetHeight(PAD + th + (spec.input and (12 + 28) or 0) + 16 + 30 + PAD)
+  f.walk:Reset()
   f:Show()
   f:Raise()
   if spec.onShow then pcall(spec.onShow) end
   PlaySound(SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPEN or 850)
-  -- the pad starts on the answer (after FCM has taken the window in)
-  C_Timer.After(0, function() ns.Pad:Refresh(f); ns.Pad:FocusFirst(f, spec.careful and f.no) end)
+  -- a question has the pad, whatever had it: the menu or window that asked may be closing now
+  for _, wait in ipairs({ 0, 0.15 }) do
+    C_Timer.After(wait, function() if Popup.spec == spec then ns.Pad:TakeFocus(f) end end)
+  end
 end
 
 -- yes: accept; no: cancel. Either way the dialog closes first (its accept

@@ -79,7 +79,7 @@ local function addPanel(self)
   end
   ns.Pad:AddPanel({
     order = 1, label = "Loot", over = win,
-    ready = function() return self.db.feed ~= false and #self.feed > 0 end,
+    ready = function() return self.db.feed ~= false end, -- empty too (after a reload): it says so
     open = function()
       before = self.state
       self:SetState("open", true)

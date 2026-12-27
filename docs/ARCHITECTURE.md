@@ -32,7 +32,7 @@ Shards/                 the core addon: always loaded, changes nothing in Blizza
     Modules.lua         module registry and lifecycle, reload tracking, preview mode
     Context.lua         solo / party / raid, and where: world, dungeon, raid, battleground
     Movers.lua          mover registry, saved positions, smart anchors
-    Windows.lua         the window row (docs/WINDOWS.md)
+    Windows.lua         the window row (docs/WINDOWS.md); closing every open window
     EditMode.lua        layout editor: grid, snapping, guides, save/cancel/undo (Desktop)
     Gamepad.lua         gamepad state, names and glyphs of its buttons, /shards pad
     Screen.lua          play in a window the size of a handheld's screen

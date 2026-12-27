@@ -18,15 +18,6 @@ local addonName, ns = ...
 
 local Pad = ns.Pad
 
-local SLOTS = { "left", "center", "right", "doublewide", "fullscreen" }
-
-local header
-local function secureHide(frame)
-  header = header or CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
-  SecureHandlerSetFrameRef(header, "window", frame)
-  SecureHandlerExecute(header, [[ self:GetFrameRef("window"):Hide(true) ]])
-end
-
 local function nameOf(frame)
   local ok, name = pcall(frame.GetDebugName, frame)
   return ok and name or "?"
@@ -38,7 +29,7 @@ local function closeOne(frame, why)
   if opts then
     if opts.close then opts.close(frame, why) else frame:Hide() end
   else
-    secureHide(frame)
+    ns.Windows:SecureHide(frame)
     if Pad:IsListed(frame) then Pad:Call("FrameHidden", frame) end
   end
   if frame:IsShown() then ns:LogError("Pad:combat", "still open: " .. nameOf(frame)) end
@@ -71,7 +62,7 @@ local function openWindows()
   if focused and not Pad:IsPopup(focused) and not Pad:IsChat(focused) then add(focused) end
   for _, frame in ipairs(Pad.Windows.own) do add(frame) end
   for _, frame in ipairs(Pad:ListedWindows()) do add(frame) end
-  for _, slot in ipairs(SLOTS) do add(_G.GetUIPanel and _G.GetUIPanel(slot)) end
+  for _, slot in ipairs(ns.Windows.SLOTS) do add(_G.GetUIPanel and _G.GetUIPanel(slot)) end
   for _, name in ipairs(_G.UISpecialFrames or {}) do add(_G[name]) end -- what Escape closes
   return list
 end

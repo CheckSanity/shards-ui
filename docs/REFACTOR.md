@@ -1,6 +1,6 @@
 # Desktop base, gamepad on top
 
-How pad code is kept apart from the rest. Built in eight stages, 2026-12-23 and 24 (`git log`); 30 exceptions are left in
+How pad code is kept apart from the rest. Built in eight stages, 2026-12-23 and 24 (`git log`); 29 exceptions are left in
 `scripts/pad-exceptions.json`, all in the core. Section numbers are kept: code refers to them.
 
 1. Blizzard's "Gamepad UI" option alone decides Desktop or Gamepad.
@@ -71,6 +71,9 @@ Shards/Core/Pad/Hints.lua      glyphs, legend, hint bar
 Shards/Core/Pad/Walk.lua       focus over our elements
 Shards/Core/Pad/Window.lua     the one entry point: ns.Pad:Attach(frame, spec)
 Shards/Core/Pad/Combat.lua     a fight starts: every window closes
+Shards/Core/Pad/Panels.lua     the focus button with no window open: loot feed, quest list
+Shards/Core/Pad/Profile.lua    the pad's settings
+Shards/Core/Pad/Adapt.lua      what the core does differently with a pad
 Shards_<Pack>/<Module>/<Module>.lua      base: desktop, complete on its own
 Shards_<Pack>/<Module>/<Module>Pad.lua   the pad's part
 ```

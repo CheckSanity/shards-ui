@@ -154,6 +154,38 @@ function Windows:Add(frame, kind)
   return slot
 end
 
+--------------------------------------------------------------------------
+-- Closing windows (out of combat)
+--------------------------------------------------------------------------
+
+-- A Blizzard window, by a secure snippet: its own closing code runs as Blizzard's (never
+-- HideUIPanel from our code: docs/GAMEPAD.md "Taint"). Its panel manager finds the empty
+-- place by itself when the next panel opens (RepairUIPanelState).
+local header
+function Windows:SecureHide(frame)
+  header = header or CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
+  SecureHandlerSetFrameRef(header, "window", frame)
+  SecureHandlerExecute(header, [[ self:GetFrameRef("window"):Hide(true) ]])
+end
+
+Windows.SLOTS = { "left", "center", "right", "doublewide", "fullscreen" } -- of Blizzard's panel manager
+
+-- Every open window: Blizzard's panels and bags, and what Escape closes (ours are there).
+-- The gamepad has its own (Core/Pad/Combat.lua).
+function Windows:CloseAll()
+  if InCombatLockdown() then return end
+  local list = {}
+  for _, slot in ipairs(self.SLOTS) do list[#list + 1] = GetUIPanel(slot) or nil end
+  for _, name in ipairs(UISpecialFrames) do list[#list + 1] = _G[name] end
+  list[#list + 1] = _G.ContainerFrameCombinedBags
+  for i = 1, 13 do list[#list + 1] = _G["ContainerFrame" .. i] end
+  for _, f in ipairs(list) do
+    if type(f) == "table" and f.IsShown and not (f.IsForbidden and f:IsForbidden()) and f:IsShown() then
+      if (f:GetName() or ""):find("^Shards") then f:Hide() else ns:SafeCall("Windows:close", self.SecureHide, self, f) end
+    end
+  end
+end
+
 -- /shards windows: the row as it stands
 function Windows:Report()
   if #self.entries == 0 then ns:Print("Window row: empty") return end

@@ -1,6 +1,6 @@
 # Onboarding — design
 
-Built; still to be checked in game (PLAN.md). Decided with the user on 2026-12-24: current settings start from zero, the
+Built; what is still to check in game is in PLAN.md. Decided with the user on 2026-12-24: current settings start from zero, the
 first run asks what matters or takes a profile, and there is a way to delete everything Shards saved.
 
 ## Rules
@@ -36,7 +36,7 @@ after the last reload).
 | # | Step | Desktop | Gamepad | Writes |
 |---|---|---|---|---|
 | 1 | **Settings for \<name\>** (only if a finished profile exists) | Same as another character · Copy · Start fresh · Paste a string | the same without the string | `profileKeys`, `NewProfile` |
-| 2 | **Screen** | UI scale, reading font | Screen size (guess picked), UI scale | `uiScale`, `readingFont`, `padSize` |
+| 2 | **Screen** | UI scale, reading font | Screen size (guess picked), UI scale, health numbers | `uiScale`, `readingFont`, `padSize`, `UnitFrames.healthNumbers` |
 | 3 | **How do you play \<class\>?** (the class's list from `Core/Role.lua`) | group and raid frames, buff reminders | party layout, buff reminders | `ns.Role`, `GroupFrames:ApplySetup`, `MissingBuffs:SetRole` |
 | 4 | **Action bars** | the five layouts with a large preview (below) | not there: the bars are fixed | `ActionBars:ApplyTemplate` |
 | 4b | **Nameplates** | enemy plates; over friendly players only names, the game's plates or nothing | the same (shared) | the game's switches, through `Nameplates.showEnemies`, `Nameplates.friends` |
@@ -52,8 +52,8 @@ after the last reload).
 - Which modules are on isn't asked: everything is on, and a part is switched off later in the settings.
 - Step 5: the row "How it shows" as cards with a sentence each, under three pictures: before, during and a while after (a fight,
   or a drop). Pointing at a card, or the pad's focus on it, shows it; a pick changes the real panel. `Config/PanelPreview.lua` holds looks and
-  sentences; `check-setup.js` compares its choices with the rows'. With a gamepad the step says that no button opens or folds the panel while
-  playing. The meter's switch is Blizzard's own (Options > Advanced), so both always agree; with it off, nothing else is asked and step 6
+  sentences; `check-setup.js` compares its choices with the rows'. With a gamepad the feed's and the quest list's step say that
+  the focus button goes to them. The meter's switch is Blizzard's own (Options > Advanced), so both always agree; with it off, nothing else is asked and step 6
   leaves the meter out.
 - Step 6 says what fading does, then one choice, Fade when idle (recommended, the default) or Always shown, with a switch for each
   part under it. On always means "it fades". A change shows at once on the real UI.
@@ -93,9 +93,9 @@ after the last reload).
 
 One module, `Shards/Config/Setup.lua`: the steps and their order, a `Kit:Window` with progress, content, Back / Skip / Next.
 The content is built by `ConfigPage:Build` from the rows, so controls, defaults and live updates are the settings' own; the
-profile cards, roles and bar pictures are the only parts made for it. Desktop: Escape closes it (the next login goes on). The gamepad has its own file, `Shards/Config/SetupPad.lua`: `ns.Pad:Attach`, A picks, B back, X skip, Y next.
-Its hint bar shows them. On Handheld the window is up to 960 wide and a row's control stands under its text; with any pad a step taller
-than the window scrolls with the focus or the right stick. Cards are as tall as the longest text among them needs.
+profile cards, roles and bar pictures are the only parts made for it. Closing it by hand (the cross, Escape, B on the first step) asks first (`Setup:AskClose`); the next login goes on. Opening it closes every other window (`ns.Windows:CloseAll`, with a pad `ns.Pad:CloseAll`). The gamepad has its own file, `Shards/Config/SetupPad.lua`: `ns.Pad:Attach`, A picks, B back, X skip, Y next.
+Its hint bar shows them. On Handheld the window is up to 960 wide and a row's control stands under its text; a step taller
+than the window scrolls: the wheel, with a pad the focus or the right stick. Cards are as tall as the longest text among them needs.
 
 ## Reset and delete
 

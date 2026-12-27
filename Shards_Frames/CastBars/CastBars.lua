@@ -96,7 +96,9 @@ local BLIZZARD = {
 local function hideBlizzard(key)
   for _, name in ipairs(BLIZZARD[key]) do
     local frame = _G[name]
-    if frame and not ns:IsParked(frame) then
+    if frame and key ~= "player" then
+      ns:MutePart(frame) -- the target's and the focus frame's own part
+    elseif frame and not ns:IsParked(frame) then
       frame:UnregisterAllEvents()
       ns:Park(frame)
     end

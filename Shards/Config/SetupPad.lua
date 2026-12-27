@@ -19,17 +19,18 @@ function ns.Pad:AdaptSetup()
   local steps = {}
   for _, step in ipairs(Setup.STEPS) do steps[step.key] = step end
 
-  steps.screen.desc = "Another size reloads the UI and comes back here."
-  steps.screen.build = function(f) return Setup.Rows(f, 0, { { "General", "padSize" }, { "General", "uiScale" } }) end
+  steps.screen.desc = "Another screen size reloads the UI and comes back here."
+  steps.screen.build = function(f) return Setup.Rows(f, 0, { { "General", "padSize" }, { "General", "uiScale" },
+    { "UnitFrames", "healthNumbers" } }) end
   steps.screen.summary = function()
     local info = ns.Input:SizeInfo(ns.Input:Size())
     return ("%s, %d%%"):format(info and info.label or "", math.floor(ns.Scale:Get() * 100 + 0.5))
   end
 
-  -- no button on the panels with a pad: what they do by themselves is all there is
+  -- what the panels do by themselves; the focus button reaches the feed and the quest list (Core/Pad/Panels.lua)
   steps.meter.desc = "Damage and healing, bottom right. A gamepad has no button to open it: pick what it does by itself."
-  Setup.PanelNote.Loot = "You can't open the feed yourself while playing: a gamepad has no button for it. Pick what it does when you loot something."
-  Setup.PanelNote.QuestTracker = "A gamepad has no button to fold the list while playing. Pick what it does by itself."
+  Setup.PanelNote.Loot = "Pick what the feed does by itself. With no window open, the focus button opens it whenever you want."
+  Setup.PanelNote.QuestTracker = "Pick what the list does by itself. With no window open, the focus button goes to it, after the loot feed."
 
   steps.see.about = "A part that fades turns faint while nothing happens, and comes back at once when something does: a new "
     .. "message, a drop, a fight. Less on the screen, more of the world. We recommend it. Change it any time in the settings."
@@ -112,9 +113,7 @@ function ns.Pad:AdaptSetup()
   -- The window
   ------------------------------------------------------------------------
 
-  function Setup:CloseSettings()
-    if ns.Quick.frame then ns.Quick.frame:Hide() end
-  end
+  function Setup:CloseOthers() ns.Pad:CloseAll() end
 
   local handheld = ns.Input:Layout() == "handheld"
 
@@ -124,22 +123,11 @@ function ns.Pad:AdaptSetup()
     return handheld and math.floor(math.min(960, w - 80)) or 660, math.floor(math.min(handheld and 620 or 590, h - 130))
   end
 
-  -- A step taller than the window scrolls, with the focus or the right stick. EDGE: room for
-  -- the glow of a card in focus, which the scroll frame would cut.
-  local EDGE = 4
+  -- (a step taller than the window scrolls with the focus or the right stick)
+  local EDGE = Setup.EDGE
   local content = Setup.NewContent
   function Setup:NewContent()
-    if not self.scroll then
-      local sf = ns.Quick:ScrollArea(self.frame.body)
-      sf:SetPoint("TOPLEFT", -EDGE, -(74 - EDGE))
-      sf:SetPoint("BOTTOMRIGHT", EDGE, 0)
-      self.scroll, self.page = sf, CreateFrame("Frame", nil, sf)
-      sf:SetScrollChild(self.page)
-    end
     local f = content(self)
-    f:SetParent(self.page)
-    f:ClearAllPoints()
-    f:SetPoint("TOPLEFT", EDGE, -EDGE)
     f.padWalk = true -- the rows of its pages are stops for the pad (Config/Page.lua)
     f.stacked = handheld
     return f
@@ -186,13 +174,14 @@ function ns.Pad:AdaptSetup()
       end,
       back = function()
         if self.at > 1 then return function() self:Go(self.at - 1) end, "Back" end
-        return function() f:Hide() end, "Close"
+        return function() self:AskClose() end, "Close"
       end,
       hints = function(cur) return cur and cur.padHints and cur:padHints() or nil end,
       -- B always steps back or closes above: this is a fight taking the window (Core/Pad/Combat.lua)
       -- or the chat, which doesn't bring it back
       close = function(win, why)
-        self.paused = why ~= "chat" or nil
+        if why == "chat" then return self:Close() end
+        self.paused = true
         win:Hide()
       end,
     })
@@ -202,9 +191,6 @@ function ns.Pad:AdaptSetup()
   function Setup:Go(i)
     self:Resize()
     go(self, i)
-    self.page:SetSize(self.content:GetWidth() + EDGE * 2, self.content:GetHeight() + EDGE * 2)
-    self.scroll:SetVerticalScroll(0)
-    self.scroll:UpdateThumb()
     local f = self.content
     C_Timer.After(0, function() -- once the step has its place on the screen
       if f == self.content then showTop(f, self.scroll:GetHeight()) end

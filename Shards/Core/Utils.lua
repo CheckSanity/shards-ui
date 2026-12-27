@@ -167,6 +167,23 @@ function ns:IsParked(frame)
   return parking ~= nil and frame ~= nil and frame:GetParent() == parking
 end
 
+-- A part of a Blizzard frame that may stay on the screen (its cast bar, its target of target):
+-- its code asks the parent for methods, so it keeps its place there, unseen and without events.
+-- Parked, it broke Edit Mode with a gamepad: Blizzard's focus frame laid out its buffs and its
+-- cast bar's parent was ours.
+local muted = {}
+function ns:MutePart(frame)
+  if not frame or muted[frame] then return end
+  if InCombatLockdown() then return self:RunAfterCombat(function() ns:MutePart(frame) end) end
+  muted[frame] = true
+  frame:UnregisterAllEvents()
+  frame:EnableMouse(false)
+  frame:SetAlpha(0)
+  hooksecurefunc(frame, "SetAlpha", function(f, a)
+    if ns.Compat.IsSecret(a) or a ~= 0 then f:SetAlpha(0) end
+  end)
+end
+
 function ns:Park(frame)
   if not frame or self:IsParked(frame) then return end
   if InCombatLockdown() then return self:RunAfterCombat(function() ns:Park(frame) end) end

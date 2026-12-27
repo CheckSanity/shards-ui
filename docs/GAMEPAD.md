@@ -24,7 +24,7 @@ and `Blizzard_GamepadSharedUtility` load everywhere but stay idle until the cons
   A = `MouseDown()`+`MouseUp()` (or `OnSmartNavClick`), B = `SmartNavigationCloseHandler` / `CloseButton`.
   A press made that way doesn't let our code reload: `ReloadUI()` from it is blocked (seen 2026-12-24, twice: binding A
   ourselves didn't help). So a question that ends in a reload says `reload = true`: its yes is a secure button that runs
-  `/reload` (`Core/Popup.lua`). Every reload of ours goes through `ns.Reload:Now()`: refused, it asks such a question.
+  `/reload` (`Core/Popup.lua`; our questions are windows we walk, and take the focus when they open: `Pad:TakeFocus`). Every reload of ours goes through `ns.Reload:Now()`: refused, it asks such a question.
 - **FrameControlsManager** (`GamepadMode.FrameControlsManager`): tracks panels opened through
   `ShowUIPanel`, bags, menus and popups; LT/RT cycle between open panels; while a panel has focus a
   catcher blocks every D-pad and face button from reaching other bindings.
@@ -134,7 +134,7 @@ the gamepad UI on, never `Hide()` a Blizzard button its navigation watches (alph
 Blizzard's window move the pad's focus (found 2026-12-20: `SelectTrainerService` on every focus move took the
 focus to Blizzard's hidden trainer list, from our call); with the gamepad UI on, don't `StaticPopup_Show` from our
 code (a popup is a window of Blizzard's navigation; taken in from our call it taints it — found 2026-12-20 on
-the trainer's Train all): every Shards question goes through `ns.Popup` (`Core/Popup.lua`): Blizzard's popup on the desktop, our own pad window
+the trainer's Train all): every Shards question goes through `ns.Popup` (`Core/Popup.lua`): Blizzard's popup on the desktop, a window we walk ourselves
 with the gamepad UI, from the same `StaticPopupDialogs` entry; Blizzard's own dialogs (abandon quest, PvP quest) are
 asked in our words (`ns.Popup:Ask`) with a pad. Never call Blizzard's bag functions (`OpenAllBags`, `CloseAllBags`,
 `ToggleAllBags`...) from our code: Shards bags only hook them and keep who opened them (found 2026-12-21: our

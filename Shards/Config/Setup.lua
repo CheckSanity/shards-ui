@@ -640,6 +640,7 @@ function Setup:Create()
   self.dots = {}
   self:Resize()
   f:SetScript("OnHide", function() self:Hidden() end)
+  f.close:SetScript("OnClick", function() self:AskClose() end)
 end
 
 local function drawDots(self)
@@ -674,11 +675,22 @@ local function enter(self)
   self.entered = true
 end
 
--- a step's own frame. refreshers: read the values again; stops: what a gamepad can go to
+-- a step's own frame. refreshers: read the values again; stops: what a gamepad can go to.
+-- A step taller than the window scrolls. EDGE: room for the glow of a card, which the scroll
+-- frame would cut.
+local EDGE = 4
+Setup.EDGE = EDGE
 function Setup:NewContent()
-  local content = CreateFrame("Frame", nil, self.frame.body)
+  if not self.scroll then
+    local sf = ns.Quick:ScrollArea(self.frame.body)
+    sf:SetPoint("TOPLEFT", -EDGE, -(74 - EDGE))
+    sf:SetPoint("BOTTOMRIGHT", EDGE, 0)
+    self.scroll, self.page = sf, CreateFrame("Frame", nil, sf)
+    sf:SetScrollChild(self.page)
+  end
+  local content = CreateFrame("Frame", nil, self.page)
   content.refreshers, content.stops = {}, {}
-  content:SetPoint("TOPLEFT", 0, -74)
+  content:SetPoint("TOPLEFT", EDGE, -EDGE)
   content:SetSize(INNER, 1)
   return content
 end
@@ -706,6 +718,9 @@ function Setup:Go(i)
   local content = self:NewContent()
   self.content = content
   content:SetHeight(math.max(1, step.build(content) or 1))
+  self.page:SetSize(content:GetWidth() + EDGE * 2, content:GetHeight() + EDGE * 2)
+  self.scroll:SetVerticalScroll(0)
+  self.scroll:UpdateThumb()
   drawDots(self)
   local last = i == #self.list
   self.back:SetShown(i > 1)
@@ -751,9 +766,38 @@ function Setup:Finish(arrange)
   ns.Reload:Now()
 end
 
+-- the player closes it (the cross, Escape, B on the first step): asked first
+function Setup:AskClose()
+  ns.Popup:Ask({
+    text = "Close the setup?\nWhat you have picked so far stays. "
+      .. (self.manual and "You can open it again in the settings." or "It asks again at your next login, or type /shards setup."),
+    acceptText = "Close", cancelText = "Keep going", careful = true,
+    accept = function() self:Close() end,
+  })
+end
+
+function Setup:Close()
+  self.closing = true
+  if self.frame:IsShown() then
+    self.frame:Hide()
+  elseif self.paused then -- a fight took it while the question was up
+    self.paused = nil
+    self:Hidden()
+  end
+  self.closing = nil
+end
+
 -- closed: by a fight it comes back, by hand it is asked again at the next login
 function Setup:Hidden()
   if self.frame:IsShown() then return end -- the whole UI was hidden (Alt+Z), not us
+  if not (self.finishing or self.paused or self.closing) then
+    -- Escape hides it without asking: back, with the question
+    return C_Timer.After(0, function()
+      if InCombatLockdown() then self.paused = true return end
+      self.frame:Show()
+      self:AskClose()
+    end)
+  end
   leave(self)
   if self.finishing or self.paused then return end
   if self.manual then
@@ -781,9 +825,7 @@ function Setup:Wanted()
   return not (char().done and answered(nil, self.input))
 end
 
-function Setup:CloseSettings()
-  if ns.Config.frame then ns.Config.frame:Hide() end
-end
+function Setup:CloseOthers() ns.Windows:CloseAll() end
 
 -- manual: "Set up again"
 function Setup:Open(manual)
@@ -796,7 +838,7 @@ function Setup:Open(manual)
   if self.manual then self.roleApplied = ns.Role:Get() end
   local at = 1
   for i, step in ipairs(self.list) do if step.key == char().step then at = i end end
-  self:CloseSettings()
+  self:CloseOthers()
   self.frame:Show()
   self:Go(at)
 end

@@ -250,8 +250,38 @@ end
 -- The Character tab
 --------------------------------------------------------------------------
 
+-- With the side pane open there may be no room left beside the window: over the model then,
+-- next to the slot, never on the pane.
+local TIP_ROOM = 320
+
+local function besideSlot(b)
+  local cf = _G.CharacterFrame
+  local right = cf:GetRight()
+  if not right or not M.ui.pane:IsShown() then return false end
+  local scale = cf:GetEffectiveScale() / UIParent:GetEffectiveScale()
+  if right * scale + TIP_ROOM <= UIParent:GetRight() then return false end
+  GameTooltip:SetOwner(b, "ANCHOR_NONE")
+  GameTooltip:ClearAllPoints()
+  if b.side == "r" then GameTooltip:SetPoint("TOPRIGHT", b, "TOPLEFT", -10, 0)
+  else GameTooltip:SetPoint("TOPLEFT", b, "TOPRIGHT", 10, 0) end
+  return true
+end
+
+-- the window got wider or narrower: the slot's tooltip goes to its new place
+local fitWidth = M.FitWidth
+function M:FitWidth()
+  local was = self.width
+  fitWidth(self)
+  if self.width == was or not GameTooltip:IsShown() then return end
+  local owner = GameTooltip:GetOwner()
+  for _, b in ipairs(self.ui.slots) do
+    if b == owner then return self:SlotTooltip(b) end
+  end
+end
+
 local tipOwner = M.TipOwner
 function M:TipOwner(b)
+  if COMPACT and ns.Pad:Live() and besideSlot(b) then return end
   if not ns.Pad:AnchorTooltip(GameTooltip, b) then tipOwner(self, b) end
 end
 

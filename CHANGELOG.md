@@ -5,35 +5,40 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+Mostly fixes, and a better time with a gamepad or a handheld.
+
 ### Added
-- Nameplates: one choice for friendly players (only names, the game's own plates, or nothing), in the settings, the gamepad's settings and the first setup. It is the game's own switch, so its options and Shards always agree
-- Handheld: your target's target, a small frame under the target's cast bar
-- Gamepad: with no window open, the focus button goes to the loot feed, then to the quest list, then back to the game. The feed unfolds and you can go through it, see each item and change the filter; in the quest list A shows a quest on the map, X points the way, Y has the rest (pin, stop tracking, share, abandon)
+- Nameplates: one choice for friendly players (only names, the game's own plates, or nothing), in the settings and the first setup. It is the game's own switch, so its options and Shards always agree
+- Unit frames: "Points" as a choice for the health text of every frame
 - Bags: "Small sections share a row", for one column of categories
-- Gamepad: "Health numbers" in the settings: percent, points or both on your own frame and your target's. On Desktop "Points" is a new choice for every frame
+- Gamepad: with no window open, the focus button goes to the loot feed, then to the quest list, then back to the game. In the feed you can go through the items and change the filter; in the quest list A shows a quest on the map, X points the way, Y has the rest (pin, stop tracking, share, abandon)
+- Gamepad: "Health numbers" in the settings and the first setup: percent, points or both, on your own frame and your target's
+- Handheld: your target's target, a small frame under the target's cast bar
 
 ### Changed
-- Out of the box only names stand over friendly players, with no plates; enemies have Shards' nameplates
-- Item comparison, new: one block for each place an item can go to (ring 1 and ring 2, main hand and off hand, both hands), what you wear there, one word (Better, Worse, About the same) and only the stats that change. No more percentages, also in loot, quest rewards and the character window
+- Item comparison is new: one block for each place an item can go to (both rings, main hand and off hand), with what you wear there, one word (Better, Worse, About the same) and only the stats that change. No more percentages, also in loot, quest rewards and the character window
 - Item card: one short line under the name, such as "Finger, item level 38"
-- Handheld: the character window opens narrow, only your gear; X opens the stats beside it and B closes them
-- Handheld: bag categories are in one column that scrolls instead of two, and leave more of the game in view
-- Gamepad: the window in focus is always on top of the others, also when you switch between them
-- Gamepad: when you put a poison, a stone or an enchant on something, the bags and the character window close, so you see the cast
-- The first setup always ends with a reload; "Arrange frames" opens Edit Mode after it
+- Nameplates: out of the box friendly players have only names, enemies have Shards' plates
+- The first setup asks before it closes, closes every other window when it opens, and always ends with a reload; "Arrange frames" opens Edit Mode after it
 - Quest Tracker: "Hide Questie's tracker" is in the settings only when Questie is on, and in the gamepad's settings too
 - Gamepad: A takes a quest all the way: it accepts, continues and completes. With a reward to choose, the first A picks it and the next one completes the quest
-- Gamepad: the button pictures in hint bars, tooltips and beside tabs are bigger
-- Gamepad: while you put a spell or an item on the action bar, the open window goes faint and its tooltip is gone, so only the bar stands out
+- Gamepad: the window in focus is always on top of the others
+- Gamepad: the bags and the character window close when you put a poison, a stone or an enchant on something, so you see the cast
+- Gamepad: while you put a spell or an item on the action bar, the open window goes faint, so only the bar stands out
+- Gamepad: bigger button pictures in hint bars, tooltips and beside tabs
+- Handheld: the character window opens narrow, with only your gear; X opens the stats beside it and B closes them
+- Handheld: bag categories are in one column that scrolls, and leave more of the game in view
 - Handheld: the chat in the corner is a little wider
 
 ### Fixed
-- Gamepad: potions, poisons and other items from the bags can be put on the action bar; before, it said there was nothing to move
 - The game's own Edit Mode should no longer be blocked by Shards when it opens
-- "Hide Questie's tracker" now hides it: before, Questie's list could still show up after login
+- The first setup scrolls when a step is taller than its window; before, the lower rows ran out of it
+- "Hide Questie's tracker" now hides it; before, Questie's list could still show up after login
 - Tooltips: with the MultiLanguage addon set to the game's own language, a second box no longer repeats a creature's name
 - Emotes: the button and its picker no longer end up under the action bars after a change of the UI scale or a bar's size
 - Professions: no more error when the mouse passes over an "Open" button on the All page
+- Gamepad: potions, poisons and other items from the bags can be put on the action bar; before, it said there was nothing to move
+- Gamepad: questions such as "Switch to the Monitor size?" take the focus when they open, so you can answer them
 
 ## 0.2.0 (2026-12-24)
 

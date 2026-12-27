@@ -192,7 +192,9 @@ local function hideBlizzard(key)
   end
   for _, name in ipairs(BLIZZARD[key] or {}) do
     local frame = _G[name]
-    if frame and not ns:IsParked(frame) and not (keepDebuffs and name == "DebuffFrame") then
+    if name == "TargetFrameToT" then
+      ns:MutePart(frame) -- the target frame's own part
+    elseif frame and not ns:IsParked(frame) and not (keepDebuffs and name == "DebuffFrame") then
       ns:SilenceAuraFrame(frame) -- (any other frame: at once)
       ns:Park(frame)
     end
