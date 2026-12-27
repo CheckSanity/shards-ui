@@ -47,7 +47,9 @@ local LAYOUTS = {
       point = { "BOTTOM", "BOTTOM", 280, 296 } },
     pet = { width = 110, health = 8, power = 0, nameSize = 11, valueSize = 11, value = "none",
       point = { "BOTTOM", "BOTTOM", -325, 358 } }, -- above the player frame, left edges aligned (-380)
-    -- targettarget and focus are hidden on handheld (DESIGN.md "Layout")
+    targettarget = { width = 110, health = 8, power = 0, nameSize = 11, valueSize = 11, value = "none",
+      point = { "BOTTOMRIGHT", "BOTTOM", 380, 220 } }, -- under the target's cast bar (256), right edges aligned; clear of a party row (258)
+    -- no focus frame on handheld (DESIGN.md "Layout")
   },
 }
 
@@ -93,7 +95,7 @@ local fadeSource, fadeOpacity = ns.Fade.Rows({
   desc = "What your frame fades to.", enable = function(m) return m.db.fadeIdle ~= false end })
 
 local settings = {
-  { section = "Frames", pad = "follow", desc = "Which frames Shards draws. The handheld layout has no target of target or focus frame; Blizzard's stay there." },
+  { section = "Frames", pad = "follow", desc = "Which frames Shards draws. The handheld layout has no focus frame; Blizzard's stays there." },
   { key = "units", type = "chips", label = "Frames", reload = true, items = unitChips,
     desc = "Turned off, Blizzard's frame for that unit is used." },
 
@@ -104,7 +106,7 @@ local settings = {
   unitRow("power", { type = "range", label = "Power bar height", min = 2, max = 20, step = 1, unit = "px",
     enable = function(m) return m:UnitValue(m:EditUnit(), "showPower") end }),
   unitRow("value", { type = "choice", label = "Health text", desc = "The numbers on the health bar.",
-    options = { { "both", "Both" }, { "percent", "Percent" }, { "deficit", "Missing" }, { "none", "None" } } }),
+    options = { { "both", "Both" }, { "percent", "Percent" }, { "points", "Points" }, { "deficit", "Missing" }, { "none", "None" } } }),
   unitRow("classIcon", { type = "toggle", label = "Class icon", desc = "Before the name, for players.",
     show = function(m) return not editPreset(m).nameInside end }),
   unitRow("level", { type = "toggle", label = "Level", desc = "After the name; coloured by difficulty for enemies.",
@@ -119,6 +121,11 @@ local settings = {
   { key = "surnames", type = "toggle", label = "Surnames", default = true,
     show = function() return ns.Compat.hasSurnames end,
     desc = "Players' surnames after their first name, here and on party and raid frames. Small frames (target of target, pet, raid rows) always show the first name only." },
+
+  { section = "Numbers", only = "pad" },
+  { key = "healthNumbers", pad = "own", type = "choice", label = "Health numbers", only = "pad",
+    desc = "On your own frame and your target's.",
+    options = { { "percent", "Percent" }, { "points", "Points" }, { "both", "Both" } } },
 
   { section = "Bars" },
   { key = "healthStyle", type = "choice", label = "Health bars", default = "plain",
@@ -158,6 +165,7 @@ local M = ns:NewModule("UnitFrames", {
     overrides = {}, -- [unit][field] = value laid over the preset layout (Frame section)
   },
   pad = { overrides = false }, -- sizes: the pad's come from the layout
+  presets = { desktop = { healthNumbers = "both" }, handheld = { healthNumbers = "percent" } },
 })
 
 --------------------------------------------------------------------------
@@ -173,19 +181,20 @@ local BLIZZARD = {
   pet = { "PetFrame" },
 }
 
-local hiddenParent
+local comboParent -- hidden; made once Blizzard's frames are put away
 
 local function hideBlizzard(key)
   -- player debuffs: keep Blizzard's when the Shards row is set to show none
   local keepDebuffs = key == "player" and M.LayoutFor and ((M:LayoutFor("player").debuffs or {}).max or 1) == 0
-  hiddenParent = hiddenParent or CreateFrame("Frame")
-  hiddenParent:Hide()
+  if not comboParent then
+    comboParent = CreateFrame("Frame")
+    comboParent:Hide()
+  end
   for _, name in ipairs(BLIZZARD[key] or {}) do
     local frame = _G[name]
-    if frame and frame:GetParent() ~= hiddenParent and not (keepDebuffs and name == "DebuffFrame") then
+    if frame and not ns:IsParked(frame) and not (keepDebuffs and name == "DebuffFrame") then
       ns:SilenceAuraFrame(frame) -- (any other frame: at once)
-      frame:Hide()
-      frame:SetParent(hiddenParent)
+      ns:Park(frame)
     end
   end
   -- older clients draw debuffs as buttons inside the buff frame: keep those invisible
@@ -217,10 +226,10 @@ end
 
 function M:PlaceBlizzardCombo()
   local combo = _G.ComboFrame
-  if not combo or not hiddenParent or not self.db.hideBlizzard then return end
+  if not combo or not comboParent or not self.db.hideBlizzard then return end
   local f = self.frames and self.frames[self:ComboUnit()]
   if f and f.layout and f.layout.combo then
-    combo:SetParent(hiddenParent)
+    combo:SetParent(comboParent) -- (no Edit Mode frame; it shows and hides itself)
   elseif combo:GetParent() ~= UIParent then
     combo:SetParent(UIParent)
   end
@@ -325,7 +334,7 @@ function M:OnEnable()
       ns.Movers:Register(f, "unit:" .. info.key, info.label, layout.point)
       self.frames[info.key] = f
       -- only units Shards draws: a unit the preset leaves out (handheld
-      -- target of target, focus) keeps Blizzard's frame
+      -- focus) keeps Blizzard's frame
       if self.db.hideBlizzard then hideBlizzard(info.key) end
     end
   end

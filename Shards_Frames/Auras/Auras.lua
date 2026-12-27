@@ -105,8 +105,6 @@ end
 -- Blizzard's buff frame
 --------------------------------------------------------------------------
 
-local hiddenParent
-
 -- On clients without a DebuffFrame your debuffs are buttons inside BuffFrame:
 -- hiding BuffFrame hides them too. That is fine while the Shards player
 -- frame shows them (Unit Frames on, player frame on, debuff row not 0).
@@ -136,8 +134,6 @@ local function hideBuffButtons()
 end
 
 local function hideBlizzard()
-  hiddenParent = hiddenParent or CreateFrame("Frame")
-  hiddenParent:Hide()
   local names = { "TemporaryEnchantFrame" }
   if debuffsElsewhere() then
     table.insert(names, 1, "BuffFrame")
@@ -146,11 +142,10 @@ local function hideBlizzard()
   end
   for _, name in ipairs(names) do
     local frame = _G[name]
-    if frame and frame:GetParent() ~= hiddenParent then
+    if frame and not ns:IsParked(frame) then
       pcall(function()
         ns:SilenceAuraFrame(frame)
-        frame:Hide()
-        frame:SetParent(hiddenParent)
+        ns:Park(frame)
       end)
       if name == "BuffFrame" and not frame.HasActiveAura then frame.numHideableBuffs = 0 end
     end

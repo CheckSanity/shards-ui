@@ -55,6 +55,7 @@ only through the cursor calls.
 One **bar editor** in Gamepad Bars with three ways in, all the same screen:
 
 1. **Bind** — "put this on the bar" (spellbook X, bag item menu, later mounts / macros / equipment sets).
+   The window it is asked from stays open, faint and mute (`ns.Pad:Aside`): closing the last window empties the cursor.
    The thing is shown in a card above the bar (icon, name, "Choose a button").
 2. **Edit** — "Edit action bar" (spellbook Y menu, bag menu, a Shards key binding and a settings button):
    pick up from a slot, put down, swap, clear.

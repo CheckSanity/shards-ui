@@ -12,6 +12,7 @@ Quests\Quests.lua
 Quests\QuestWindow.lua
 Quests\QuestWindowPad.lua
 QuestTracker\QuestTracker.lua
+QuestTracker\QuestTrackerPad.lua
 WorldMap\WorldMap.lua
 WorldMap\QuestPanel.lua
 WorldMap\WorldMapPad.lua

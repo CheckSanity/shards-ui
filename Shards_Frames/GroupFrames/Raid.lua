@@ -417,14 +417,11 @@ end
 --------------------------------------------------------------------------
 
 local function park(names)
-  local parking = CreateFrame("Frame")
-  parking:Hide()
   for _, name in ipairs(names) do
     local frame = _G[name]
     if frame then
       frame:UnregisterAllEvents()
-      frame:Hide()
-      frame:SetParent(parking)
+      ns:Park(frame)
     end
   end
 end

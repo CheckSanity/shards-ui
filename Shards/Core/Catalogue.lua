@@ -191,9 +191,9 @@ Catalogue.modules = {
     replaces = "mailbox",
     does = { "Sender, subject, money and items at a glance", "Shift-click takes one letter" } },
   { id = "ItemTips", label = "Item Tooltips", category = "items", pack = "Interface", icon = "itemtips",
-    summary = "A clean item card with an upgrade verdict and counts across your characters, and the Shards look for tooltips.",
+    summary = "A clean item card with a comparison to what you wear and counts across your characters, and the Shards look for tooltips.",
     replaces = "item tooltip (hold Shift to see it anyway)",
-    does = { "Upgrade, sidegrade or not for you", "\"You have\" across bags, bank and characters",
+    does = { "Better or worse than what you wear, slot by slot", "\"You have\" across bags, bank and characters",
       "Shards look for every Blizzard tooltip" } },
 
   -- Quests ------------------------------------------------------------------

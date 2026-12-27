@@ -654,7 +654,7 @@ function M:ReadRewards(page)
   return r
 end
 
--- gear verdict (green arrow +8%...) for an item reward
+-- gear verdict (Better, Worse...) for an item reward
 local function gearBadge(e)
   if not e.link or not ns.Gear then return nil end
   local v = ns.Gear:Evaluate(e.link)

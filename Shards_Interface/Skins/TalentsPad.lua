@@ -111,7 +111,7 @@ function T:PadWords(tf, canAdd, canRemove)
   local function words(_, b, tip)
     if not (b and tip and b.talentFrame == tf and ns.Pad:Live()) or not tip.GetName or not tip:GetName() then return end
     local parts = {}
-    local function add(key, label) parts[#parts + 1] = ns.Gamepad:GlyphMarkup(key, 16, 12) .. " " .. label end
+    local function add(key, label) parts[#parts + 1] = ns.Gamepad:GlyphMarkup(key, 20, 12) .. " " .. label end
     if canAdd(b) then add("PAD1", "Add point") end
     if canRemove(b) then add("PAD4", "Remove point") end
     local changed = false

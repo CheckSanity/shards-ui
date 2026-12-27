@@ -21,8 +21,10 @@ local M = ns:NewModule("Bags", {
     { key = "slotSize", type = "range", label = "Item size", desc = "The size of each item square.",
       min = 28, max = 48, step = 1, unit = "px" },
     { key = "sectionColumns", type = "choice", label = "Sections side by side",
-      desc = "Auto: a second column of sections when one would be taller than about 60% of the screen.",
+      desc = "Auto: a second column of sections when one would be taller than about 60% of the screen. One column: it scrolls when it is taller than about three quarters of it.",
       default = "auto", options = { { "auto", "Auto" }, { "one", "One column" }, { "two", "Two columns" } } },
+    { key = "shareRows", type = "toggle", label = "Small sections share a row",
+      desc = "Sections with only a few items sit side by side instead of each taking a row.", default = false },
     { key = "freeSpace", pad = "follow", type = "choice", label = "Free space",
       desc = "One tile with the number of free slots, the empty slots themselves (up to two rows), or only the count at the bottom.",
       default = "tile", options = { { "tile", "One tile" }, { "slots", "Slots" }, { "footer", "Footer only" } } },
@@ -32,7 +34,7 @@ local M = ns:NewModule("Bags", {
       default = true },
     { key = "markNew", type = "toggle", label = "New-item glow",
       desc = "Items you pick up glow in their usual section until you point at them.", default = true },
-    { key = "splitCategories", type = "toggle", label = "Split categories",
+    { key = "splitCategories", pad = false, type = "toggle", label = "Split categories",
       desc = "Food, potions, herbs, ore and other trade goods each get a section of their own.", default = true },
     { key = "showMarks", type = "toggle", label = "BoE and quest marks",
       desc = "A small \"BoE\" tag on gear that binds when equipped, and \"!\" on quest items.", default = true },
@@ -59,11 +61,12 @@ local M = ns:NewModule("Bags", {
   },
   presets = {
     desktop = { columns = 10, slotSize = 36 },
-    handheld = { columns = 10, slotSize = 34 },
+    -- one narrow column: beside the character window, half the screen stays free
+    handheld = { columns = 10, slotSize = 34, sectionColumns = "one", shareRows = true, splitCategories = false },
   },
 })
 
-local PAD, GAP = 12, 3
+local PAD, GAP, EDGE = 12, 3, 6
 local HEADER_H = 72 -- title row + search row
 local SECTION_H = 20
 local FOOTER_H = 26
@@ -284,9 +287,23 @@ function M:CreateWindow(kind)
   f.slotBar:Hide()
   f.slotButtons = {}
 
-  f.content = CreateFrame("Frame", nil, f)
-  f.content:SetPoint("TOPLEFT", PAD, -HEADER_H)
+  -- the items scroll in one column (Refresh). EDGE: room round them, or the scroll
+  -- frame cuts the glow of a new item
+  f.scroll = CreateFrame("ScrollFrame", nil, f)
+  f.sheet = CreateFrame("Frame", nil, f.scroll)
+  f.sheet:SetSize(1, 1)
+  f.scroll:SetScrollChild(f.sheet)
+  f.scroll:SetScript("OnMouseWheel", function(_, delta) f:ScrollTo(f.scroll:GetVerticalScroll() - delta * 60) end)
+  f.scroll:SetScript("OnVerticalScroll", function() f:UpdateThumb() end)
+  f.scroll:EnableMouseWheel(false)
+  f.content = CreateFrame("Frame", nil, f.sheet)
+  f.content:SetPoint("TOPLEFT", EDGE, -EDGE)
   f.content:SetSize(1, 1)
+  f.thumb = f:CreateTexture(nil, "OVERLAY")
+  f.thumb:SetWidth(3)
+  Theme:Paint(f.thumb, function(t) t:SetColorTexture(Theme:Color("selected")) end)
+  f.thumb:Hide()
+  f.scrollRange = 0
 
   f.footer = Theme:CreateFontString(f, 11, "OVERLAY", nil, "medium")
   f.footer:SetPoint("BOTTOMLEFT", PAD, PAD - 2)
@@ -324,7 +341,10 @@ function M:CreateWindow(kind)
   f.shown = {} -- tiles in use this layout
 
   -- guarded: an error here must never leave you without bags
-  f:SetScript("OnShow", function(self) ns:SafeCall("Bags:Refresh", self.Refresh, self) end)
+  f:SetScript("OnShow", function(self)
+    self:ScrollTo(0)
+    ns:SafeCall("Bags:Refresh", self.Refresh, self)
+  end)
   f:SetScript("OnHide", function(self) self.module:OnWindowHidden(self) end)
   return f
 end
@@ -708,6 +728,62 @@ function M:Vendor()
   if v and v.enabled and v.db.sellJunk ~= "off" and v.SellJunk then return v end
 end
 
+-- the item list, scrolled: Blizzard's item buttons in it can't move in combat
+function Window:ScrollTo(y)
+  if InCombatLockdown() and M.tilesProtected ~= false then return end
+  self.scroll:SetVerticalScroll(math.max(0, math.min(self.scrollRange, y)))
+end
+
+function Window:UpdateThumb()
+  local view = Plain(self.scroll:GetHeight()) or 0
+  self.thumb:SetShown(self.scrollRange > 0)
+  if self.scrollRange <= 0 or view <= 0 then return end
+  local size = math.max(18, view * view / (view + self.scrollRange))
+  self.thumb:SetHeight(size)
+  self.thumb:ClearAllPoints()
+  self.thumb:SetPoint("TOPRIGHT", self.scroll, "TOPRIGHT", 2,
+    -(view - size) * (Plain(self.scroll:GetVerticalScroll()) or 0) / self.scrollRange)
+end
+
+-- the sections as lines, top to bottom. With "Small sections share a row" those that fit
+-- in one row of items stand side by side, an empty square between them; else one a line.
+-- Each block gets at (its first column), cols and width.
+function Window:Lines(blocks, cols, step, share)
+  local lines, line, used = {}, nil, 0
+  for _, b in ipairs(blocks) do
+    local n = b.free and b.count or (b.collapsed and 0 or #b.list)
+    local need = cols
+    if share and n <= cols then
+      need = math.max(n, 1)
+      if not b.free then
+        self.measure = self.measure or Theme:CreateFontString(self, 11)
+        self.measure:SetText((b.collapsed and "+ " or "") .. Inventory.CategoryLabel(b.cat) .. "  " .. #b.list)
+        need = math.max(need, math.ceil(((Plain(self.measure:GetStringWidth()) or 120) + 12) / step))
+        self.measure:SetText("")
+      end
+      need = math.min(cols, need)
+    end
+    local at = line and used + 1 or 0
+    if not line or at + need > cols then
+      line, at = { height = 0 }, 0
+      lines[#lines + 1] = line
+    end
+    b.at, b.cols = at, need
+    used = at + need
+    line[#line + 1] = b
+  end
+  for _, l in ipairs(lines) do
+    l[#l].cols = cols - l[#l].at -- the last one: to the end of the line
+    for _, b in ipairs(l) do
+      b.width = b.cols * step - GAP
+      -- (free space has no title: level with the items beside it)
+      b.drop = b.free and #l > 1 and SECTION_H or 0
+      l.height = math.max(l.height, b.height + b.drop)
+    end
+  end
+  return lines
+end
+
 function Window:Refresh()
   if not self:IsShown() then return end
   local db = M.db
@@ -725,8 +801,8 @@ function Window:Refresh()
   if self.viewChar and self.slotsOpen then self.slotsOpen = false; setActive(self.slotsBtn, false) end
   self.slotsBtn:SetShown(not self.viewChar)
   self.headerH = HEADER_H + (self.slotsOpen and SLOTBAR_H or 0)
-  self.content:ClearAllPoints()
-  self.content:SetPoint("TOPLEFT", PAD, -self.headerH)
+  self.scroll:ClearAllPoints()
+  self.scroll:SetPoint("TOPLEFT", PAD - EDGE, -self.headerH + EDGE)
   self.slotBar:SetShown(self.slotsOpen == true)
   if self.slotsOpen then self:LayoutSlots() end
   Inventory.split = db.splitCategories ~= false
@@ -784,43 +860,54 @@ function Window:Refresh()
   -- Two columns when one would be taller than about 60% of the screen (or
   -- by setting). Sections keep their order; the split point is the one that
   -- makes both columns as even as possible, never cutting a section.
-  local total = 0
-  for _, b in ipairs(blocks) do total = total + b.height end
   local mode = db.sectionColumns or "auto"
+  local lines = self:Lines(blocks, cols, step, db.shareRows)
+  local total = 0
+  for _, l in ipairs(lines) do total = total + l.height end
   -- bags: about 60% of the screen; the bank may use the whole height below
   -- its top, down to 48 px above the screen edge
   local limit = UIParent:GetHeight() * 0.6 - self.headerH - FOOTER_H
+  local k = (self:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
+  -- one column: taller than this it scrolls
+  local view = mode == "one" and UIParent:GetHeight() * 0.75 / k - self.headerH - FOOTER_H or nil
   if self.kind == "bank" then
-    local k = (self:GetEffectiveScale() or 1) / (UIParent:GetEffectiveScale() or 1)
     local top = self:GetTop()
     local room = top and (top - 48 / k) or (UIParent:GetHeight() * 0.85 / k)
     limit = math.max(limit, room - self.headerH - FOOTER_H)
+    view = view and limit
   end
-  local two = #blocks > 1 and (mode == "two" or (mode == "auto" and total > limit))
-  local split = #blocks + 1 -- first block of the second column
+  local two = #lines > 1 and (mode == "two" or (mode == "auto" and total > limit))
+  local split = #lines + 1 -- first line of the second column
   if two then
     local best, acc = math.huge, 0
-    for k = 1, #blocks - 1 do
-      acc = acc + blocks[k].height
+    for i = 1, #lines - 1 do
+      acc = acc + lines[i].height
       local worst = math.max(acc, total - acc)
-      if worst < best then best, split = worst, k + 1 end
+      if worst < best then best, split = worst, i + 1 end
     end
   end
 
   -- pass 2: lay out
-  local x, y, colHeight = 0, 0, 0
+  local x, y, wrap = 0, 0, cols
   local function place(b, i)
-    local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+    local col, row = (i - 1) % wrap, math.floor((i - 1) / wrap)
     b:ClearAllPoints()
     b:SetPoint("TOPLEFT", self.content, "TOPLEFT", x + col * step, -(y + row * step))
     table.insert(self.shown, b)
   end
 
-  for index, block in ipairs(blocks) do
-    if index == split then
-      colHeight = math.max(colHeight, y)
-      x, y = width + COL_GAP, 0
+  local colX, lineY, colHeight = 0, 0, 0
+  for index, line in ipairs(lines) do
+    if index == split then colX, lineY = width + COL_GAP, 0 end
+    for _, block in ipairs(line) do
+      block.x, block.y = colX + block.at * step, lineY + block.drop
     end
+    lineY = lineY + line.height
+    colHeight = math.max(colHeight, lineY)
+  end
+
+  for _, block in ipairs(blocks) do
+    x, y, wrap = block.x, block.y, block.cols
     if block.free then
       if db.freeSpace == "tile" then
         local b = self:Empty(1)
@@ -839,7 +926,6 @@ function Window:Refresh()
           b:Show()
         end
       end
-      y = y + block.height
     else
       local cat, list, collapsed = block.cat, block.list, block.collapsed
       headerIndex = headerIndex + 1
@@ -847,7 +933,7 @@ function Window:Refresh()
       h.category = cat
       h:ClearAllPoints()
       h:SetPoint("TOPLEFT", self.content, "TOPLEFT", x, -y)
-      h:SetWidth(width)
+      h:SetWidth(block.width)
       h.label:SetText((collapsed and "+ " or "") .. Inventory.CategoryLabel(cat))
       h.meta:SetText(#list)
       h.action:Hide()
@@ -884,11 +970,9 @@ function Window:Refresh()
             place(b, i)
           end
         end
-        y = y + math.ceil(#list / cols) * step + 6
       end
     end
   end
-  colHeight = math.max(colHeight, y)
   local contentWidth = two and (width * 2 + COL_GAP) or width
 
   -- footer: free space per bag kind
@@ -925,13 +1009,20 @@ function Window:Refresh()
   self.footer:SetText(table.concat(parts, "  ·  "))
 
   self.content:SetSize(contentWidth, math.max(colHeight, 1))
-  self:SetSize(contentWidth + PAD * 2, self.headerH + colHeight + FOOTER_H)
+  self.sheet:SetSize(contentWidth + EDGE * 2, colHeight + EDGE * 2)
+  local shown = view and math.min(colHeight, math.floor(view)) or colHeight
+  self.scroll:SetSize(contentWidth + EDGE * 2, shown + EDGE * 2)
+  self.scrollRange = math.max(0, colHeight - shown)
+  self.scroll:EnableMouseWheel(self.scrollRange > 0)
+  self:SetSize(contentWidth + PAD * 2, self.headerH + shown + FOOTER_H)
+  self:ScrollTo(self.scroll:GetVerticalScroll()) -- where it was, as far as it goes
+  self:UpdateThumb()
   self:UpdateHeader(saved)
   ns.Movers:UpdateSize(self.kind)
   -- keep search / bag highlight and the tooltip of the hovered item through updates
   self:ApplySearch()
   for _, b in ipairs(self.shown) do
-    if b.shItem and b:IsMouseOver() then
+    if b.shItem and b:IsMouseOver() and self.scroll:IsMouseOver() then
       if ns.ItemTip and ns.ItemTip:Enabled() then
         -- fill Blizzard's tooltip again in the same frame (ours reads it), so
         -- the Shards tooltip stays up through the redraw

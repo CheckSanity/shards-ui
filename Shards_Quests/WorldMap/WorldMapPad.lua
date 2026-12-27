@@ -121,7 +121,7 @@ function M:BuildList(p)
   self.countText:ClearAllPoints()
   self.countText:SetPoint("RIGHT", list, "BOTTOMRIGHT", -(INSET + 4), FOOT_H / 2)
   chips.all:ClearAllPoints()
-  chips.all:SetPoint("TOPLEFT", INSET + 24, -8)
+  chips.all:SetPoint("TOPLEFT", INSET + 28, -8)
   ns.Pad:Glyph(list, "PADLSHOULDER"):SetPoint("RIGHT", chips.all, "LEFT", -4, 0)
   ns.Pad:Glyph(list, "PADRSHOULDER"):SetPoint("LEFT", chips.group, "RIGHT", 4, 0)
 end

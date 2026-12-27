@@ -22,20 +22,22 @@ function M.Window:Refresh(...)
   end
 end
 
--- "Put on action bar" hands the item to the Gamepad Bars' placing mode: the bags
--- close, the bar lights up, and the button combination you press is where it goes
+-- "Put on action bar" hands the item to the Gamepad Bars' placing mode: the bags go
+-- faint (closing them would empty the cursor), the bar lights up, and the button
+-- combination you press is where it goes
 local rows = M.ItemMenuRows
 function M:ItemMenuRows(items, tile, item, name)
   local bars = ns:IsModuleActive("GamepadBars") and ns:GetModule("GamepadBars")
   table.insert(items, { text = "Put on action bar", disabled = not bars or InCombatLockdown(),
     func = function()
-      if bars and bars:StartBinding(function() pickupItem(item.bag, item.slot) end, name) then
-        self:CloseBags()
-      end
+      local bag, slot, id = item.bag, item.slot, C_Container.GetContainerItemID(item.bag, item.slot)
+      bars:StartBinding(function()
+        if C_Container.GetContainerItemID(bag, slot) == id then pickupItem(bag, slot) end
+      end, name)
     end })
   if bars then
     table.insert(items, { text = "Edit action bar", func = function()
-      if bars:StartEditing() then self:CloseBags() end
+      bars:StartEditing()
     end })
   end
   rows(self, items, tile, item, name)

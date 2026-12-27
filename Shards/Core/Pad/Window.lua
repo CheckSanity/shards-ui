@@ -67,9 +67,77 @@ end
 -- glows; twenty times a second the keys and the hint bar.
 --------------------------------------------------------------------------
 
+--------------------------------------------------------------------------
+-- Aside: the bar editor (Gamepad Bars) has every button for a while. The open windows stay,
+-- so the cursor keeps what it holds (Blizzard's navigation clears it when the last window
+-- closes) and nothing of Blizzard's is closed from our code; they go faint, without tooltip,
+-- marker and hint bar, and come back as they were.
+--------------------------------------------------------------------------
+
+local ASIDE_ALPHA = 0.1
+local aside -- [window] = the alpha it had
+local asideFilter
+
+function Pad:IsAside() return aside ~= nil end
+
+function Pad:Aside(on)
+  if on == (aside ~= nil) then return end
+  if on then
+    local open = self:ListedWindows()
+    if #open == 0 then return end
+    aside = {}
+    for _, f in ipairs(open) do
+      aside[f] = ns.Compat.Plain(f:GetAlpha()) or 1
+      f:SetAlpha(ASIDE_ALPHA)
+    end
+    if not asideFilter then
+      asideFilter = true
+      ns.Tips:AddFilter(function() return aside ~= nil end)
+    end
+    self:Hold(nil)
+    ns.Tips:Forget("aside")
+    ns.Tips:Resync("aside")
+  else
+    local list = aside
+    aside = nil
+    for f, alpha in pairs(list) do f:SetAlpha(alpha) end
+  end
+end
+
+--------------------------------------------------------------------------
+-- The window with the focus is over the others, whichever was there first. Ours may be in a
+-- higher strata than Blizzard's (the bags): while another window has the focus they come
+-- down to its strata, and go back when it is theirs. Menus and questions are above all this.
+--------------------------------------------------------------------------
+
+local STRATA = { BACKGROUND = 1, LOW = 2, MEDIUM = 3, HIGH = 4 }
+local homeStrata = setmetatable({}, { __mode = "k" }) -- [our window] = its own strata, while it is down
+local onTop
+
+local function raise(win)
+  if win == onTop then return end
+  if not win then onTop = nil return end
+  if InCombatLockdown() or Pad:IsPopup(win) or Pad:IsChat(win) then return end
+  onTop = win
+  if homeStrata[win] then win:SetFrameStrata(homeStrata[win]); homeStrata[win] = nil end
+  local level = STRATA[win:GetFrameStrata()]
+  if not level then return end
+  for _, f in ipairs(Windows.own) do
+    if f ~= win and f:IsShown() then
+      local own = homeStrata[f] or f:GetFrameStrata()
+      if (STRATA[own] or 0) > level then
+        homeStrata[f] = own
+        f:SetFrameStrata(win:GetFrameStrata())
+      end
+    end
+  end
+  win:Raise()
+end
+
 local function tick()
-  local live = Pad:Live() and Pad:UIFocused()
+  local live = Pad:Live() and Pad:UIFocused() and not aside
   local win = live and Pad:FocusedFrame() or nil -- the window that has the pad, ours or not
+  raise(win and win:IsShown() and win or nil)
   local cur = live and Pad:Current() or nil
   if cur and not cur:IsVisible() then cur = nil end
   Pad.Focus:QuietArrow()
@@ -88,7 +156,7 @@ local function ensureDriver()
   driver = CreateFrame("Frame", nil, UIParent)
   driver.elapsed = 0
   driver:SetScript("OnUpdate", function(self, elapsed)
-    local cur = Pad:UIFocused() and Pad:Current() or nil
+    local cur = not aside and Pad:UIFocused() and Pad:Current() or nil
     if cur and not (cur:IsVisible() and Pad:Live()) then cur = nil end
     Pad.Focus:Update(cur, elapsed)
     self.elapsed = self.elapsed + elapsed
@@ -205,7 +273,7 @@ function Pad:Dress(frame, opts)
         for key, tex in pairs({ l = "PADLSHOULDER", r = "PADRSHOULDER" }) do
           local atlas = ns.Gamepad and ns.Gamepad:GlyphAtlas(tex)
           if atlas then g[key]:SetAtlas(atlas) end
-          g[key]:SetSize(20, 20)
+          g[key]:SetSize(24, 24)
           g[key]:SetAlpha(0.9)
         end
         tabGlyphs[frame] = g
@@ -216,7 +284,7 @@ function Pad:Dress(frame, opts)
         if two then
           -- level with the tab names (a tab's name sits 14px in from its edges)
           local lt, rt = first.skinText or first, last.skinText or last
-          local lx = first.skinText and -28 or -14 -- 4px clear of the tab
+          local lx = first.skinText and -28 or -16 -- 2-4px clear of the tab
           g.l:ClearAllPoints(); g.l:SetPoint("CENTER", lt, "LEFT", lx, 0)
           g.r:ClearAllPoints(); g.r:SetPoint("CENTER", rt, "RIGHT", -lx, 0)
         end

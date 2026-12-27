@@ -1052,6 +1052,12 @@ end
 -- Every frame: hover panel, row actions, combat fade, timers, arrows
 --------------------------------------------------------------------------
 
+-- under the mouse (QuestTrackerPad.lua: or the pad is in it)
+function M:Pointed()
+  local f = self.frame
+  return f:IsMouseOver(8, -8, -8, 8) or (f.item and f.item:IsShown() and f.item:IsMouseOver()) or false
+end
+
 function M:Tick(elapsed)
   local f = self.frame
   self.acc = (self.acc or 0) + elapsed
@@ -1064,7 +1070,7 @@ function M:Tick(elapsed)
       self:ScrollBy(0)
     end
   end
-  local hover = f:IsMouseOver(8, -8, -8, 8) or (f.item and f.item:IsShown() and f.item:IsMouseOver())
+  local hover = self:Pointed()
   local a = f.panel:GetAlpha()
   local want = (hover or self.db.background == "always") and 1 or 0
   if a ~= want then f.panel:SetAlpha(want > a and math.min(1, a + elapsed * 6) or math.max(0, a - elapsed * 4)) end
@@ -1122,24 +1128,21 @@ end
 -- A tracker goes onto a hidden parent: its own Show() calls (quest updates in
 -- combat) then change nothing on screen. Hiding it instead had to wait for
 -- combat to end, so it popped up mid-fight beside ours.
-local parking
 local function parkTracker(tracker)
   if not tracker or tracker.shardsHidden then return end
   tracker.shardsHidden = true
-  parking = parking or CreateFrame("Frame")
-  parking:Hide()
   local function park()
-    if tracker:GetParent() == parking then return end
+    if ns:IsParked(tracker) then return end
     if InCombatLockdown() and tracker:IsProtected() then
       tracker:SetAlpha(0) -- can't be moved now: invisible until combat ends
       ns:RunAfterCombat(park)
       return
     end
-    tracker:SetParent(parking)
+    ns:Park(tracker)
     tracker:SetAlpha(1)
   end
   hooksecurefunc(tracker, "Show", park)
-  hooksecurefunc(tracker, "SetParent", function(_, parent) if parent ~= parking then park() end end)
+  hooksecurefunc(tracker, "SetParent", park)
   park()
 end
 

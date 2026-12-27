@@ -17,7 +17,7 @@ function Pad:PromptFor(owner)
   local parts = {}
   for _, e in ipairs(list) do
     -- card and tooltip lines are ~12 px text: the glyph lined up on them
-    local icon = ns.Gamepad and ns.Gamepad:GlyphMarkup(e[1], 16, 12) or ""
+    local icon = ns.Gamepad and ns.Gamepad:GlyphMarkup(e[1], 20, 12) or ""
     parts[#parts + 1] = icon .. " " .. e[2]
   end
   return table.concat(parts, "    ")
@@ -57,7 +57,8 @@ function Pad:Legend(parent, iconSize, fontSize)
   local row = CreateFrame("Frame", nil, parent)
   row:SetHeight(iconSize)
   row.items = {}
-  local gap, between = math.floor(iconSize * 0.3 + 0.5), math.floor(iconSize * 0.9 + 0.5)
+  -- by the words, not the glyphs: bigger glyphs don't push the row apart
+  local gap, between = math.floor(fontSize * 0.45 + 0.5), math.floor(fontSize * 1.35 + 0.5)
   local lineGap = math.floor(iconSize * 0.35 + 0.5)
   function row:Set(list, maxWidth)
     local widths, total = {}, 0 -- each entry's own width; the row's
@@ -119,7 +120,7 @@ local function buildHintBar()
   bar:SetHeight(28)
   bar:SetClampedToScreen(true)
   Kit:Panel(bar)
-  bar.legend = Pad:Legend(bar, 18, 12)
+  bar.legend = Pad:Legend(bar, 24, 12)
   bar.legend:SetPoint("LEFT", 10, 0)
   function bar:Set(list, maxWidth) -- { { key, label }, ... }
     local w, h = self.legend:Set(list, maxWidth and maxWidth - 20)
@@ -134,7 +135,7 @@ function Pad:Glyph(parent, key, size)
   local g = parent:CreateTexture(nil, "OVERLAY")
   local atlas = glyph(key)
   if atlas then g:SetAtlas(atlas) end
-  g:SetSize(size or 20, size or 20)
+  g:SetSize(size or 24, size or 24)
   g:SetAlpha(0.9)
   return g
 end
@@ -153,6 +154,11 @@ function Hints:Show(frame, cur)
   local list = {}
   for _, key in ipairs(PAD_ORDER) do if h[key] then list[#list + 1] = { key, h[key] } end end
   if Pad:CountWindows() > 1 then list[#list + 1] = { "PADRTRIGGER", "Windows" } end
+  -- a HUD panel: where the focus button goes from here (Panels.lua)
+  if opts.focusHint then
+    local key, label = opts.focusHint()
+    if key then list[#list + 1] = { key, label } end
+  end
   local sig = frame:GetName() or tostring(frame)
   for _, e in ipairs(list) do sig = sig .. e[1] .. e[2] end
   -- never wider than its window: two rows then

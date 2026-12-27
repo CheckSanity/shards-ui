@@ -89,7 +89,7 @@ Weights 500 and 600 only (700 for keybind glyphs). Floor: 9px desktop, 11px hand
   2px bar), fading in on the element taking the focus (0.15s) and out on the one losing it (0.2s), gone at once
   when the element itself hides (its window closed); white
   while the cursor holds an item, `textMuted` on a disabled button. Our rows carry theirs (clipped by
-  their list). LB / RB tab hints: 20px glyphs level with the tab names at the ends of our tab row (with a pad the row
+  their list). LB / RB tab hints: 24px glyphs level with the tab names at the ends of our tab row (with a pad the row
   starts 34px in, leaving room for LB), not Blizzard's plates.
 
 ### Sizes
@@ -164,6 +164,11 @@ Weights 500 and 600 only (700 for keybind glyphs). Floor: 9px desktop, 11px hand
   in combat the game's row takes over in the same look, with Blizzard's tooltip (it won't say
   which aura a button holds), like the target frame's rows.
 - **Dispellable debuff on a party member:** green ring around the bar.
+- **Item comparison** (`ItemTips/Compare.lua`, words from `ns.Gear`): one `raised` block per place the item can go to, in the
+  slots' order, 4 px apart. Left `textSecondary` 11 the place ("Instead of ring 1", "In your off hand, instead of", "Instead of
+  both hands"), right 12 semibold one word: Better `success`, Worse `danger`, About the same `textSecondary`. Under it the worn
+  item in its quality colour, then only the stats that change ("+6 Stamina   –4 Agility", green / red). No percentages, no bars.
+  Lists (loot, quest rewards) have the word with its icon.
 - **Loot window (corpse / chest / catch):** kit window 240 wide, title = the source, item count
   muted at its right, close. Rows 36 (handheld 40): 30 px item slot (34) with quality line and
   count, name 12 semibold in quality colour, 11 muted second line (type · ilvl, quest, junk
@@ -266,11 +271,11 @@ Weights 500 and 600 only (700 for keybind glyphs). Floor: 9px desktop, 11px hand
   On the gamepad bar: 55% of the button (min 18 px) on a soft dark disc 2 px smaller than it (black 70%), above the slot
   frame and any gold edge (button level + 12), pixel-snapped. Inside text (hints, prompts, cards): always
   `ns.Gamepad:GlyphMarkup(key, size, fontSize)` (never a bare
-  `CreateAtlasMarkup`); a row of pad hints (hint bars, panels; wider than its window: two centred rows) is always `ns.Pad:Legend` — glyph and words as
+  `CreateAtlasMarkup`); a row of pad hints (hint bars, panels; wider than its window: two centred rows) is always `ns.Pad:Legend` (hint bar: glyph 24, words 12; in a tooltip's text: glyph 20) — glyph and words as
   separate pieces centred on the row, the only way they line up exactly. While editing the bar, buttons that
   can't take an action get no glyph and no edge.
 - **Control hints (gamepad):** top left (16, handheld 12 from the edges), `surface` panel with the e3 shadow, padding 10.
-  Title 12/600 after the held button's glyph; entries: glyph 16 (18), words 11 (12) `textSecondary`, rows 20 (22), a second
+  Title 12/600 after the held button's glyph; entries: glyph 22, words 11 (12) `textSecondary`, rows 25, a second
   column past 4 entries. Only what works now. Shown after 0.3 s of holding, fades in 0.13 s, out faster. "Always" adds a
   line at rest: glyphs and words at 60%, no plate.
 - **Nameplate:** default; target (white ring, larger); threat on you (orange ring);
@@ -320,7 +325,7 @@ bars take the keyboard bars' place, the emote button is gone.
   269 stays free on each side of the bars. The chat fills the left side of it, down in the corner (panel
   284×146 at 8, 8, 255 wide on 16:10: lines only, no tabs or input); the loot line is on top of it, 244 wide. Party column above both. Middle, from the bottom: party row 200, player cast bar 238, player /
   target 296 at ±280. Minimap top right, buffs left of it, quests
-  under it down to the meter's line (290 wide on 16:9, 246 on 16:10); the list gets shorter while the meter is open. No target-of-target, no focus frame, no utility block.
+  under it down to the meter's line (290 wide on 16:9, 246 on 16:10); the list gets shorter while the meter is open. Target of target 110 wide at 220, under the target's cast bar, right edges aligned. No focus frame, no utility block.
 
 ## Chat
 

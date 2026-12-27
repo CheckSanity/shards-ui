@@ -50,7 +50,7 @@
 - No release yet, one user: don't write code that carries over old settings, profiles or renamed keys.
 - Protected frames: never modify in combat; use `ns:RunAfterCombat(fn)`.
 - Taint: never `Hide()` / `SetParent()` a Blizzard Edit Mode frame (`frame.system`) from our code — its
-  Blizzard hide code then runs tainted and breaks the chat and gamepad targeting; use alpha 0 + mouse off.
+  Blizzard hide code then runs tainted and breaks the chat and gamepad targeting; use alpha 0 + mouse off, or `ns:Park(frame)` to put it away for good.
   Never re-register an event on a Blizzard frame; unregister the ones you don't want. Don't call
   `HideUIPanel` / `ShowUIPanel` on Blizzard windows from our code: a button of ours that closes one presses
   Blizzard's own button through `Skin:SecureCloser`. `docs/GAMEPAD.md` "Taint".

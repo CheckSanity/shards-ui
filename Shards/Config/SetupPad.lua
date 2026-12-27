@@ -50,7 +50,7 @@ function ns.Pad:AdaptSetup()
   -- where things are: the buttons first, then the same places without words about a mouse.
   -- The buttons are Blizzard's (its input legend and its wheel of windows)
   steps.tour.desc = "The numbers are on your screen now. Go to a card and its place lights up."
-  local function glyph(key) return ns.Gamepad:GlyphMarkup(key, 18, 12) end
+  local function glyph(key) return ns.Gamepad:GlyphMarkup(key, 22, 12) end
   local function wheel() return glyph(GetBindingKey("OPENRADIAL") or "PADFORWARD") end
   local LB_RB = function() return glyph("PADLSHOULDER") .. " + " .. glyph("PADRSHOULDER") end
   local places = {

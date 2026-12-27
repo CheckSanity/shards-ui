@@ -93,19 +93,12 @@ local BLIZZARD = {
   focus  = { "FocusFrameSpellBar" },
 }
 
-local hiddenParent
-
 local function hideBlizzard(key)
-  if not hiddenParent then
-    hiddenParent = CreateFrame("Frame")
-    hiddenParent:Hide()
-  end
   for _, name in ipairs(BLIZZARD[key]) do
     local frame = _G[name]
-    if frame and frame:GetParent() ~= hiddenParent then
+    if frame and not ns:IsParked(frame) then
       frame:UnregisterAllEvents()
-      frame:Hide()
-      frame:SetParent(hiddenParent)
+      ns:Park(frame)
     end
   end
 end

@@ -11,6 +11,7 @@ BarFX.lua
 UnitFrames\UnitFrame.lua
 UnitFrames\Preview.lua
 UnitFrames\UnitFrames.lua
+UnitFrames\UnitFramesPad.lua
 GroupFrames\GroupFrames.lua
 GroupFrames\Raid.lua
 ClickCasting\ClickCasting.lua

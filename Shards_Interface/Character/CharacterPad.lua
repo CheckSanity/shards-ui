@@ -21,6 +21,39 @@ words.sets = "Sets switch only out of combat."
 words.coins = ""
 
 --------------------------------------------------------------------------
+-- On a handheld the Character tab is only the slots and the model. The side pane opens
+-- beside them when asked for: X (stats, sets, titles), or a slot chosen with A. The other
+-- tabs need the whole width.
+--------------------------------------------------------------------------
+
+local COMPACT = ns.Input:Layout() == "handheld"
+
+function M:PadPaneOpen()
+  return not COMPACT or self.padPane or self.selected ~= nil
+end
+
+local fullWidth = M.WindowWidth
+function M:WindowWidth()
+  if self.mode ~= "char" or self:PadPaneOpen() then return fullWidth(self) end
+  return M.C.RAIL_W + M.C.DOLL_W
+end
+
+function M:PadPane(open)
+  self.padPane = open or nil
+  if open and self.pane ~= "stats" then
+    self.ui.pane.tabs[1]:Click()
+  end
+  self:FitWidth()
+  if open then self:FillPane() end
+end
+
+local deactivate = M.Deactivate
+function M:Deactivate()
+  self.padPane = nil -- closed again the next time
+  deactivate(self)
+end
+
+--------------------------------------------------------------------------
 -- The window's keys
 --------------------------------------------------------------------------
 
@@ -31,6 +64,7 @@ end
 local function paneItems()
   local pane = M.ui.pane
   local P, out = pane.P, {}
+  if not pane:IsShown() then return out end
   if pane.roleBtn and pane.roleBtn:IsShown() then out[1] = pane.roleBtn end
   for _, key in ipairs({ "attrs", "rows", "chips", "cards", "checks" }) do shownOf(out, P[key]) end
   if not M.selected then shownOf(out, P.buttons) end -- comparing, the only one is Back: B
@@ -74,7 +108,9 @@ function M:PadActions(cur)
   local tab = self.tabs[self.mode]
   if self.mode ~= "char" then return tab and tab.PadActions and tab.PadActions(self, cur) or {} end
   local a = {}
-  if not self.selected then
+  if not self:PadPaneOpen() then
+    a.PAD3 = { self.ui.pane.tabs[1].text:GetText(), function() self:PadPane(true) end }
+  elseif not self.selected then
     local tabs = self.ui.pane.tabs
     local at = 1
     for i, c in ipairs(tabs) do if c.key == self.pane then at = i end end
@@ -93,11 +129,18 @@ end
 
 function M:PadBack()
   if self.mode == "char" then
-    if not self.selected then return nil end
+    if self.selected then
+      return function()
+        local b = slotOf(self.selected)
+        self:Select(nil)
+        self.walk:Focus(b)
+      end, "Back"
+    end
+    if not (COMPACT and self.padPane) then return nil end
     return function()
-      local b = slotOf(self.selected)
-      self:Select(nil)
-      self.walk:Focus(b)
+      local inPane = self.walk.at and self.walk.at.padHome == "pane"
+      self:PadPane(false)
+      if inPane then self.walk:Focus(self.walk.home.doll or self.ui.slots[1]) end
     end, "Back"
   end
   -- from a row's details back to the list
@@ -224,13 +267,43 @@ function M:OpenForTarget()
   openForTarget(self)
 end
 
+-- A poison, oil, armor kit or enchant is being put on: the cast starts, and the bags and
+-- this window close, so its bar and the character are seen (Professions stays, for the
+-- next one). Not for just any cast: only while the cursor waits for an item, right after,
+-- or after "replace the enchant?" was answered.
+local AFTER = 1.5 -- seconds from the choice to the cast's start
+local aimUntil
+
+local targetingChanged = M.TargetingChanged
+function M:TargetingChanged()
+  targetingChanged(self)
+  if self.targetOn then
+    aimUntil = SpellCanTargetItem() and math.huge or nil
+  elseif aimUntil == math.huge then
+    aimUntil = GetTime() + AFTER
+  end
+end
+
+hooksecurefunc(C_Item, "ReplaceEnchant", function() aimUntil = GetTime() + AFTER end)
+
+local cast = CreateFrame("Frame")
+cast:RegisterUnitEvent("UNIT_SPELLCAST_START", "player")
+cast:SetScript("OnEvent", function()
+  if not aimUntil or GetTime() > aimUntil then return end
+  aimUntil = nil
+  local cf = _G.CharacterFrame
+  if cf and cf:IsShown() then ns.Pad:Close(cf) end
+  local bags = ns:IsModuleActive("Bags") and ns:GetModule("Bags").bags
+  if bags and bags:IsShown() then ns.Pad:Close(bags) end
+end)
+
 -- only our page changes: Blizzard's from our code would taint its navigation
 function M:ToCharacterTab() self:SetMode("char") end
 
 local buildPane = M.BuildPane
 function M:BuildPane(pane)
   buildPane(self, pane)
-  pane.padGlyph = ns.Pad:Glyph(pane, "PAD3", 18) -- X goes round the pane's tabs
+  pane.padGlyph = ns.Pad:Glyph(pane, "PAD3", 22) -- X goes round the pane's tabs
   pane.padGlyph:SetPoint("LEFT", pane.tabs[#pane.tabs], "RIGHT", 8, 0)
 end
 
@@ -249,7 +322,7 @@ function M:ToolbarBuilt(tb)
   if tb.search then tb.search:Hide() end -- nothing to type with
   local last = tb.chips[#tb.chips]
   if not last then return end
-  tb.padGlyph = ns.Pad:Glyph(tb, "PAD4", 18)
+  tb.padGlyph = ns.Pad:Glyph(tb, "PAD4", 22)
   tb.padGlyph:SetPoint("LEFT", last, "RIGHT", 8, 0)
 end
 

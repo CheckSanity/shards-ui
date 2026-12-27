@@ -4,9 +4,9 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 -- Blizzard's GameTooltip keeps doing the work (it knows the item, other
 -- addons add their lines to it, Blizzard places it); it is only made
 -- invisible while ours shows the same content in our layout:
---   header   icon, name in its quality colour, slot · type · ilvl
---   verdict  Upgrade / Sidegrade / Downgrade / Not for you, the reason, vs
---            what you wear, and the stats that change (ns.Gear)
+--   header   icon, name in its quality colour, one line: where, what, item level
+--   compare  a block per slot it can go to: what it replaces, Better / Worse / About
+--            the same, and the stats that change (Compare.lua, ns.Gear)
 --   lines    every line of the item's tooltip (effects, sets, requirements,
 --            other addons' lines), colours kept
 --   footer   sell price; "Shift: Blizzard's view"
@@ -21,15 +21,8 @@ local Plain, IsSecret = ns.Compat.Plain, ns.Compat.IsSecret
 local T = {}
 ns.ItemTip = T
 
-local W, PAD, ROW_H, MAX_ROWS, MAX_LINES = 300, 12, 18, 8, 40
+local W, PAD, MAX_LINES = 300, 12, 40
 local EDGE = 20 -- distance kept from the screen edges
-
-local VERDICT = {
-  up = { "success", "Upgrade", "arrow", 0 },
-  side = { "warning", "Sidegrade", "equal", 0 },
-  down = { "danger", "Downgrade", "arrow", math.pi },
-  no = { "textMuted", "Not for you", "close", 0 },
-}
 
 -- who has this item, and where: one short line per character
 -- ("Gary   bags 10 · bank 2      12"); nil when nobody has it saved
@@ -87,11 +80,6 @@ end
 
 local qualityRGB = ns.Kit.QualityRGB
 
-local function fmtNum(v)
-  if math.abs(v) % 1 > 0.001 then return string.format("%.1f", v) end
-  return tostring(math.floor(v + 0.5))
-end
-
 --------------------------------------------------------------------------
 -- Frame
 --------------------------------------------------------------------------
@@ -128,38 +116,7 @@ function T:Build()
   f.meta:SetPoint("TOPLEFT", f.name, "BOTTOMLEFT", 0, -3)
   f.meta:SetPoint("RIGHT", -PAD, 0)
 
-  -- verdict
-  f.banner = f:CreateTexture(nil, "BORDER")
-  f.vicon = f:CreateTexture(nil, "OVERLAY")
-  f.vicon:SetSize(14, 14)
-  f.vtext = fs(f, 13.5, "semibold")
-  f.reason = fs(f, 11.5)
-  f.reason:SetWordWrap(true)
-  f.vs = fs(f, 11)
-  f.vs:SetWordWrap(false)
-  f.note = fs(f, 11)
-  f.note:SetWordWrap(true)
-  -- rings, trinkets, one-handers: one line per slot, each with its verdict
-  f.opts = {}
-  for i = 1, 2 do
-    local o = { text = fs(f, 11), badge = fs(f, 11, "semibold") }
-    o.text:SetWordWrap(false)
-    o.badge:SetJustifyH("RIGHT")
-    f.opts[i] = o
-  end
-  f.rows = {}
-  for i = 1, MAX_ROWS do
-    local r = {}
-    r.name = fs(f, 12); r.name:SetWordWrap(false)
-    r.old = fs(f, 12); r.old:SetJustifyH("RIGHT"); r.old:SetWidth(30)
-    r.to = f:CreateTexture(nil, "OVERLAY"); r.to:SetSize(9, 9)
-    r.to:SetTexture(Kit.ICONS .. "chevron"); r.to:SetRotation(math.pi / 2)
-    r.new = fs(f, 12, "semibold"); r.new:SetJustifyH("RIGHT"); r.new:SetWidth(30)
-    r.delta = fs(f, 12, "semibold"); r.delta:SetJustifyH("RIGHT"); r.delta:SetWidth(36)
-    r.track = f:CreateTexture(nil, "ARTWORK"); r.track:SetSize(44, 4)
-    r.bar = f:CreateTexture(nil, "OVERLAY"); r.bar:SetHeight(4)
-    f.rows[i] = r
-  end
+  f.blocks = ns.GearBlocks(f) -- against what you wear (Compare.lua)
   f.divider = Kit:Divider(f)
 
   -- the item's own lines
@@ -225,115 +182,38 @@ local function skipLine(text, name)
   return false
 end
 
-function T:RenderVerdict(f, link, y)
-  local r = verdictOn() and ns.Gear and ns.Gear:Evaluate(link)
-  local function hideAll()
-    f.banner:Hide(); f.vicon:Hide(); f.vtext:Hide(); f.reason:Hide(); f.vs:Hide(); f.note:Hide()
-    for _, e in ipairs(f.rows) do for _, w in pairs(e) do w:Hide() end end
-    for _, o in ipairs(f.opts) do o.text:Hide(); o.badge:Hide() end
-  end
-  if not r then hideAll(); return y end
-  local v = VERDICT[r.verdict] or VERDICT.side
-  local cr, cg, cb = Theme:Color(v[1])
-  local top = y + 10
-  f.vicon:ClearAllPoints(); f.vicon:SetPoint("TOPLEFT", PAD + 6, -(top + 8))
-  f.vicon:SetTexture(Kit.ICONS .. v[3]); f.vicon:SetRotation(v[4]); f.vicon:SetVertexColor(cr, cg, cb)
-  local head = v[2]
-  if r.newSlot then head = head .. "  |cffd6d6d6new slot|r"
-  elseif r.pct then head = head .. string.format("  |cffd6d6d6%s%d%%|r", r.pct >= 0 and "+" or "", math.floor(r.pct + (r.pct >= 0 and 0.5 or -0.5))) end
-  f.vtext:ClearAllPoints(); f.vtext:SetPoint("LEFT", f.vicon, "RIGHT", 6, 0)
-  f.vtext:SetText(head); f.vtext:SetTextColor(cr, cg, cb)
-  f.reason:ClearAllPoints()
-  f.reason:SetPoint("TOPLEFT", PAD + 6, -(top + 28))
-  f.reason:SetPoint("RIGHT", -(PAD + 6), 0)
-  f.reason:SetText(r.reason or "")
-  f.reason:SetTextColor(Theme:Color("text"))
-  local bh = 28 + math.max(14, Plain(f.reason:GetStringHeight()) or 14) + 8
-  f.banner:ClearAllPoints()
-  f.banner:SetPoint("TOPLEFT", PAD - 2, -top)
-  f.banner:SetPoint("RIGHT", -(PAD - 2), 0)
-  f.banner:SetHeight(bh)
-  f.banner:SetColorTexture(cr, cg, cb, 0.14)
-  f.banner:Show(); f.vicon:Show(); f.vtext:Show(); f.reason:Show()
-  y = top + bh
+-- One line under the name: where it is worn, what it is, its item level ("Finger, item
+-- level 38"; "One-hand sword, item level 38"). The game's own words name a weapon twice and
+-- call a ring "Miscellaneous"; in another language than English they are kept, joined.
+local ENGLISH = (GetLocale() or ""):find("^en") ~= nil
+local WEAPON = { [0] = "axe", [1] = "axe", [4] = "mace", [5] = "mace", [6] = "polearm", [7] = "sword", [8] = "sword",
+  [10] = "staff", [13] = "fist weapon", [15] = "dagger", [20] = "fishing pole" }
+local ALONE = { [2] = "Bow", [3] = "Gun", [16] = "Thrown weapon", [18] = "Crossbow", [19] = "Wand" }
+local HAND = { INVTYPE_WEAPON = "One-hand", INVTYPE_WEAPONMAINHAND = "Main-hand", INVTYPE_WEAPONOFFHAND = "Off-hand",
+  INVTYPE_2HWEAPON = "Two-hand" }
+local ARMOR = { [1] = "cloth", [2] = "leather", [3] = "mail", [4] = "plate" }
+local WEAPONS, ARMORS = 2, 4 -- item classes
 
-  for i, e in ipairs(f.opts) do
-    local o = r.options and r.options[i]
-    if o then
-      e.badge:ClearAllPoints(); e.badge:SetPoint("TOPRIGHT", -PAD, -(y + (i == 1 and 6 or 2)))
-      e.badge:SetText(ns.Gear:Badge(o))
-      e.text:ClearAllPoints(); e.text:SetPoint("TOPLEFT", PAD, -(y + (i == 1 and 6 or 2)))
-      e.text:SetPoint("RIGHT", e.badge, "LEFT", -8, 0)
-      e.text:SetText(ns.Gear:OptionText(o))
-      e.text:Show(); e.badge:Show()
-      y = y + (i == 1 and 6 or 2) + 15
-    else
-      e.text:Hide(); e.badge:Hide()
-    end
-  end
-  if r.options then
-    f.vs:Hide()
-  elseif r.vs and r.vs.name then
-    local qr, qg, qb = qualityRGB(r.vs.quality)
-    f.vs:ClearAllPoints()
-    f.vs:SetPoint("TOPLEFT", PAD, -(y + 6))
-    f.vs:SetPoint("RIGHT", -PAD, 0)
-    f.vs:SetText(string.format("|cff8a8a8avs|r |cff%02x%02x%02x%s|r%s", qr * 255, qg * 255, qb * 255, r.vs.name,
-      r.vs.ilvl and ("|cff8a8a8a · ilvl " .. r.vs.ilvl .. "|r") or ""))
-    f.vs:Show()
-    y = y + 6 + 15
+local function metaLine(link)
+  local _, _, _, _, _, itemType, subType, _, equipLoc, _, _, classID, subclassID = itemInfo(link)
+  local slot = equipLoc and equipLoc ~= "" and _G[equipLoc]
+  if slot == "" then slot = nil end
+  local what
+  if slot and (classID == WEAPONS or classID == ARMORS) then
+    if not ENGLISH then
+      what = slot
+      if subclassID ~= 0 and subType and subType ~= "" and subType ~= slot then what = what .. ", " .. subType end
+    elseif classID == WEAPONS then
+      what = ALONE[subclassID] or (HAND[equipLoc] and WEAPON[subclassID] and HAND[equipLoc] .. " " .. WEAPON[subclassID]) or slot
+    elseif subclassID == 6 then what = "Shield"
+    elseif ARMOR[subclassID] and equipLoc ~= "INVTYPE_CLOAK" then what = slot .. ", " .. ARMOR[subclassID]
+    else what = slot end
   else
-    f.vs:Hide()
+    what = slot or (subType and subType ~= "" and subType) or itemType or ""
   end
-
-  local biggest = 0
-  for i, row in ipairs(r.rows) do if i <= MAX_ROWS then biggest = math.max(biggest, math.abs(row.new - row.old)) end end
-  local sr, sg, sb = Theme:Color("success")
-  local dr, dg, db = Theme:Color("danger")
-  local n = 0
-  if #r.rows > 0 then y = y + 4 end
-  for i, row in ipairs(r.rows) do
-    if i > MAX_ROWS then break end
-    n = i
-    local e = f.rows[i]
-    local d = row.new - row.old
-    local up = d > 0
-    local rr, rg, rb = (up and sr or dr), (up and sg or dg), (up and sb or db)
-    e.track:ClearAllPoints(); e.track:SetPoint("RIGHT", f, "TOPRIGHT", -PAD, -(y + ROW_H / 2))
-    e.track:SetColorTexture(1, 1, 1, 0.07)
-    e.bar:ClearAllPoints()
-    if up then e.bar:SetPoint("LEFT", e.track, "LEFT") else e.bar:SetPoint("RIGHT", e.track, "RIGHT") end
-    e.bar:SetWidth(math.max(2, 44 * math.abs(d) / math.max(biggest, 0.001)))
-    e.bar:SetColorTexture(rr, rg, rb, row.weight > 0 and 1 or 0.45)
-    e.delta:ClearAllPoints(); e.delta:SetPoint("RIGHT", e.track, "LEFT", -6, 0)
-    e.delta:SetText((up and "+" or "-") .. fmtNum(math.abs(d))); e.delta:SetTextColor(rr, rg, rb)
-    e.new:ClearAllPoints(); e.new:SetPoint("RIGHT", e.delta, "LEFT", -4, 0)
-    e.new:SetText(row.new ~= 0 and fmtNum(row.new) or "-"); e.new:SetTextColor(Theme:Color("text"))
-    e.to:ClearAllPoints(); e.to:SetPoint("RIGHT", e.new, "LEFT", -3, 0); e.to:SetVertexColor(Theme:Color("textMuted"))
-    e.old:ClearAllPoints(); e.old:SetPoint("RIGHT", e.to, "LEFT", -3, 0)
-    e.old:SetText(row.old ~= 0 and fmtNum(row.old) or "-"); e.old:SetTextColor(Theme:Color("textMuted"))
-    e.name:ClearAllPoints()
-    e.name:SetPoint("LEFT", f, "TOPLEFT", PAD, -(y + ROW_H / 2))
-    e.name:SetPoint("RIGHT", e.old, "LEFT", -6, 0)
-    e.name:SetText(row.name)
-    e.name:SetTextColor(Theme:Color(row.weight > 0 and "text" or "textMuted"))
-    for _, w in pairs(e) do w:Show() end
-    y = y + ROW_H
-  end
-  for i = n + 1, MAX_ROWS do for _, w in pairs(f.rows[i]) do w:Hide() end end
-
-  if r.note then
-    f.note:ClearAllPoints()
-    f.note:SetPoint("TOPLEFT", PAD, -(y + 6))
-    f.note:SetPoint("RIGHT", -PAD, 0)
-    f.note:SetText(r.note)
-    f.note:SetTextColor(Theme:Color("textSecondary"))
-    f.note:Show()
-    y = y + 6 + (Plain(f.note:GetStringHeight()) or 14)
-  else
-    f.note:Hide()
-  end
-  return y
+  local lvl = slot and itemLevel(link)
+  if lvl and lvl > 1 then what = what .. ", item level " .. lvl end
+  return what, slot
 end
 
 function T:Render()
@@ -347,19 +227,13 @@ function T:Render()
   f.icon:SetTexture(icon)
   f.name:SetText(name)
   f.name:SetTextColor(qr, qg, qb)
-  local meta = {}
-  local slot = equipLoc and equipLoc ~= "" and _G[equipLoc]
-  if slot and slot ~= "" then table.insert(meta, slot) end
-  if subType and subType ~= "" and subType ~= slot then table.insert(meta, subType)
-  elseif itemType and itemType ~= "" then table.insert(meta, itemType) end
-  local lvl = slot and itemLevel(link)
-  if lvl and lvl > 1 then table.insert(meta, "ilvl " .. lvl) end
-  f.meta:SetText(table.concat(meta, "  ·  "))
+  local meta, slot = metaLine(link)
+  f.meta:SetText(meta)
   f.meta:SetTextColor(Theme:Color("textSecondary"))
   local headH = math.max(36, (Plain(f.name:GetStringHeight()) or 16) + 4 + 14)
   local y = PAD + headH
 
-  y = self:RenderVerdict(f, link, y)
+  y = f.blocks:Layout(verdictOn() and ns.Gear and ns.Gear:Evaluate(link) or nil, y, PAD - 2)
 
   -- the item's own lines, from Blizzard's (now invisible) tooltip
   f.divider:ClearAllPoints()

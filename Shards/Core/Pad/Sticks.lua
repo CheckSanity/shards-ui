@@ -66,9 +66,14 @@ local function read(elapsed)
   end
 end
 
+-- the bar editor is up over a window: the sticks do nothing, the character stands still
+local function nothing() end
+local mute = { step = nothing, side = nothing, scroll = nothing }
+
 -- the walk that has the pad now
 local function current()
   if InCombatLockdown() or Sticks.fighting or not Pad:Live() then return nil end
+  if Pad:IsAside() then return mute end
   for _, w in ipairs(Sticks.walks) do
     if w.owner:IsVisible() and Pad:HasFocus(w.window) and (not w.awake or w.awake()) then return w end
   end

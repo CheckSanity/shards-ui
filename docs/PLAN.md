@@ -6,9 +6,11 @@ How things fit together: `ARCHITECTURE.md`. Primary client: `_forever_` (interfa
 ## 1. Known bugs
 
 - **Blizzard Edit Mode: `TargetUnit()` / `FocusUnit()` blocked** (`ADDON_ACTION_FORBIDDEN`). `EditModeFrameSetup` is already
-  tainted before `RefreshTargetAndFocus`; the blocked call aborts it, so nothing after it runs. Source unknown, probably a bar
-  or frame Shards reparents. Never override Edit Mode's methods: tried, it only moved the block to the party frames in combat.
-  Next: `/console taintLog 2`, open Blizzard's Edit Mode, copy `Logs/taint.log` before a reload, find the first tainted read.
+  tainted before `RefreshTargetAndFocus`; the blocked call aborts it, so nothing after it runs. Likely cause, from Blizzard's
+  source: our `Hide` / `SetParent` on the breath bar, cast bar and unit frames wrote the managed-frame lists its bars read. Since
+  2026-12-27 `ns:Park` does it in a secure snippet; not seen in game yet. Open Blizzard's Edit Mode: no error = delete this.
+  Never override Edit Mode's methods: tried, it only moved the block to the party frames in combat. If it is still there:
+  `/console taintLog 2`, open Blizzard's Edit Mode, copy `Logs/taint.log` before a reload, find the first tainted read.
 - **`SetPreferredGamepadInteractTarget()` forbidden** "because of Shards", last seen 2026-12-23. Next time: `/shards pad` right
   after it, and what was open just before (GAMEPAD.md "Taint").
 
@@ -33,10 +35,24 @@ Nothing in this list has been confirmed in play. Each item: do it, `/shards erro
 - [ ] Pad: `/shots go` starts with the chat and its keyboard, closed again before the next scene, with no "blocked" question to the end; a fight still closes the chat
 - [ ] Pad: `/shots <scene>` typed in the chat asks for B, then sets the scene
 - [ ] Desktop: chat and loot feed stop short of the player and pet frames; again after a UI scale change and Edit Mode
-- [ ] Pad: a finished quest completes with X only, with and without a reward to choose; A chooses, and does nothing when there is none
 - [ ] Handheld: the wider chat stays clear of the gamepad bars (16:10 and 16:9)
 - [ ] With MultiLanguage in the game's language: one tooltip over a creature; in another language its box is still there
 - [ ] Desktop: the emote button stays beside the bars after a UI scale change, a bar's Size and each layout; the same after a few /reloads
+
+**The changes of 2026-12-27**
+- [ ] Blizzard's Edit Mode opens and closes without "blocked", mouse and pad; every Blizzard frame Shards replaces is still gone (unit, party, raid, cast bar, breath bar, buffs, quest tracker), also after a /reload in a fight
+- [ ] Pad: a poison, a potion and a spell go on the bar from the bags and the spellbook; the window goes faint, its tooltip too, and is back after placing, Cancel and a fight starting
+- [ ] Pad: "Edit action bar" from both; the character stands still while the editor is up
+- [ ] Pad: A accepts, continues and completes; with a choice the first A picks, the second completes, a double press doesn't; the hint says which
+- [ ] Pad: the bigger glyphs fit: hint bars, LB / RB beside tabs (map, spellbook, trainer, Legacy), item cards, control hints, the chat keyboard
+- [ ] Handheld: target of target is under the target's cast bar, clear of the party row and the gamepad bars; "Health numbers" changes your frame and the target at once
+- [ ] Pad: bags and character open, switch with LT / RT: the one in focus is on top each time; popups and menus stay above
+- [ ] Handheld: character opens narrow, X opens the stats, X again the next tab, B closes the stats, then the window; the bags beside it fit
+- [ ] Handheld: bags in one column, at most three quarters of the screen high, scroll with D-pad and right stick; Desktop's bags as before
+- [ ] Pad: poison, stone, kit, enchant (also with the "replace" question): bags and character close and the cast bar is seen; the professions window stays
+- [ ] Pad, no window open: focus button = loot feed, quest list, game; empty ones are skipped; B leaves; a fight, the map or the bags opening end it; with a window open the button does what it did
+- [ ] Pad: the feed folds back as it was; a folded quest list unfolds and folds again; A map, X direction, Y menu with stop tracking and abandon
+- [ ] Item card: ring, trinket, one-hander with one and two weapons, two-hander, shield while holding a two-hander, empty slot, an item you can't wear, a "Use:" trinket; the same by a clicked link; long stat lists wrap well
 
 **The API clean-up of 2026-12-24**
 - [ ] Buff Reminders: pet happiness, weapon enchants (poison, stone, imbue), tracking, known spells

@@ -58,18 +58,13 @@ local DEFAULT_STYLE = { "lockedFill", "lockedEdge" }
 -- Blizzard's bars
 --------------------------------------------------------------------------
 
-local hiddenParent
-
 local function hideBlizzard()
-  hiddenParent = hiddenParent or CreateFrame("Frame")
-  hiddenParent:Hide()
   local frames = { _G.MirrorTimerContainer }
   for i = 1, MAX_TIMERS do frames[#frames + 1] = _G["MirrorTimer" .. i] end
   for _, frame in pairs(frames) do
-    if frame and frame:GetParent() ~= hiddenParent then
+    if frame and not ns:IsParked(frame) then
       frame:UnregisterAllEvents()
-      frame:Hide()
-      frame:SetParent(hiddenParent)
+      ns:Park(frame)
     end
   end
 end

@@ -38,8 +38,8 @@ local ROW_ALPHA = 0.6 -- the line at rest
 local FADE_IN, FADE_OUT = 8, 12 -- alpha per second
 
 local SIZES = {
-  desktop = { x = 16, y = -16, icon = 16, font = 11, title = 12, row = 20 },
-  handheld = { x = 12, y = -12, icon = 18, font = 12, title = 12, row = 22 },
+  desktop = { x = 16, y = -16, icon = 22, font = 11, title = 12, row = 25 },
+  handheld = { x = 12, y = -12, icon = 22, font = 12, title = 12, row = 25 },
 }
 local PAD, COL_GAP, ICON_GAP = 10, 16, 6
 local ONE_COLUMN = 4 -- up to so many entries stand in one column

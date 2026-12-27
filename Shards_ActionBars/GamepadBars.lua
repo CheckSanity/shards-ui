@@ -734,7 +734,7 @@ function M:ShowEditorText()
   local textH = Plain(hint.text:GetStringHeight()) or 20
   hint.legend:ClearAllPoints()
   hint.legend:SetPoint("TOP", hint.text, "BOTTOM", 0, -12)
-  hint:SetSize(math.max(480, textW + 48, keysW + 48), 16 + textH + 12 + 22 + 16)
+  hint:SetSize(math.max(480, textW + 48, keysW + 48), 16 + textH + 12 + 26 + 16)
 end
 
 function M:BuildPlacing()
@@ -766,7 +766,7 @@ function M:BuildPlacing()
   hint.text:SetPoint("TOP", 0, -16)
   hint.text:SetJustifyH("CENTER")
   hint.text:SetSpacing(6)
-  hint.legend = ns.Pad:Legend(hint, 22, 15) -- the controls, glyph and words lined up
+  hint.legend = ns.Pad:Legend(hint, 26, 15) -- the controls, glyph and words lined up
   hint:Hide()
   self.placeHint = hint
 end
@@ -788,8 +788,9 @@ function M:OpenEditor(mode, pickup, name)
     pickup()
     if not GetCursorInfo() then return why("Couldn't pick up " .. (name or "it")) end
   end
-  local p = { mode = mode, holding = mode == "bind" and (name or cursorName() or "it") or nil, last = GetTime() }
+  local p = { mode = mode, holding = mode == "bind" and (name or cursorName() or "it") or nil, last = GetTime(), pickup = pickup }
   self.placing = p
+  ns.Pad:Aside(true) -- the window it was asked from goes faint: only the bar counts now
   self.dirty = true -- each layer on the bar it binds to (OnTick)
   -- never left hanging: half a minute without a press closes it
   local function check()
@@ -821,6 +822,7 @@ function M:StopPlacing(putBack)
   local p = self.placing
   if not p then return end
   self.placing = nil
+  ns.Pad:Aside(false)
   if GetCursorInfo() then
     if putBack and p.from and not InCombatLockdown() then PlaceAction(p.from) end
     if GetCursorInfo() then ClearCursor() end
@@ -864,6 +866,14 @@ function M:EditorPress(key)
   if DONE_KEYS[key] or free == "done" then
     -- done: in hand goes back (edit) or off the cursor (bind)
     return self:StopPlacing(true)
+  end
+  if p.mode == "bind" and not GetCursorInfo() then
+    -- a window that closed meanwhile (walked away from a vendor) emptied the cursor: once more
+    if not InCombatLockdown() then p.pickup() end
+    if not GetCursorInfo() then
+      UIErrorsFrame:AddMessage("Couldn't pick up " .. (p.holding or "it"), 1, 0.3, 0.3)
+      return self:StopPlacing(false)
+    end
   end
   if free == "clear" then key = "PADBACK" end
   if free == "none" then return end

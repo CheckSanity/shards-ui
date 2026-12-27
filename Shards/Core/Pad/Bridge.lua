@@ -16,6 +16,7 @@ local addonName, ns = ...
 --   Walk.lua     our own D-pad / stick / A / X / Y / LB / RB / B over our elements
 --   Window.lua   the way in: ns.Pad:Attach(frame, spec)
 --   Combat.lua   a fight starts: every window closes
+--   Panels.lua   the focus button with no window open: the HUD's lists (loot, quests)
 --   Profile.lua  the pad's settings (ns.PadProfile)
 --
 -- Never: write fields Blizzard's navigation reads, activate its binding

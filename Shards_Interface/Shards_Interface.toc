@@ -16,6 +16,7 @@ Tooltips\Style.lua
 Tooltips\UnitCard.lua
 Tooltips\ObjectCard.lua
 Tooltips\Tooltips.lua
+ItemTips\Compare.lua
 ItemTips\ItemTip.lua
 ItemTips\ItemTipPad.lua
 ItemTips\SkinTooltip.lua

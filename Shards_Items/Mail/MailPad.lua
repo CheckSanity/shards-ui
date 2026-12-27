@@ -528,8 +528,8 @@ local function slot(b)
     else
       GameTooltip:SetText("Attach an item", Theme:Color("text"))
       local r, g, bl = Theme:Color("textSecondary")
-      GameTooltip:AddLine("Go to your bags (" .. ns.Gamepad:GlyphMarkup("PADRTRIGGER", 16, 12) .. ") and press "
-        .. ns.Gamepad:GlyphMarkup("PAD3", 16, 12) .. " on it.", r, g, bl, true)
+      GameTooltip:AddLine("Go to your bags (" .. ns.Gamepad:GlyphMarkup("PADRTRIGGER", 20, 12) .. ") and press "
+        .. ns.Gamepad:GlyphMarkup("PAD3", 20, 12) .. " on it.", r, g, bl, true)
     end
     GameTooltip:Show()
   end)

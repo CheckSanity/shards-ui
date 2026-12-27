@@ -152,3 +152,38 @@ ns:RegisterEvent("PLAYER_REGEN_ENABLED", Utils, function()
     ns:SafeCall("RunAfterCombat", job.fn, unpack(job.args))
   end
 end)
+
+--------------------------------------------------------------------------
+-- Blizzard's frame out of the way for good: hidden, in a parent that never shows.
+-- Hidden and moved by a secure snippet, not by our call. Hide() / SetParent() on an
+-- Edit Mode frame (frame.system) from our code run Blizzard's OnHide and its layout of
+-- managed frames as ours; the lists they write stay tainted, and Edit Mode, which reads
+-- them when it opens, is then refused TargetUnit() (docs/GAMEPAD.md "Taint").
+--------------------------------------------------------------------------
+
+local parking
+
+function ns:IsParked(frame)
+  return parking ~= nil and frame ~= nil and frame:GetParent() == parking
+end
+
+function ns:Park(frame)
+  if not frame or self:IsParked(frame) then return end
+  if InCombatLockdown() then return self:RunAfterCombat(function() ns:Park(frame) end) end
+  if not parking then
+    parking = CreateFrame("Frame", nil, nil, "SecureHandlerBaseTemplate")
+    parking:Hide()
+  end
+  pcall(function()
+    SecureHandlerSetFrameRef(parking, "frame", frame)
+    SecureHandlerExecute(parking, [[
+      local frame = self:GetFrameRef("frame")
+      frame:Hide(true)
+      frame:SetParent(self)
+    ]])
+  end)
+  if not self:IsParked(frame) then -- a frame the snippet may not touch
+    frame:Hide()
+    frame:SetParent(parking)
+  end
+end

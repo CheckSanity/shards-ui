@@ -93,7 +93,7 @@ end
 
 -- shared with the other tabs
 M.util = { paint = paint, textColor = textColor, qualityColor = qualityColor, setValue = setValue, fs = fs, caps = caps, short = short }
-M.C = { W = W, H = H, RAIL_W = RAIL_W, TITLE_H = TITLE_H, HEAD_H = HEAD_H, FOOT_H = FOOT_H }
+M.C = { W = W, H = H, DOLL_W = DOLL_W, RAIL_W = RAIL_W, TITLE_H = TITLE_H, HEAD_H = HEAD_H, FOOT_H = FOOT_H }
 
 --------------------------------------------------------------------------
 -- Slots
@@ -452,7 +452,7 @@ function M:FillSlot(b)
     local pct = w.dur and w.durMax and (w.dur / w.durMax * 100)
     if w.dur == 0 then sub, subKey = "Broken · repair it", "danger"
     elseif pct and pct < 25 then sub, subKey = string.format("Durability %d%% · repair soon", pct), "danger"
-    elseif up then sub, subKey = up.pct and string.format("Upgrade in bags +%d%%", math.floor(up.pct + 0.5)) or "Upgrade in bags", "success"
+    elseif up then sub, subKey = "Better one in your bags", "success"
     elseif w.count then sub, subKey = w.count .. " left", (w.count < 200 and "warning" or "textMuted")
     else
       local parts = {}
@@ -1032,8 +1032,6 @@ function M:FillTitles(take, place)
   end
 end
 
-local VERDICT = { up = { "Upgrade", "success" }, side = { "Sidegrade", "warning" }, down = { "Downgrade", "danger" }, no = { "Not for you", "textMuted" } }
-
 function M:FillSwap(take, place, label, note)
   local pane = self.ui.pane
   local id = self.selected
@@ -1090,16 +1088,15 @@ function M:FillSwap(take, place, label, note)
     k.slot:SetItem(icon or item.icon or QUESTION, quality)
     k.name:SetText(name or item.link:match("%[(.-)%]") or "")
     k.name:SetTextColor(qualityColor(quality))
-    local v = r and VERDICT[r.verdict]
-    if r and r.newSlot then k.sub:SetText("New slot"); textColor(k.sub, "success")
-    elseif v then
-      local pct = r.pct and string.format(" %s%d%%", r.pct >= 0 and "+" or "", math.floor(r.pct + (r.pct >= 0 and 0.5 or -0.5))) or ""
-      k.sub:SetText(v[1] .. pct)
-      textColor(k.sub, v[2])
+    if r then
+      local word, key = ns.Gear:Word(r)
+      k.sub:SetText(word)
+      textColor(k.sub, key)
     else
       k.sub:SetText("Comparing…"); textColor(k.sub, "textMuted")
     end
-    local reason = r and r.reason
+    -- the stats that change; a sentence where they don't say it
+    local reason = r and (r.newSlot or r.verdict == "no" or r.forced) and r.reason or r and ns.Gear:DiffText(r)
     if reason and reason ~= "" then
       k.note:SetText(reason)
       k.note:Show()
@@ -1126,6 +1123,7 @@ end
 
 function M:Select(id)
   self.selected = id
+  self:FitWidth()
   self:FillPane()
   for _, b in ipairs(self.ui.slots) do paintSlot(b) end
 end
@@ -1470,9 +1468,27 @@ function M:Supports(mode)
   return tab ~= nil and (not tab.Supported or tab.Supported()) and true or false
 end
 
+-- how wide the window is now (CharacterPad.lua: narrower while the side pane is closed)
+function M:WindowWidth() return W end
+
+-- the window in our size; the side pane goes with the room for it
+function M:FitWidth()
+  local ui = self.ui
+  if not (ui and self.active) then return end
+  local w = self:WindowWidth()
+  ui.pane:SetShown(w >= W)
+  if self.width == w then return end
+  self.width = w
+  ui:SetWidth(w)
+  self.sizing = true
+  _G.CharacterFrame:SetSize(w, H)
+  self.sizing = nil
+end
+
 function M:Refresh()
   local ui = self.ui
   if not (ui and ui:IsShown()) then return end
+  self:FitWidth()
   self:LayoutRail()
   self:FillHeader()
   ui.title:SetText(self:ModeTitle(self.mode))
@@ -1613,10 +1629,9 @@ function M:Activate()
   -- Blizzard's own size, unless it is still ours (then the last one we kept)
   local w, h = cf:GetSize()
   w, h = Plain(w), Plain(h)
-  if w and h and not (w == W and h == H) then self.theirs = { w, h } end
-  self.sizing = true
-  cf:SetSize(W, H)
-  self.sizing = nil
+  if w and h and not ((w == W or w == self.width) and h == H) then self.theirs = { w, h } end
+  self.width = nil -- it has Blizzard's size now
+  self:FitWidth()
   self:Cover()
   self.ui:Show()
   self:RefreshModel()
@@ -1651,9 +1666,10 @@ local function buildSkin()
     if M.sizing or not M.active then return end
     local w, h = self:GetSize()
     w, h = Plain(w), Plain(h)
-    if w and h and (w ~= W or h ~= H) then
-      M.theirs = { w ~= W and w or (M.theirs and M.theirs[1]), h ~= H and h or (M.theirs and M.theirs[2]) }
-      M.sizing = true; self:SetSize(W, H); M.sizing = nil
+    local ours = M.width or W
+    if w and h and (w ~= ours or h ~= H) then
+      M.theirs = { w ~= ours and w or (M.theirs and M.theirs[1]), h ~= H and h or (M.theirs and M.theirs[2]) }
+      M.sizing = true; self:SetSize(ours, H); M.sizing = nil
     end
   end
   hooksecurefunc(cf, "SetWidth", keep)

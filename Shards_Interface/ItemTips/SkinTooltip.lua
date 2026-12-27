@@ -151,82 +151,21 @@ local function onItem(tip, data)
 end
 
 --------------------------------------------------------------------------
--- The verdict card (board "Item comparison"): our own panel on the
--- tooltip's edge, verdict first, then only the stats that change. Blizzard's
+-- The comparison (Compare.lua) on a panel of our own at the tooltip's edge. Blizzard's
 -- tooltip can't take lines at its top, so the card sits above it (below
 -- when there's no room). Scores come from ns.Gear.
 --------------------------------------------------------------------------
 
-local VERDICT = {
-  up = { "success", "Upgrade", "arrow", 0 },
-  side = { "warning", "Sidegrade", "equal", 0 },
-  down = { "danger", "Downgrade", "arrow", math.pi },
-  no = { "textMuted", "Not for you", "close", 0 },
-}
-local CARD_W, CARD_PAD, ROW_H, MAX_ROWS = 280, 12, 18, 8
-
-local function fmtNum(v)
-  if math.abs(v) % 1 > 0.001 then return string.format("%.1f", v) end
-  return tostring(math.floor(v + 0.5))
-end
+local CARD_W, CARD_PAD = 280, 10
 
 local function buildCard(tip)
   local c = CreateFrame("Frame", nil, tip, "BackdropTemplate")
   c:SetFrameStrata(tip:GetFrameStrata())
   c:SetFrameLevel(tip:GetFrameLevel() + 2)
   Theme:ApplyTooltip(c)
-  c.banner = c:CreateTexture(nil, "BORDER")
-  c.banner:SetPoint("TOPLEFT", CARD_PAD - 4, -(CARD_PAD - 4))
-  c.banner:SetPoint("RIGHT", -(CARD_PAD - 4), 0)
-  c.icon = c:CreateTexture(nil, "OVERLAY")
-  c.icon:SetSize(14, 14)
-  c.icon:SetPoint("TOPLEFT", CARD_PAD + 2, -(CARD_PAD + 2))
-  c.verdict = Theme:CreateFontString(c, 13.5, "OVERLAY", nil, "semibold")
-  c.verdict:SetPoint("LEFT", c.icon, "RIGHT", 6, 0)
-  c.reason = Theme:CreateFontString(c, 11.5, "OVERLAY", nil, "medium")
-  c.reason:SetPoint("TOPLEFT", CARD_PAD + 2, -(CARD_PAD + 22))
-  c.reason:SetPoint("RIGHT", -(CARD_PAD + 2), 0)
-  c.reason:SetJustifyH("LEFT")
-  c.reason:SetWordWrap(true)
-  c.vs = Theme:CreateFontString(c, 11, "OVERLAY", nil, "medium")
-  c.vs:SetJustifyH("LEFT")
-  c.vs:SetWordWrap(false)
-  c.note = Theme:CreateFontString(c, 11, "OVERLAY", nil, "medium")
-  c.note:SetJustifyH("LEFT")
-  c.note:SetWordWrap(true)
-  -- rings, trinkets, one-handers: one line per slot, each with its verdict
-  c.opts = {}
-  for i = 1, 2 do
-    local o = {}
-    o.text = Theme:CreateFontString(c, 11, "OVERLAY", nil, "medium")
-    o.text:SetJustifyH("LEFT"); o.text:SetWordWrap(false)
-    o.badge = Theme:CreateFontString(c, 11, "OVERLAY", nil, "semibold")
-    o.badge:SetJustifyH("RIGHT")
-    c.opts[i] = o
-  end
+  c.blocks = ns.GearBlocks(c)
   c.foot =Theme:CreateFontString(c, 10, "OVERLAY", nil, "medium")
   c.foot:SetJustifyH("LEFT")
-  c.rows = {}
-  for i = 1, MAX_ROWS do
-    local r = {}
-    r.name = Theme:CreateFontString(c, 12, "OVERLAY", nil, "medium")
-    r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
-    r.old = Theme:CreateFontString(c, 12, "OVERLAY", nil, "medium")
-    r.old:SetJustifyH("RIGHT"); r.old:SetWidth(30)
-    r.to = c:CreateTexture(nil, "OVERLAY")
-    r.to:SetSize(9, 9)
-    r.to:SetTexture(Kit.ICONS .. "chevron")
-    r.to:SetRotation(math.pi / 2)
-    r.new = Theme:CreateFontString(c, 12, "OVERLAY", nil, "semibold")
-    r.new:SetJustifyH("RIGHT"); r.new:SetWidth(30)
-    r.delta = Theme:CreateFontString(c, 12, "OVERLAY", nil, "semibold")
-    r.delta:SetJustifyH("RIGHT"); r.delta:SetWidth(36)
-    r.track = c:CreateTexture(nil, "ARTWORK")
-    r.track:SetSize(44, 4)
-    r.bar = c:CreateTexture(nil, "OVERLAY")
-    r.bar:SetHeight(4)
-    c.rows[i] = r
-  end
   c:Hide()
   tip:HookScript("OnHide", function() c:Hide() end)
   pcall(tip.HookScript, tip, "OnTooltipCleared", function() c:Hide() end)
@@ -251,118 +190,10 @@ function showCard(tip, link)
   if not r then if c then c:Hide() end return end
   c = c or buildCard(tip)
   tip.skinCard = c
-  local v = VERDICT[r.verdict] or VERDICT.side
-  local cr, cg, cb = Theme:Color(v[1])
   local width = math.max(CARD_W, (tip:GetWidth() or 0))
   c:SetWidth(width)
 
-  c.banner:SetColorTexture(cr, cg, cb, 0.14)
-  c.icon:SetTexture(Kit.ICONS .. v[3])
-  c.icon:SetRotation(v[4])
-  c.icon:SetVertexColor(cr, cg, cb)
-  local head = v[2]
-  if r.newSlot then head = head .. "  |cffd6d6d6new slot|r"
-  elseif r.pct then head = head .. string.format("  |cffd6d6d6%s%d%%|r", r.pct >= 0 and "+" or "", math.floor(r.pct + (r.pct >= 0 and 0.5 or -0.5))) end
-  c.verdict:SetText(head)
-  c.verdict:SetTextColor(cr, cg, cb)
-  c.reason:SetText(r.reason or "")
-  c.reason:SetTextColor(Theme:Color("text"))
-  local y = CARD_PAD + 22 + math.max(14, ns.Compat.Plain(c.reason:GetStringHeight()) or 14) + 6
-  c.banner:SetHeight(y - CARD_PAD + 2)
-
-  -- vs what you wear: one line per slot when there are two
-  for i, e in ipairs(c.opts) do
-    local o = r.options and r.options[i]
-    if o then
-      local gap = i == 1 and 4 or 2
-      e.badge:ClearAllPoints(); e.badge:SetPoint("TOPRIGHT", -CARD_PAD, -(y + gap))
-      e.badge:SetText(ns.Gear:Badge(o))
-      e.text:ClearAllPoints(); e.text:SetPoint("TOPLEFT", CARD_PAD, -(y + gap))
-      e.text:SetPoint("RIGHT", e.badge, "LEFT", -8, 0)
-      e.text:SetText(ns.Gear:OptionText(o))
-      e.text:Show(); e.badge:Show()
-      y = y + gap + 16
-    else
-      e.text:Hide(); e.badge:Hide()
-    end
-  end
-  if r.options then
-    c.vs:Hide()
-  elseif r.vs and r.vs.name then
-    local q = r.vs.quality
-    local hex = "ffffff"
-    if q and C_Item and C_Item.GetItemQualityColor then
-      local qr, qg, qb = C_Item.GetItemQualityColor(q)
-      hex = string.format("%02x%02x%02x", qr * 255, qg * 255, qb * 255)
-    end
-    c.vs:SetText("|cff8a8a8avs|r |cff" .. hex .. r.vs.name .. "|r" .. (r.vs.ilvl and ("|cff8a8a8a · ilvl " .. r.vs.ilvl .. "|r") or ""))
-    c.vs:ClearAllPoints()
-    c.vs:SetPoint("TOPLEFT", CARD_PAD, -(y + 4))
-    c.vs:SetPoint("RIGHT", -CARD_PAD, 0)
-    c.vs:Show()
-    y = y + 4 + 16
-  else
-    c.vs:Hide()
-  end
-
-  -- rows: yours > this, the difference and a bar (size next to the others)
-  local biggest = 0
-  for i, row in ipairs(r.rows) do
-    if i > MAX_ROWS then break end
-    biggest = math.max(biggest, math.abs(row.new - row.old))
-  end
-  local sr, sg, sb = Theme:Color("success")
-  local dr, dg, db = Theme:Color("danger")
-  local n = 0
-  if #r.rows > 0 then y = y + 4 end
-  for i, row in ipairs(r.rows) do
-    if i > MAX_ROWS then break end
-    n = i
-    local e = c.rows[i]
-    local d = row.new - row.old
-    local up = d > 0
-    local rr, rg, rb = (up and sr or dr), (up and sg or dg), (up and sb or db)
-    local x = width - CARD_PAD
-    e.track:ClearAllPoints(); e.track:SetPoint("RIGHT", c, "TOPRIGHT", -CARD_PAD, -(y + ROW_H / 2))
-    e.track:SetColorTexture(1, 1, 1, 0.07)
-    local bw = math.max(2, 44 * math.abs(d) / math.max(biggest, 0.001))
-    e.bar:ClearAllPoints()
-    if up then e.bar:SetPoint("LEFT", e.track, "LEFT") else e.bar:SetPoint("RIGHT", e.track, "RIGHT") end
-    e.bar:SetWidth(bw)
-    e.bar:SetColorTexture(rr, rg, rb, row.weight > 0 and 1 or 0.45)
-    e.delta:ClearAllPoints(); e.delta:SetPoint("RIGHT", e.track, "LEFT", -6, 0)
-    e.delta:SetText((up and "+" or "-") .. fmtNum(math.abs(d)))
-    e.delta:SetTextColor(rr, rg, rb)
-    e.new:ClearAllPoints(); e.new:SetPoint("RIGHT", e.delta, "LEFT", -4, 0)
-    e.new:SetText(row.new ~= 0 and fmtNum(row.new) or "-")
-    e.new:SetTextColor(Theme:Color("text"))
-    e.to:ClearAllPoints(); e.to:SetPoint("RIGHT", e.new, "LEFT", -3, 0)
-    e.to:SetVertexColor(Theme:Color("textMuted"))
-    e.old:ClearAllPoints(); e.old:SetPoint("RIGHT", e.to, "LEFT", -3, 0)
-    e.old:SetText(row.old ~= 0 and fmtNum(row.old) or "-")
-    e.old:SetTextColor(Theme:Color("textMuted"))
-    e.name:ClearAllPoints()
-    e.name:SetPoint("LEFT", c, "TOPLEFT", CARD_PAD, -(y + ROW_H / 2))
-    e.name:SetPoint("RIGHT", e.old, "LEFT", -6, 0)
-    e.name:SetText(row.name)
-    -- stats your class doesn't use: quieter
-    e.name:SetTextColor(Theme:Color(row.weight > 0 and "text" or "textMuted"))
-    for _, w in pairs(e) do w:Show() end
-    y = y + ROW_H
-  end
-  for i = n + 1, MAX_ROWS do for _, w in pairs(c.rows[i]) do w:Hide() end end
-
-  if r.note then
-    c.note:ClearAllPoints()
-    c.note:SetPoint("TOPLEFT", CARD_PAD, -(y + 6))
-    c.note:SetPoint("RIGHT", -CARD_PAD, 0)
-    c.note:SetText(r.note)
-    c.note:SetTextColor(Theme:Color("textSecondary"))
-    c.note:Show()
-    y = y + 6 + (ns.Compat.Plain(c.note:GetStringHeight()) or 14)
-  else
-    c.note:Hide()
-  end
+  local y = c.blocks:Layout(r, 0, CARD_PAD)
   c.foot:ClearAllPoints()
   c.foot:SetPoint("TOPLEFT", CARD_PAD, -(y + 8))
   c.foot:SetText(r.verdict == "no" and "" or "Shift: Blizzard's side-by-side compare")

@@ -415,8 +415,8 @@ local function build()
   Theme:ApplyBackdrop(kb, "panel")
   Theme:CreateShadow(kb, 3)
   kb.rows, kb.view, kb.shift, kb.row, kb.col, kb.count = {}, "keys", 0, 2, 1, 0
-  kb.legend = ns.Pad:Legend(kb, 18, 13)
-  kb.legend:SetPoint("BOTTOM", 0, 7)
+  kb.legend = ns.Pad:Legend(kb, 24, 13)
+  kb.legend:SetPoint("BOTTOM", 0, 4)
   kb:Hide()
   kb:SetScript("OnUpdate", function(self, elapsed)
     local key = self.held

@@ -207,6 +207,7 @@ local function plainValues(mode, s)
     if s.health >= s.healthMax then return "", "" end
     return "", "-" .. Utils.ShortValue(s.healthMax - s.health)
   end
+  if mode == "points" then return "", Utils.ShortValue(s.health) end
   return Utils.ShortValue(s.health), pct(s) .. "%" -- both
 end
 
@@ -215,6 +216,7 @@ local function secretValues(left, right, unit, mode)
   left:SetText("")
   right:SetText("")
   if mode == "none" then return end
+  if mode == "points" and abbreviate and pcall(function() right:SetText(abbreviate(UnitHealth(unit))) end) then return end
   -- separate pcalls: if one helper is missing or rejects secrets, the other text still shows
   pcall(function()
     if UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then
@@ -1715,7 +1717,7 @@ end
 --------------------------------------------------------------------------
 -- Layout
 -- layout = { width, health, power, powerText, nameSize, valueSize, nameInside,
---            classIcon, level, tag, value ("both"|"percent"|"deficit"|"none"),
+--            classIcon, level, tag, value ("both"|"percent"|"points"|"deficit"|"none"),
 --            ring, combat, range, dispel, highlightTarget, debuffs, buffs, combo }
 --------------------------------------------------------------------------
 

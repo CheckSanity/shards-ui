@@ -117,11 +117,13 @@ Cause (found by bisecting `ActionBars:HideBlizzard` in game): hiding the **Edit 
 `BreakSnappedFrames`, `OnHide`, the managed-frame layout); what it wrote reached the chat's start.
 Fix: Edit Mode systems (`frame.system` / `frame.HideBase`: MainActionBar, MultiBar*, StanceBar,
 PetActionBar, MicroMenuContainer, BagsBar...) stay in place at alpha 0 with the mouse off; their buttons
-only lose the mouse; older non-Edit-Mode frames are still reparented. Also: events on Blizzard frames are
+only lose the mouse; older non-Edit-Mode frames are still reparented. The frames that do go (unit, party and raid frames,
+cast bar, breath bar, buffs, quest tracker) go through `ns:Park` (`Core/Utils.lua`): a secure snippet hides and reparents
+them, so Blizzard's `OnHide` and managed-frame layout run untainted (2026-12-27; from Blizzard's source, to be seen in game). Also: events on Blizzard frames are
 dropped one by one, never `UnregisterAllEvents` + re-register (a re-registration carries our taint).
 
 **Rules:** never hide, reparent or `Hide()` a Blizzard Edit Mode frame from addon code (alpha 0 + mouse
-off instead); never re-register an event on a Blizzard frame; never `HideUIPanel` / `ShowUIPanel` a Blizzard
+off, or `ns:Park`, instead); never re-register an event on a Blizzard frame; never `HideUIPanel` / `ShowUIPanel` a Blizzard
 window from our code (a close button of ours presses Blizzard's own through `Skin:SecureCloser`, which needs
 `useOnKeyDown = false`: with "ActionButtonUseKeyDown" on, an up-only button ignores the mouse, 2026-12-24; found
 2026-12-19: Escape → game menu and popups blocked again after "Open Shards settings"); never write a field

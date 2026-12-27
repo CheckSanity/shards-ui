@@ -8,6 +8,7 @@ local addonName, ns = ...
 --     reason  = one plain sentence,
 --     vs      = { link, name, quality, ilvl } the item it replaces,
 --     slot    = the inventory slot it would go to,
+--     worn    = { { name, quality }, ... } everything it replaces (both hands: two),
 --     rows    = { { key, name, old, new }, ... } only stats that change,
 --     note    = an extra line (unique, a two-hander it replaces...),
 --     options = for rings, trinkets and dual-wield one-handers: one entry per
@@ -361,6 +362,12 @@ local function describeWorn(o, worn)
   if not first then return end
   local vname, _, vq = itemInfo(first)
   o.vs = { link = first, name = vname, quality = vq, ilvl = itemLevel(first) }
+  o.worn = {}
+  for i, p in ipairs(worn) do
+    local n, _, q, _, _, _, _, _, loc = itemInfo(p.link)
+    o.worn[i] = { name = n, quality = q }
+    o.twoHander = o.twoHander or loc == "INVTYPE_2HWEAPON"
+  end
   if worn[2] then
     local n2 = itemInfo(worn[2].link)
     o.vs.name = (vname or "?") .. " + " .. (n2 or "?")
@@ -448,7 +455,6 @@ function Gear:Evaluate(link)
       local ws = slot
       if (slot == 16 or slot == 17) and mhLoc == "INVTYPE_2HWEAPON" then
         l, ws = mh, 16
-        note = "Replaces your two-handed weapon"
       end
       if not (l and seen[l]) then
         if l then seen[l] = true end
@@ -525,18 +531,40 @@ function Gear:Reason(r)
   return "Loses " .. names(losses, 2) .. " for " .. names(gains, 1)
 end
 
--- "replaces Band of X · ilvl 24" / "or Ring of Y" / "into your empty slot":
--- one line per option on the item card
-function Gear:OptionText(o)
-  local muted = "|cff8a8a8a"
-  if o.newSlot then return muted .. "into your empty slot|r" end
-  local hex = "ffffff"
-  if o.quality and C_Item and C_Item.GetItemQualityColor then
-    local qr, qg, qb = C_Item.GetItemQualityColor(o.quality)
-    if qr then hex = string.format("%02x%02x%02x", qr * 255, qg * 255, qb * 255) end
+-- the result in a word, and its colour. In a list that is all there is room for (Badge)
+local WORD = { up = { "Better", "success" }, side = { "About the same", "textSecondary" }, down = { "Worse", "danger" },
+  no = { "Not for you", "textMuted" } }
+function Gear:Word(o)
+  local w = WORD[o.verdict] or WORD.side
+  return w[1], w[2]
+end
+
+-- where the item would go: "Instead of ring 1", "In your off hand", "Instead of both hands"
+local PLACE = { [11] = "ring 1", [12] = "ring 2", [13] = "trinket 1", [14] = "trinket 2" }
+local EMPTY = { [11] = "ring slot", [12] = "ring slot", [13] = "trinket slot", [14] = "trinket slot",
+  [16] = "main hand", [17] = "off hand" }
+function Gear:PlaceText(o)
+  if o.newSlot then return "In your empty " .. (EMPTY[o.slot] or "slot") end
+  if o.worn and #o.worn > 1 then return "Instead of both hands" end
+  if o.twoHander then return "Instead of your two-hander" end
+  if o.slot == 16 then return "In your main hand, instead of" end
+  if o.slot == 17 then return "In your off hand, instead of" end
+  return "Instead of" .. (PLACE[o.slot] and " " .. PLACE[o.slot] or "")
+end
+
+-- only what changes: "+6 Stamina   –4 Agility", gains green, losses red, the stats that
+-- count for your role first. A stat never breaks over two lines (no-break spaces).
+local NBSP = "\194\160"
+function Gear:DiffText(o)
+  local out = {}
+  for _, row in ipairs(o.rows or {}) do
+    local d = row.new - row.old
+    local n = math.abs(d)
+    n = n % 1 > 0.001 and string.format("%.1f", n) or tostring(math.floor(n + 0.5))
+    out[#out + 1] = ns.Theme:Escape(d > 0 and "success" or "danger") .. (d > 0 and "+" or "–") .. n .. NBSP
+      .. row.name:gsub(" ", NBSP) .. "|r"
   end
-  return muted .. (o.best and "replaces" or "or") .. "|r |cff" .. hex .. (o.name or "?") .. "|r" ..
-    (o.ilvl and (muted .. " · ilvl " .. o.ilvl .. "|r") or "")
+  return table.concat(out, "   ")
 end
 
 -- Debug (/shards gear <item>): what the game gives for the item and for what
@@ -605,23 +633,18 @@ function Gear:SuggestRoll(link)
   return "greed"
 end
 
--- a short coloured verdict for lists (loot feed, roll cards):
--- arrow +14% / equal +2% / arrow -8% / "not for you"
-local BADGE = { up = { "success", "arrow" }, side = { "warning", "equal" }, down = { "danger", "arrow" }, no = { "textMuted", "close" } }
+-- the word for lists (loot feed, roll cards, quest rewards), with its icon
+local ICON = { up = "arrow", side = "equal", no = "close" }
+local COLOR = { up = "success", side = "warning", down = "danger", no = "textMuted" }
 function Gear:Badge(r)
   if not r then return "" end
-  local b = BADGE[r.verdict] or BADGE.side
-  local Theme, Kit = ns.Theme, ns.Kit
-  local text
-  if r.verdict == "no" then text = "not for you"
-  elseif r.newSlot then text = "new slot"
-  elseif not r.pct then text = ""
-  else text = string.format("%s%d%%", r.pct >= 0 and "+" or "", math.floor(r.pct + (r.pct >= 0 and 0.5 or -0.5))) end
-  local icon = r.verdict == "down" and "" or Kit:InlineIcon(b[2], 10, b[1]) .. " "
-  return icon .. Theme:Escape(b[1]) .. text .. "|r"
+  local word, key = self:Word(r)
+  if r.verdict == "side" then word = "Same" end
+  local icon = ICON[r.verdict]
+  return (icon and ns.Kit:InlineIcon(icon, 10, key) .. " " or "") .. ns.Theme:Escape(key) .. word .. "|r"
 end
 
 -- the verdict's colour key (for marks and outlines)
 function Gear.Color(verdict)
-  return (BADGE[verdict] or BADGE.side)[1]
+  return COLOR[verdict] or COLOR.side
 end

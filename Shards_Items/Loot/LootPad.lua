@@ -45,6 +45,57 @@ function M:CreateLootWindow()
   f:HookScript("OnShow", function() self.lootWalk:Reset() end)
 end
 
+-- The feed as a panel of the focus button (Core/Pad/Panels.lua): it unfolds, D-pad and right
+-- stick go through it, the drop in focus shows its card (a roll: A opens everyone's rolls),
+-- X the next filter. Left, it is as it was.
+local FILTERS = { { "all", "All" }, { "mine", "Mine" }, { "group", "Group" }, { "rolls", "Rolls" } }
+
+local function feedItems()
+  local win, out = M.win, {}
+  for _, r in ipairs(win.rows) do
+    r.padInfo, r.padShape = true, "row"
+    if r:IsShown() then out[#out + 1] = r end
+  end
+  for _, c in ipairs(win.cardFrames or {}) do
+    c.hit.padShape = "row"
+    c.hit.padActions = c.hit.padActions or function() return { PAD1 = { "Rolls", function() c.toggle:Click() end } } end
+    if c:IsShown() then out[#out + 1] = c.hit end
+  end
+  return out
+end
+
+local function feedActions()
+  local at = 1
+  for i, f in ipairs(FILTERS) do if f[1] == (M.db.filter or "all") then at = i end end
+  local to = FILTERS[at % #FILTERS + 1]
+  return { PAD3 = { "Show: " .. to[2], function() M.win.filters[to[1]]:Click() end } }
+end
+
+local function addPanel(self)
+  local win, before = self.win, nil
+  win.scroll.padScroll = function(y)
+    win.scroll:SetVerticalScroll(y)
+    self:UpdateScrollThumb()
+  end
+  ns.Pad:AddPanel({
+    order = 1, label = "Loot", over = win,
+    ready = function() return self.db.feed ~= false and #self.feed > 0 end,
+    open = function()
+      before = self.state
+      self:SetState("open", true)
+      self.watch:Opened(true)
+    end,
+    close = function()
+      if before == "open" or before == nil then self.watch:Opened(false) -- open before: it folds by itself as usual
+      else self:SetState(before) end
+    end,
+    tick = function() self.watch:Wake() end,
+    items = feedItems,
+    first = function() return feedItems()[1] end,
+    actions = feedActions,
+  })
+end
+
 -- the feed: a finger opened it by its line, its title folds it again
 local build = M.CreateWindow
 function M:CreateWindow(...)
@@ -54,4 +105,5 @@ function M:CreateWindow(...)
   title:SetPoint("TOPLEFT")
   title:SetPoint("BOTTOMRIGHT", win.title, "BOTTOMRIGHT", 8, -10)
   title:SetScript("OnClick", win.fold)
+  addPanel(self)
 end

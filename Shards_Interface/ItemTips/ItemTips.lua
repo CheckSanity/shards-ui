@@ -21,8 +21,8 @@ local M = ns:NewModule("ItemTips", {
     { key = "itemId", type = "toggle", label = "Item ID", default = false,
       desc = "The item's ID, small, at the bottom." },
 
-    { section = "Upgrade verdict", pad = "follow", toggle = "verdict",
-      desc = "Upgrade, sidegrade, downgrade or not for you, against what you wear, with the stats that change. On the item card and on clicked item links." },
+    { section = "Comparison", pad = "follow", toggle = "verdict",
+      desc = "Better, worse or about the same as what you wear, with the stats that change; for rings, trinkets and one-hand weapons, each slot on its own. On the item card and on clicked item links." },
     { key = "role", type = "select", label = "Score gear for", default = "auto",
       desc = "How you play this character: which stats count. The same choice as in the setup, the character window and Buff Reminders. From talents: the tree you put the most points in.",
       options = function() return ns.Role:Options() end,

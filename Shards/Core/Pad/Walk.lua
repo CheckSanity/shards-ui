@@ -197,7 +197,7 @@ function WalkMixin:Asleep()
 end
 
 function WalkMixin:Awake()
-  return Pad:Live() and not InCombatLockdown() and self.opts.ui:IsVisible() and Pad:HasFocus(self.window)
+  return Pad:Live() and not Pad:IsAside() and not InCombatLockdown() and self.opts.ui:IsVisible() and Pad:HasFocus(self.window)
     and not self:Asleep()
 end
 

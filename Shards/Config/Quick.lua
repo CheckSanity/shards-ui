@@ -46,6 +46,7 @@ Quick.Words = {
   ["MissingBuffs.role"] = { "How you play", "This character's role: which buffs you are reminded of, which stats and gear count." },
   ["MissingBuffs.sound"] = { "Buff reminder sound" },
   ["UnitFrames.fadeIdle"] = { "Fade your frame when idle", "Faint until you fight, take damage or have a target." },
+  ["UnitFrames.healthNumbers"] = { "Health numbers", "On your own frame and your target's: percent, points or both." },
   ["GroupFrames.partyLayout"] = { "Party layout" },
   ["GroupFrames.raidArrange"] = { "Raid order" },
 }
@@ -246,9 +247,9 @@ function Quick:Create()
   side:SetPoint("TOPLEFT", 0, -Kit.TITLE_H)
   side:SetPoint("BOTTOMLEFT")
   side:SetWidth(SIDE)
-  side.lb = ns.Pad:Glyph(side, "PADLSHOULDER", 22)
+  side.lb = ns.Pad:Glyph(side, "PADLSHOULDER")
   side.lb:SetPoint("TOPLEFT", 12, -12)
-  side.rb = ns.Pad:Glyph(side, "PADRSHOULDER", 22)
+  side.rb = ns.Pad:Glyph(side, "PADRSHOULDER")
   f.side = side
   local pane = CreateFrame("Frame", nil, root)
   pane:SetPoint("TOPLEFT", SIDE, -Kit.TITLE_H)

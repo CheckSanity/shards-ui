@@ -312,7 +312,7 @@ function M:FillLootRow(r, s)
   else
     sub = muted .. (s.type or "") .. (s.ilvl and ((s.type and " · " or "") .. "ilvl " .. s.ilvl) or "") .. "|r"
   end
-  -- gear verdict (green arrow +8%...) unless something more urgent sits there
+  -- gear verdict (Better, Worse...) unless something more urgent sits there
   if r.badge:GetText() == "" and s.link and ns.Gear then
     local v = ns.Gear:Evaluate(s.link)
     if v then r.badge:SetText(ns.Gear:Badge(v)) end

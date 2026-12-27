@@ -2,9 +2,9 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 if not ns.Input:IsPad() then return end
 
 -- The quest window and NPC dialogue with a gamepad (the base: QuestWindow.lua).
--- Blizzard's gamepad UI drives both (A accepts / continues / talks); ours is the look, the
--- hint bar, and the reward page: A only chooses a reward; X, and nothing else, completes, once
--- one is chosen or when there is nothing to choose. The reward card says which button does what.
+-- A goes all the way: talks, accepts, continues, completes. Blizzard's gamepad UI drives it up to
+-- the reward page, which is ours: with a reward to choose the first A takes the one in focus, the
+-- next completes; with none A completes. The hint bar and the reward card say what A does next.
 -- Our keys are bindings (ns.Pad:Attach keys), per page: Blizzard's own A would complete
 -- without a choice. Nothing of ours takes presses.
 
@@ -18,6 +18,8 @@ M.bottom = 14
 --------------------------------------------------------------------------
 -- Keys
 --------------------------------------------------------------------------
+
+local PAUSE = 0.5 -- s after choosing a reward: a double press doesn't hand the quest in
 
 local function isChoice(cur) return cur and cur.padShape and cur.data and cur.data.onClick ~= nil end
 
@@ -58,20 +60,21 @@ function M:PadButton(button)
   local page = self:QuestPage()
   if page == "detail" then return self:PadWalk(button) end
   if page ~= "reward" then return false end
+  if button ~= "PAD1" then return false end
   local cur = ns.Pad:Current()
-  if button == "PAD1" and isChoice(cur) then
+  if isChoice(cur) and not cur.data.selected then
+    self.choseAt = GetTime()
     ns:SafeCall("Quests:padChoose", cur.data.onClick, cur)
     -- the card says what's next now
     C_Timer.After(0, function() if cur:IsVisible() then ns:SafeCall("Quests:tileTip", M.ShowTileTip, M, cur) end end)
     return true
   end
-  if button ~= "PAD1" and button ~= "PAD3" then return false end
   if not self:RewardReady() then
-    nudge("Choose a reward first: A on a reward")
-  elseif button == "PAD3" then
+    nudge("Choose a reward first")
+  elseif GetTime() - (self.choseAt or 0) > PAUSE then
     ns:SafeCall("Quests:complete", self.Complete, self)
   end
-  return true -- A too: Blizzard's own would complete
+  return true -- never Blizzard's own: it would complete without a choice
 end
 
 -- the hint bar's labels (ns.Pad:Dress)
@@ -83,15 +86,8 @@ function M:PadHints(cur)
   end
   if page == "progress" then return { PAD1 = CONTINUE or "Continue" } end
   if page ~= "reward" then return { PAD1 = "Select" } end
-  local ready = self:RewardReady()
-  local h = {}
-  if isChoice(cur) then
-    h.PAD1 = cur.data.selected and "Chosen" or "Choose reward"
-  else
-    h.PAD1 = not ready and "Choose a reward" -- false: no A in the bar, X completes
-  end
-  if ready then h.PAD3 = "Complete quest" end
-  return h
+  if isChoice(cur) and not cur.data.selected then return { PAD1 = "Choose reward" } end
+  return { PAD1 = self:RewardReady() and "Complete quest" or "Choose a reward" }
 end
 
 -- the line at the bottom of a reward's card (ns.Pad:PromptFor)
@@ -99,10 +95,8 @@ function M:PadPrompt(t)
   local page = self:QuestPage()
   if page == "detail" then return { { "PAD1", ACCEPT or "Accept" } } end -- A accepts from anywhere on it
   if page ~= "reward" then return nil end
-  local list = {}
-  if isChoice(t) then list[#list + 1] = { "PAD1", t.data.selected and "Chosen" or "Choose this reward" } end
-  if self:RewardReady() then list[#list + 1] = { "PAD3", "Complete quest" } end
-  return #list > 0 and list or nil
+  if isChoice(t) and not t.data.selected then return { { "PAD1", "Choose this reward" } } end
+  return self:RewardReady() and { { "PAD1", "Complete quest" } } or nil
 end
 
 --------------------------------------------------------------------------
@@ -191,7 +185,7 @@ function M:BuildQuestWindow()
     keys = function()
       local page = self:QuestPage()
       if page == "detail" then return { PADDDOWN = key("PADDDOWN"), PADDUP = key("PADDUP") } end
-      if page == "reward" then return { PAD1 = key("PAD1"), PAD3 = key("PAD3") } end
+      if page == "reward" then return { PAD1 = key("PAD1") } end
       return {}
     end,
   })

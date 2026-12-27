@@ -44,6 +44,12 @@ local function closeOne(frame, why)
   if frame:IsShown() then ns:LogError("Pad:combat", "still open: " .. nameOf(frame)) end
 end
 
+-- one window, now (an enchant is being put on: the cast bar must be seen). Out of combat only
+function Pad:Close(frame)
+  if not (frame and self:Live()) or self:Locked() then return end
+  ns:SafeCall("Pad:close", closeOne, frame)
+end
+
 -- a panel that keeps every other one shut would do so hidden too, until Blizzard closes it
 local function neverShares(frame)
   local panel = _G.UIPanelWindows and _G.UIPanelWindows[frame:GetName() or ""]
