@@ -177,6 +177,9 @@ function ItemTile.CreateLive(holder, slot)
   return b
 end
 
+-- Where Blizzard's tooltip goes for a tile (with a gamepad: Core/Pad/Adapt.lua)
+function ItemTile.TipOwner(b, anchor) GameTooltip:SetOwner(b, anchor or "ANCHOR_RIGHT") end
+
 -- Read-only tile (offline bank, other characters).
 function ItemTile.CreateOffline(parent)
   local b = CreateFrame("Button", nil, parent)
@@ -185,7 +188,7 @@ function ItemTile.CreateOffline(parent)
   b:SetScript("OnEnter", function(self)
     if not self.shItem or not self.shItem.link then return end
     if ItemTile.ShowTooltip(self, self.shItem) then return end
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    ItemTile.TipOwner(self)
     pcall(GameTooltip.SetHyperlink, GameTooltip, self.shItem.link)
     GameTooltip:Show()
   end)

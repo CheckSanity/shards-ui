@@ -37,9 +37,10 @@ local M = ns:NewModule("BreathBar", {
 })
 
 -- x from the screen centre, y from the top: under the top strip, like Blizzard's
+-- (handheld: under the missing buffs and their line, which end at 82)
 local POINTS = {
   desktop  = { "TOP", "TOP", 0, -120 },
-  handheld = { "TOP", "TOP", 0, -72 },
+  handheld = { "TOP", "TOP", 0, -90 },
 }
 
 local MAX_TIMERS = MIRRORTIMER_NUMTIMERS or 3

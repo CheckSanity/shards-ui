@@ -75,8 +75,10 @@ local M = ns:NewModule("MissingBuffs", {
 M.Catalogue = Catalogue
 
 -- default spot: top centre, just under the Strip's menu row (TOP -36, 26 tall,
--- backing 4 below), leaving room for the alert line drawn above the icons
-local DEFAULT_TOP = { desktop = 100, handheld = 100 }
+-- backing 4 below), leaving room for the alert line drawn above the icons.
+-- Handheld has no menu row: right under the XP bar (24 down), the alert line under the icons
+local DEFAULT_TOP = { desktop = 100, handheld = 34 }
+local ALERT_BELOW = { handheld = true }
 
 local MAX_SLOTS = 10
 local GAP = 4
@@ -846,7 +848,8 @@ function M:LayoutStrip()
     b.glow:SetDepth(math.max(5, math.floor(size * 0.28)))
   end
   strip.alert:ClearAllPoints()
-  strip.alert:SetPoint("BOTTOM", strip, "TOP", 0, 8)
+  if ALERT_BELOW[ns.Input:Layout()] then strip.alert:SetPoint("TOP", strip, "BOTTOM", 0, -6)
+  else strip.alert:SetPoint("BOTTOM", strip, "TOP", 0, 8) end
   if self.mover then ns.Movers:UpdateSize("missingbuffs") end
 end
 

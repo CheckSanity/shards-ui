@@ -47,7 +47,8 @@ A settings row (or its section, for all its rows) says what the gamepad does wit
   Presets go by layout (`desktop`, `handheld`); one named `laptop` lies over `desktop` on that size.
 - Keys without a row are shared; a module can say otherwise with `pad = { collapsed = "own", overrides = false }` in
   `ns:NewModule`. Module switches (`enabled`) are shared.
-- Frame positions with a pad come from the code and aren't saved. Edit Mode is Desktop only.
+- Frame positions with a pad come from the code and aren't saved. Edit Mode is Desktop only; in Blizzard's own, what Shards draws has no
+  box to drag (`Core/Pad/BlizzardEdit.lua`).
 - UI scale: one per screen size. Laptop starts at 80%, Handheld at 96% (`scale` in `ns.Input.sizes`), Monitor follows
   Desktop. On Handheld the screen is then 800 units tall at any resolution, and on a Steam Deck a unit is exactly a pixel.
   The game's own scale is kept for the device (`ShardsDB.global.gameScale`) and put back (`Scale:RestoreGame`).

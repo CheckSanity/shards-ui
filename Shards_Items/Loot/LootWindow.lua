@@ -18,8 +18,9 @@ local Theme, Kit = ns.Theme, ns.Kit
 local Plain, IsSecret = ns.Compat.Plain, ns.Compat.IsSecret
 
 local W = 200
-local ROW_H = { desktop = 36, handheld = 32 }
-local ICON = { desktop = 30, handheld = 26 }
+local ROW_H = { desktop = 36, handheld = 38 }
+local ICON = { desktop = 30, handheld = 24 }
+local TEXT_H = { desktop = 28, handheld = 32 } -- name and details together, top to bottom
 local POINTS = {
   desktop = { "LEFT", "LEFT", 360, 80 },
   handheld = { "LEFT", "LEFT", 300, 50 },
@@ -198,13 +199,18 @@ function M:LootRow(i)
   r.badge = Theme:CreateFontString(r, 11, "OVERLAY", nil, "medium")
   r.badge:SetPoint("RIGHT", -12, 0)
   r.name = Theme:CreateFontString(r, 12, "OVERLAY", nil, "semibold")
-  r.name:SetPoint("TOPLEFT", r.slotFrame, "TOPRIGHT", 9, -1)
-  r.name:SetPoint("RIGHT", r.badge, "LEFT", -6, 0)
+  -- the two lines keep their distance whatever the icon's size
+  local lines = CreateFrame("Frame", nil, r)
+  lines:SetHeight(TEXT_H[preset()])
+  lines:SetPoint("LEFT", r.slotFrame, "RIGHT", 9, 0)
+  lines:SetPoint("RIGHT", r.badge, "LEFT", -6, 0)
+  r.name:SetPoint("TOPLEFT", lines)
+  r.name:SetPoint("TOPRIGHT", lines)
   r.name:SetJustifyH("LEFT")
   r.name:SetWordWrap(false)
   r.sub = Theme:CreateFontString(r, 11, "OVERLAY", nil, "medium")
-  r.sub:SetPoint("BOTTOMLEFT", r.slotFrame, "BOTTOMRIGHT", 9, 1)
-  r.sub:SetPoint("RIGHT", r.badge, "LEFT", -6, 0)
+  r.sub:SetPoint("BOTTOMLEFT", lines)
+  r.sub:SetPoint("BOTTOMRIGHT", lines)
   r.sub:SetJustifyH("LEFT")
   r.sub:SetWordWrap(false)
   r:SetScript("OnEnter", function()

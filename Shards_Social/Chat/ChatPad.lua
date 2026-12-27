@@ -27,10 +27,12 @@ local IsSecret = ns.Compat.IsSecret
 -- text: the text area while writing; top: panel to the screen's top edge; key: key
 -- height (a fingertip: 52 is 5-6 mm on a Deck); lines / input: text sizes while writing
 local OPEN = {
-  desktop = { text = { 868, 260 }, top = 50, width = 900, key = 56, font = 20, lines = 16, input = 17 },
+  desktop = { text = { 868, 212 }, top = 50, width = 900, key = 56, font = 20, lines = 16, input = 17 },
   handheld = { text = { 768, 150 }, top = 20, width = 800, key = 52, font = 18, lines = 14, input = 15 },
 }
 local GAP, PAD, LEGEND = 4, 8, 32
+local STRIP, QUICK = 44, 6 -- the channels over the letters: the keys' height, how many
+local HOME = 3 -- the row the focus starts on: the channels, the digits, then the letters
 local FIRST, REPEAT = 0.35, 0.07 -- a held key: the first repeat, the next ones
 
 local function openSizes() return OPEN[ns.Input:Layout()] or OPEN.desktop end
@@ -52,6 +54,8 @@ function M:Size()
   local w, h = size(self)
   return math.max(MIN_W, math.min(w, math.floor(room()))), h
 end
+
+function M:FromBlizzard() end -- the layout is fixed: opening Blizzard's Edit Mode must not resize the chat
 
 -- lines only at rest: on Handheld, and where the tabs have no room
 function M:PadLines() return handheld() or (self:Size()) < TABS_W end
@@ -229,27 +233,68 @@ local function type_(letter)
   if kb.shift == 1 then kb.shift = 0; fill() end -- one capital; LT twice keeps them
 end
 
--- where to talk: the menu's choices as keys, three in a row
-local function channelRows()
-  local box = eb()
-  local list = {}
+-- the last one who whispered, as a choice
+local function replyChoice()
   local last = M.lastWhisper
   if last and not IsSecret(last[1]) then
-    list[1] = { type = last[2], tell = last[1], label = "Reply: " .. last[1] }
+    return { type = last[2], tell = last[1], label = "Reply: " .. last[1] }
   end
+end
+
+-- a key that talks there from now on; the focus goes to the letters
+local function channelKey(c)
+  local box = eb()
+  local r, g, b = M.ChatColor(c.type, c.target)
+  local lit = box ~= nil and c.type == box:GetAttribute("chatType")
+  if lit and c.type == "CHANNEL" then lit = c.target == box:GetAttribute("channelTarget") end
+  if lit and c.tell then
+    local tell = box:GetAttribute("tellTarget")
+    lit = not IsSecret(tell) and tell == c.tell
+  end
+  return { c.label, function()
+    local input = eb()
+    if input then M:SetChannel(input, c.type, c.target, c.tell) end
+    setView("keys")
+    focusKey(HOME, 1)
+  end, small = true, quiet = true, color = { r, g, b }, lit = lit }
+end
+
+-- the row over the letters: where you talk most, one press away; More has the rest
+local RARE = { OFFICER = true, YELL = true, WHISPER = true }
+local function quickRow()
+  local row, channels = {}, {}
+  for _, c in ipairs(M:ChannelChoices()) do
+    if c.type == "CHANNEL" then channels[#channels + 1] = c
+    elseif not RARE[c.type] then row[#row + 1] = channelKey(c) end
+  end
+  local reply = replyChoice()
+  if reply then row[#row + 1] = channelKey(reply) end
+  for _, c in ipairs(channels) do
+    if #row >= QUICK then break end
+    row[#row + 1] = channelKey(c)
+  end
+  row[#row + 1] = { "More", function() setView("channels") end, small = true, quiet = true, w = 0.7 }
+  return row
+end
+
+-- what the row shows: drawn again when it changes ("/g " typed, another tab, a group joined)
+local function quickSig()
+  local box = eb()
+  if not box then return "" end
+  local function word(v) return IsSecret(v) and "?" or tostring(v) end
+  return table.concat({ word(box:GetAttribute("chatType")), word(box:GetAttribute("channelTarget")),
+    word(box:GetAttribute("tellTarget")), word(M.lastWhisper and M.lastWhisper[1]),
+    word(IsInGroup()), word(IsInRaid()), word(IsInGuild()) }, "\1")
+end
+
+-- where to talk: the menu's choices as keys, three in a row
+local function channelRows()
+  local list = { replyChoice() }
   for _, c in ipairs(M:ChannelChoices()) do list[#list + 1] = c end
-  local current, channel = box:GetAttribute("chatType"), box:GetAttribute("channelTarget")
   local rows = {}
   for i = 1, math.min(#list, 15) do
-    local c = list[i]
     if (i - 1) % 3 == 0 then rows[#rows + 1] = {} end
-    local r, g, b = M.ChatColor(c.type, c.target)
-    table.insert(rows[#rows], { c.label, function()
-      local input = eb()
-      if input then M:SetChannel(input, c.type, c.target, c.tell) end
-      setView("keys")
-    end, small = true, color = { r, g, b },
-      lit = c.type == current and not c.tell and (c.type ~= "CHANNEL" or c.target == channel) })
+    table.insert(rows[#rows], channelKey(list[i]))
   end
   -- the last row keeps the others' width
   local tail = rows[#rows]
@@ -270,6 +315,10 @@ function fill()
   else
     local lang = LAYOUTS[M.db.padLang] and M.db.padLang or "en"
     local layout = kb.symbols and LAYOUTS.symbols or LAYOUTS[lang]
+    kb.quickSig = quickSig()
+    r = r + 1
+    fillRow(r, y, STRIP, quickRow())
+    y = y + STRIP + GAP
     for _, pair in ipairs(layout) do
       local list = {}
       for _, c in ipairs(letters(pair[kb.shift > 0 and 2 or 1])) do
@@ -282,14 +331,14 @@ function fill()
     r = r + 1
     fillRow(r, y, sizes.key, {
       { kb.shift == 2 and "CAPS" or "Shift", function() M.PadShift() end, w = 1.4, small = true, quiet = true, lit = kb.shift > 0 },
-      { "Channel", function() setView("channels") end, w = 1.7, small = true, quiet = true },
       { kb.symbols and "ABC" or "123", function() kb.symbols = not kb.symbols; setView("keys") end, w = 1.2, small = true, quiet = true },
       { LAYOUTS[lang].label, function()
         M.db.padLang = lang == "ru" and "en" or "ru"
         kb.symbols = false
         setView("keys")
       end, w = 1.2, small = true, quiet = true },
-      { "Space", function() type_(" ") end, w = 3.2, small = true, quiet = true },
+      { "/", function() type_("/") end }, -- commands, in every layout
+      { "Space", function() type_(" ") end, w = 3.9, small = true, quiet = true },
       { "Delete", function() backspace(eb()) end, w = 1.5, small = true, quiet = true, again = true },
       { "Send", nil, w = 1.7, small = true, lit = true, send = true },
     })
@@ -341,7 +390,7 @@ local keys = {}
 for key, fn in pairs(ACTIONS) do
   keys[key] = function()
     if not live() then return end
-    -- A held repeats letters, not Channel, 123 or the language
+    -- A held repeats letters, not a channel, 123 or the language
     local again = REPEATS[key] and kb.view == "keys" and not (key == "PAD1" and currentKey().quiet)
     fn()
     if again then kb.held, kb.wait = key, FIRST end
@@ -404,7 +453,7 @@ local function layoutKeyboard()
   local sizes = openSizes()
   local height = LEGEND
   -- always as tall as the letters: the list of channels doesn't move the edge
-  if kb.on then height = PAD + 5 * (sizes.key + GAP) + LEGEND end
+  if kb.on then height = PAD + STRIP + GAP + 5 * (sizes.key + GAP) + LEGEND end
   kb:SetSize(sizes.width, height)
 end
 
@@ -414,7 +463,7 @@ local function build()
   kb:EnableMouse(true)
   Theme:ApplyBackdrop(kb, "panel")
   Theme:CreateShadow(kb, 3)
-  kb.rows, kb.view, kb.shift, kb.row, kb.col, kb.count = {}, "keys", 0, 2, 1, 0
+  kb.rows, kb.view, kb.shift, kb.row, kb.col, kb.count = {}, "keys", 0, HOME, 1, 0
   kb.legend = ns.Pad:Legend(kb, 24, 13)
   kb.legend:SetPoint("BOTTOM", 0, 4)
   kb:Hide()
@@ -740,7 +789,7 @@ local function setOpen(frame)
       kb:Show()
     else
       setKeyboard(false)
-      kb.shift, kb.row, kb.col, kb.legendSig = 0, 2, 1, nil
+      kb.shift, kb.row, kb.col, kb.legendSig = 0, HOME, 1, nil
       kb:Hide()
       M.typedByHand, M.touchHold, M.touchAt, M.draft, M.closeAsked = nil, nil, nil, nil, nil
       -- closed without the focus: empty, as when Blizzard closes it
@@ -856,6 +905,7 @@ function M:PadTick()
   local on = self.db.padKeyboard ~= false and not self.typedByHand and not frame.isGamepadMenuOpen
     and (not InCombatLockdown() or self.touched)
   setKeyboard(on and true or false)
+  if kb.on and kb.view == "keys" and kb.quickSig ~= quickSig() then fill() end
   -- the marked key: only while the chat has the pad
   local held = ns.Pad.held
   if focused and kb.on then

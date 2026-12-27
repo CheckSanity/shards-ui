@@ -5,8 +5,9 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 -- drawing is hidden; Blizzard keeps clicking, tab and soft-targeting.
 -- Enemies only. Over friendly players and NPCs everything is the game's own
 -- (its friendly plates, or names over heads), set in the game's own options:
--- Shards never draws there, never changes those switches and has no rows for
--- them. Nothing that reaches every plate at once may be
+-- Shards never draws there and never changes those switches by itself. Rows for
+-- them are in the gamepad's settings only (section "Names"), where the game's
+-- options are a long way off; a row writes what the player picks. Nothing that reaches every plate at once may be
 -- called either: C_NamePlate.SetNamePlateSize also resizes friendly plates
 -- and cuts their names. The first run only turns enemy plates on; after that
 -- the game's switches and the rows here are the same thing.
@@ -117,6 +118,41 @@ NAMES_ROW = { key = "names", type = "chips", cvar = "UnitNameOwn", label = "Name
     end
   end }
 
+-- Names of NPCs and monsters: the same five answers as in the game's options, written the
+-- way it writes them (Blizzard_SettingsDefinitions_Frame/Nameplates.lua, "NPC Names")
+local NPC_KEYS = { "UnitNameFriendlySpecialNPCName", "UnitNameHostleNPC", "UnitNameInteractiveNPC", "UnitNameNPC",
+  "ShowQuestUnitCircles" }
+local NPC_NAMES = { -- the values of NPC_KEYS
+  quest    = { "1", "0", "0", "0", "0" },
+  hostile  = { "1", "1", "0", "0", "1" },
+  interact = { "1", "1", "1", "0", "1" },
+  all      = { "0", "0", "0", "1", "1" },
+  none     = { "0", "0", "0", "0", "1" },
+}
+
+local function npcNames()
+  if CVars:Get("UnitNameNPC") == "1" then return "all" end
+  if CVars:Get("UnitNameFriendlySpecialNPCName") ~= "1" then return "none" end
+  if CVars:Get("UnitNameHostleNPC") ~= "1" then return "quest" end
+  return CVars:Get("UnitNameInteractiveNPC") == "1" and "interact" or "hostile"
+end
+
+local NPC_ROW = { key = "npcNames", type = "select", cvar = "UnitNameNPC", label = "NPCs and monsters", width = 260,
+  options = { { "none", "No names" }, { "quest", "Quest NPCs" }, { "hostile", "Quest NPCs and hostile" },
+    { "interact", "Quest, hostile and services" }, { "all", "Everyone" } },
+  desc = "Whose name the game writes over the head, also where a nameplate no longer reaches.",
+  show = function() return CVars:Exists("UnitNameNPC") end,
+  get = npcNames,
+  set = function(m, v)
+    for i, key in ipairs(NPC_KEYS) do
+      if NPC_NAMES[v] and CVars:Exists(key) then m:SetCVar(key, NPC_NAMES[v][i]) end
+    end
+  end,
+  isDefault = function() return groupIsDefault(NPC_KEYS) end,
+  reset = function(m) groupReset(m, NPC_KEYS) end }
+
+local function onPad(row) row.pad = "shared"; return row end
+
 local SETTINGS = {
   { section = "Preview", desc = "Example plates with your settings: a mob with threat on you, your target and a minor mob.",
     custom = function(m, parent, width) return m:BuildPreview(parent, width) end },
@@ -185,10 +221,10 @@ local SETTINGS = {
 
   { section = "Game", cvar = true,
     desc = "The game's own nameplate switches, the same as in its options and on V. Friendly players and NPCs are set in the game's options only. Turning Nameplates off puts back any that Shards changed." },
-  cvarRow("showAll", { "nameplateShowAll" }, "Always show plates", "Off: plates only show in combat.", true),
-  cvarRow("showMinions", { "nameplateShowEnemyMinions" }, "Enemy pets and minions",
-    "Plates for enemy pets, guardians and summoned minions."),
-  cvarRow("showMinus", { "nameplateShowEnemyMinus" }, "Enemy minor mobs", "Plates for critters and other minor mobs."),
+  onPad(cvarRow("showAll", { "nameplateShowAll" }, "Always show plates", "Off: plates only show in combat.", true)),
+  onPad(cvarRow("showMinions", { "nameplateShowEnemyMinions" }, "Enemy pets and minions",
+    "Plates for enemy pets, guardians and summoned minions.")),
+  onPad(cvarRow("showMinus", { "nameplateShowEnemyMinus" }, "Enemy minor mobs", "Plates for critters and other minor mobs.")),
   cvarRow("showTotems", { "nameplateShowEnemyTotems" }, "Enemy totems", "Plates for enemy totems."),
   { key = "motion", type = "choice", cvar = "nameplateMotion", label = "Plate placement",
     options = { { "1", "Stacked" }, { "0", "Overlapping" } },
@@ -198,8 +234,18 @@ local SETTINGS = {
     set = function(m, v) m:SetCVar("nameplateMotion", v) end,
     isDefault = function() return groupIsDefault({ "nameplateMotion" }) end,
     reset = function(m) groupReset(m, { "nameplateMotion" }) end },
-  DISTANCE_ROW,
+  onPad(DISTANCE_ROW),
   NAMES_ROW,
+
+  { section = "Names", only = "pad", pad = "shared", cvar = true,
+    desc = "The game's own names over heads and friendly plates, the same switches as in its options." },
+  NPC_ROW,
+  cvarRow("enemyNames", { "UnitNameEnemyPlayerName" }, "Enemy players' names",
+    "The game's name over an enemy player's head, also where a nameplate no longer reaches."),
+  cvarRow("friendNames", { "UnitNameFriendlyPlayerName" }, "Friendly players' names",
+    "The game's name over a friendly player's head."),
+  cvarRow("friendPlates", { "nameplateShowFriendlyPlayers" }, "Friendly nameplates",
+    "The game's own plates over friendly players. Off: only their name, if it is on."),
 }
 
 local M = ns:NewModule("Nameplates", {

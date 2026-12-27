@@ -322,7 +322,18 @@ function M:StyleFrame(frame)
   if frame.buttonFrame then hideForever(frame.buttonFrame) end
   if frame.ScrollBar then hideForever(frame.ScrollBar) end
   if frame.ScrollToBottomButton then hideForever(frame.ScrollToBottomButton) end
-  frame:SetClampRectInsets(0, 0, 0, 0)
+  -- Blizzard's Edit Mode keeps room for its tabs, buttons and input box (32 px left and below) between
+  -- the main window and the screen's edge, each time it applies a layout: near a corner the text was
+  -- pushed out of our panel. The panel is ours, so the text needs no such room.
+  local clamping
+  local function noRoom()
+    if clamping then return end
+    clamping = true
+    frame:SetClampRectInsets(0, 0, 0, 0)
+    clamping = false
+  end
+  hooksecurefunc(frame, "SetClampRectInsets", noRoom)
+  noRoom()
   -- this client draws the text in an inner container with its own inset:
   -- make it fill the window so the text starts where the design says
   if frame.FontStringContainer then

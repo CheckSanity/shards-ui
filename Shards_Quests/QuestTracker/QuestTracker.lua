@@ -29,10 +29,10 @@ local FADE_SOURCE, FADE_OPACITY = ns.Fade.Rows({ desc = "How faint the list gets
 
 -- Handheld: a 16:9 screen has room for a wider list; on a 16:10 one (Steam Deck) the
 -- target frame ends at 1020 of 1280
-local HANDHELD_W = 246
+local HANDHELD_W = 220
 do
   local pw, ph = GetPhysicalScreenSize()
-  if pw and ph and ph > 0 and pw / ph > 1.7 then HANDHELD_W = 290 end
+  if pw and ph and ph > 0 and pw / ph > 1.7 then HANDHELD_W = 250 end
 end
 
 local M = ns:NewModule("QuestTracker", {
@@ -94,8 +94,9 @@ local M = ns:NewModule("QuestTracker", {
 
 local POINTS = {
   desktop = { "TOPRIGHT", "TOPRIGHT", -16, -262 },
-  handheld = { "TOPRIGHT", "TOPRIGHT", -10, -210 },
+  handheld = { "TOPRIGHT", "TOPRIGHT", -10, -190 },
 }
+local UNDER_MAP = { desktop = 30, handheld = 10 } -- from the minimap down to the list
 
 local ROW_PAD, LINE_H, TITLE_H = 6, 16, 18
 local FLASH = 3
@@ -611,7 +612,7 @@ function M:PlaceUnderMinimap()
   local holder = mm and mm.holder
   if not holder or not holder:IsShown() then return end
   mover:ClearAllPoints()
-  mover:SetPoint("TOPRIGHT", holder, "BOTTOMRIGHT", 0, -30)
+  mover:SetPoint("TOPRIGHT", holder, "BOTTOMRIGHT", 0, -(UNDER_MAP[ns.Input:Layout()] or UNDER_MAP.desktop))
 end
 
 -- the panel's height: the setting's share of the screen, but never off its bottom or over

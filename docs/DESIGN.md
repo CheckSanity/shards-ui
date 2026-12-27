@@ -172,14 +172,15 @@ Weights 500 and 600 only (700 for keybind glyphs). Floor: 9px desktop, 11px hand
   its side, also when the other is empty. No percentages, no bars.
   Lists (loot, quest rewards) have the word with its icon.
 - **Loot window (corpse / chest / catch):** kit window 240 wide, title = the source, item count
-  muted at its right, close. Rows 36 (handheld 40): 30 px item slot (34) with quality line and
+  muted at its right, close. Rows 36 (handheld 38): 30 px item slot (24) with quality line and
   count, name 12 semibold in quality colour, 11 muted second line (type · ilvl, quest, junk
   value), right side: gear verdict, amber Quest, or roll seconds. Hover = darker row (`rowShade`, General "Hover darkness"). Junk 60%,
   locked (rolling) 55% with amber "Rolling", bind on pickup amber "click again". Footer: primary
   Take all, bags full in danger on its left. Opens with the first row under the cursor (or its
   Edit Mode spot). Gamepad focus: darker row + 2 px white left bar; the mouse takes over.
 - **Missing buffs strip:** near the top, centred (13% of the screen height down; Edit Mode
-  "Missing buffs"); hidden when nothing is missing. Icons only: 34 px (aura radius, e2 shadow),
+  "Missing buffs"; Handheld: 34 px from the top, right under the XP bar, its text line under the icons,
+  the breath bar below at 90); hidden when nothing is missing. Icons only: 34 px (aura radius, e2 shadow),
   4 px gaps, at most 6; no names, no title line. Missing: a soft `warning` glow inside the icon
   edge (the action buttons' lit gradient, in amber, no outline). Expiring: same glow + amber
   time bottom right ("4m"); supplies show the count left. Needed in combat (pre-pull or in
@@ -217,7 +218,7 @@ Weights 500 and 600 only (700 for keybind glyphs). Floor: 9px desktop, 11px hand
   right edges aligned, growing up and left (above the group's loot rolls while those are there);
   "Cursor" puts them beside the dot. A
   link tooltip for a focused element sits beside its window, top level with the element, on the side
-  with room (`ns.Pad:AnchorTooltip`), never at the hidden cursor.
+  with room (`ns.Pad:AnchorTooltip`; bag and bank items too), never at the hidden cursor.
 - **Tooltip timing** (`Core/Tips.lua`): one presenter decides when every tooltip is on screen — hints,
   the Shards tooltip, Blizzard's tooltip and the cards drawn in its place (`Core/TipsBlizzard.lua`).
   Nothing else shows, hides or fades a tooltip. Kept close to the game's own feel: tooltips appear
@@ -327,7 +328,7 @@ bars take the keyboard bars' place, the emote button is gone.
   269 stays free on each side of the bars. The chat fills the left side of it, down in the corner (panel
   284×146 at 8, 8, 255 wide on 16:10: lines only, no tabs or input); the loot line is on top of it, 244 wide. Party column above both. Middle, from the bottom: party row 200, player cast bar 238, player /
   target 296 at ±280. Minimap top right, buffs left of it, quests
-  under it down to the meter's line (290 wide on 16:9, 246 on 16:10); the list gets shorter while the meter is open. Target of target 110 wide at 220, under the target's cast bar, right edges aligned. No focus frame, no utility block.
+  under it down to the meter's line (10 below it; 250 wide on 16:9, 220 on 16:10); the list gets shorter while the meter is open. Target of target 110 wide at 220, under the target's cast bar, left edges aligned (right edges while the party is a row). No focus frame, no utility block.
 
 ## Chat
 

@@ -40,11 +40,21 @@ local function kit(Kit)
   end
 end
 
-local function tips(Hint, ItemTile)
+local function tips(Hint, ItemTile, Tooltip)
   -- beside the window: no cursor to follow
   local owner = Hint.TipOwner
   function Hint:TipOwner(frame)
     if not ns.Pad:AnchorTooltip(GameTooltip, frame) then owner(self, frame) end
+  end
+  local tile = ItemTile.TipOwner
+  function ItemTile.TipOwner(b, anchor)
+    if not ns.Pad:AnchorTooltip(GameTooltip, b) then tile(b, anchor) end
+  end
+  -- the Shards tooltip of an item or a bag slot in the bags (Item Tooltips off)
+  local place = Tooltip.Place
+  function Tooltip:Place(f, anchor, position)
+    if (anchor.shItem or anchor.inv) and ns.Pad:AnchorTooltip(f, anchor) then return end
+    place(self, f, anchor, position)
   end
   -- what A / X do here
   function ItemTile.Prompt(frame) return ns.Pad:PromptFor(frame) end
@@ -73,8 +83,9 @@ end
 
 function ns.Pad:Adapt()
   kit(ns.Kit)
-  tips(ns.Hint, ns.ItemTile)
+  tips(ns.Hint, ns.ItemTile, ns.Tooltip)
   ns.Skin.TAB_X = 34 -- room for the LB glyph before the first tab
   settings(ns.Config, ns.EditMode)
   self:AdaptSetup() -- Config/SetupPad.lua
+  self:WatchBlizzardEdit() -- BlizzardEdit.lua
 end

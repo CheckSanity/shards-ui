@@ -54,6 +54,13 @@ Each item: do it, `/shards errors`, delete the line.
 - [ ] Graphics Tweaks: Off, module off and logout each bring back every value (compare `Config.wtf` after closing the game); so does the next login after the game is killed with a preset on
 - [ ] Graphics Tweaks: move Ground Clutter in the game's options with a preset on: it stays as you set it, also after /reload. Does any preset value need a restart or a zone change to show, and does a reload hitch?
 - [ ] Graphics Tweaks: look at the ambient shadows (the guides' 0.5 / 5000, over the client's own description), Light and Dark; a raid with and without the game's raid graphics; the Experimental badge; the preset with a pad
+- [ ] Handheld: the chat's text is inside its panel after login, a /reload, writing a line, and opening and closing the game's Edit Mode
+- [ ] Handheld: the game's Edit Mode has no boxes over the chat, bars, damage meter or unit frames, and no focus, boss or loot frame; closed, a focus target shows again; no "blocked", LB / RB targeting works after it
+- [ ] Handheld: target of target under the target's left edge, on the right with the party as a row; quest list close under the minimap; loot window's two lines have air
+- [ ] Gamepad settings, Nameplates: all sections fit beside LB / RB; each name row and the distance change the world at once and match the game's options; X puts a row back; in a fight they wait for its end
+- [ ] Handheld: missing buffs right under the XP bar, "... is off" under the icons, the breath bar clear of both
+- [ ] Gamepad: bags and bank: the item tooltip stays beside the window, top level with the item, also after a second on it, for gear with a comparison, and with Item Tooltips off; the letter and vendor windows open; no "blocked" on A / X
+- [ ] Desktop: the loot window's rows look as before; the chat sits at its place (it was up to 8 px off to the right)
 - [ ] Chat: someone says the same thing twice within a minute: one line with ×2, the earlier one is gone; also in a window with secret messages (after a dungeon), without an error
 
 ### Everything else, as you come across it
@@ -111,6 +118,7 @@ Each item: do it, `/shards errors`, delete the line.
 **Gamepad**
 - [ ] Every window in PAD_FLOW.md 3: D-pad to each edge, A / X / Y / B, LB / RB, LT / RT to another window and back
 - [ ] Chat with the on-screen keyboard, touch, links, a fight while writing
+- [ ] Chat keyboard: a channel in the top row switches at once and is lit, the focus lands on the letters; "/g " typed lights Guild; "/dance" and "/reload" with "/" are sent without "blocked"; it all fits on Handheld (16:10, 16:9), Laptop and Monitor
 - [ ] Gamepad bars, rings (also in a fight), control hints, the bar editor (GAMEPAD_BINDING.md)
 - [ ] Pad: `/shots go` starts with the chat and its keyboard, closed again before the next scene, with no "blocked" question to the end; `/shots <scene>` typed in the chat asks for B first
 - [ ] After each: `/shards pad` clean, LB / RB targeting still works

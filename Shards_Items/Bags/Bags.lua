@@ -527,7 +527,7 @@ function Window:SlotButton(i)
     self:GetParent():GetParent():ApplySearch()
     if self.link then
       if not ItemTile.ShowTooltip(self, Inventory.Fill({ link = self.link, icon = self.icon:GetTexture(), invSlot = self.inv, count = 1 })) then
-        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        ItemTile.TipOwner(self, "ANCHOR_TOP")
         GameTooltip:SetInventoryItem("player", self.inv)
         GameTooltip:Show()
       end

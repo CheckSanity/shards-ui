@@ -7,8 +7,20 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ### Added
 - Graphics Tweaks (experimental, off until you turn it on under Interface): presets for grass, shadows, weather and view distance beyond the game's own sliders. Your own graphics settings are saved before anything changes and come back with Off, when the module is off, and at every logout
+- Gamepad: the chat keyboard has a row of channels over the letters: Say, Party, Raid, Guild, a reply to the last whisper and your channels, one press each; More has the rest. A "/" key for commands is beside Space
+- Gamepad: a Nameplates section in the settings: how far plates reach, when they show, pets and minor mobs, and the game's own names over NPCs, enemies and friendly players
+
+### Changed
+- Handheld: the quest list starts right under the minimap and is a little narrower
+- Handheld: the loot window has smaller icons and more room between an item's name and its details
+- Handheld: your target's target lines up with the left edge of the target frame (with the party as a row it stays on the right, clear of the row)
+- Handheld: the missing buffs sit right under the experience bar, their warning line under the icons; the breath bar moved down a little to make room
+- Gamepad: an item's tooltip in the bags and the bank opens beside the window, as in the character window, instead of over the items
+- Gamepad: the game's Edit Mode no longer shows boxes for what Shards draws (bars, chat, unit frames, damage meter, loot), nor the game's own focus and boss frames
 
 ### Fixed
+- Chat: the text no longer slips out of its panel near a corner of the screen, most visible on a handheld
+- Gamepad: opening the game's Edit Mode no longer changes the size of the chat
 - Chat: a repeated message now replaces the earlier line and shows a count (×2, ×3); before, the earlier lines stayed. It also no longer causes an error when the window holds messages the game keeps secret
 
 ## 0.2.2 (2026-12-27)

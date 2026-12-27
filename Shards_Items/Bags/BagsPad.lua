@@ -61,6 +61,14 @@ function M:ReplaceBlizzard()
   end
 end
 
+-- An item's tooltip sits beside the window, like the character window's, not over the items.
+-- Blizzard's button places it here on focus and at every refill, before it has its lines.
+if _G.ContainerFrameItemButton_CalculateItemTooltipAnchors then
+  hooksecurefunc("ContainerFrameItemButton_CalculateItemTooltipAnchors", function(b, tip)
+    if b.live and b.shItem then ns.Pad:AnchorTooltip(tip, b) end
+  end)
+end
+
 local function hints(cur)
   if GetCursorInfo() then return { PAD1 = "Place" } end
   if cur and cur.shItem then

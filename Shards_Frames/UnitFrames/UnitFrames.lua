@@ -48,7 +48,8 @@ local LAYOUTS = {
     pet = { width = 110, health = 8, power = 0, nameSize = 11, valueSize = 11, value = "none",
       point = { "BOTTOM", "BOTTOM", -325, 358 } }, -- above the player frame, left edges aligned (-380)
     targettarget = { width = 110, health = 8, power = 0, nameSize = 11, valueSize = 11, value = "none",
-      point = { "BOTTOMRIGHT", "BOTTOM", 380, 220 } }, -- under the target's cast bar (256), right edges aligned; clear of a party row (258)
+      point = { "BOTTOMLEFT", "BOTTOM", 180, 220 }, -- under the target's cast bar (252), left edges aligned
+      rowPoint = { "BOTTOMRIGHT", "BOTTOM", 380, 220 } }, -- right edges: a party row reaches 258
     -- no focus frame on handheld (DESIGN.md "Layout")
   },
 }
@@ -333,7 +334,8 @@ function M:OnEnable()
     if self:IsUnitEnabled(info) then
       local layout = self:LayoutFor(info.key)
       local f = ns.UnitFrame:Create(info.key, layout)
-      ns.Movers:Register(f, "unit:" .. info.key, info.label, layout.point)
+      local mover = ns.Movers:Register(f, "unit:" .. info.key, info.label, layout.point)
+      if layout.rowPoint then self:MindPartyRow(mover, layout.rowPoint) end
       self.frames[info.key] = f
       -- only units Shards draws: a unit the preset leaves out (handheld
       -- focus) keeps Blizzard's frame
@@ -344,6 +346,22 @@ function M:OnEnable()
   self:RegisterEvent("PLAYER_ENTERING_WORLD", "OnEnteringWorld")
   self:OnEnteringWorld() -- enabled during login: PLAYER_ENTERING_WORLD may already be queued, refresh anyway
   self:SetupFade()
+end
+
+-- a frame that would stand in the party's row steps aside while that layout is picked
+function M:MindPartyRow(mover, point)
+  mover.place = function(m, saved)
+    local row = ns:IsModuleActive("GroupFrames")
+      and ns.Database:ModuleSetting("GroupFrames", "partyLayout", "column") == "row"
+    if saved or not row then return false end
+    m:SetPoint(point[1], UIParent, point[2], point[3], point[4])
+    return true
+  end
+  local function restore() ns:RunAfterCombat(function() ns.Movers:RestorePosition(mover) end) end
+  self:RegisterCallback("SETTING_CHANGED", function(_, _, owner)
+    if owner == "GroupFrames" then restore() end
+  end)
+  restore()
 end
 
 --------------------------------------------------------------------------

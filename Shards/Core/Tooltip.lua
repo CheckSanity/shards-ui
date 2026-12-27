@@ -301,6 +301,19 @@ function AuraTooltip:Show(owner, a, position, opts)
   ns.Tips:Show(owner, self, opts)
 end
 
+-- beside the icon, never over the frame it belongs to (a.anchor: the icon,
+-- when the owner is the whole row)
+function AuraTooltip:Place(f, anchor, position)
+  f:ClearAllPoints()
+  if position == "below" then
+    f:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -6)
+  elseif position == "belowRight" then -- rows on the right edge (player buffs)
+    f:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -6)
+  else
+    f:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, 6)
+  end
+end
+
 function AuraTooltip:ShowNow()
   local owner, a, position = self.owner, self.aura, self.position
   local isAura = not a or not a.kind -- generic data sets a.kind ("action", ...)
@@ -491,17 +504,7 @@ function AuraTooltip:ShowNow()
   f:SetHeight(y + PAD_Y)
   f:RegisterEvent("MODIFIER_STATE_CHANGED")
 
-  -- beside the icon, never over the frame it belongs to (a.anchor: the icon,
-  -- when the owner is the whole row)
-  local anchor = a.anchor or owner
-  f:ClearAllPoints()
-  if position == "below" then
-    f:SetPoint("TOPLEFT", anchor, "BOTTOMLEFT", 0, -6)
-  elseif position == "belowRight" then -- rows on the right edge (player buffs)
-    f:SetPoint("TOPRIGHT", anchor, "BOTTOMRIGHT", 0, -6)
-  else
-    f:SetPoint("BOTTOMLEFT", anchor, "TOPLEFT", 0, 6)
-  end
+  self:Place(f, a.anchor or owner, position)
   f:Show()
 
   -- description lines just shown: lay out once more next frame, when they
