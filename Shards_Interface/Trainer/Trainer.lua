@@ -15,7 +15,7 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 --                 level or skill rank that unlocks it, with each group's cost
 --   detail pane   the selected service: cost, requirements (green / red),
 --                 description; recipes: what it makes and its reagents as
---                 cards (have / need), item tooltips on hover
+--                 cards (have / need; they scroll), item tooltips on hover
 --   footer        "N to learn · total · you have", Train all (what you can
 --                 afford, lowest level first), Train
 --
@@ -299,6 +299,41 @@ local function itemInfo(what)
   if not name then return end
   local slot = equipLoc and equipLoc ~= "" and _G[equipLoc]
   return link, icon, quality, slot or subKind or kind, name
+end
+
+-- the recipe a service teaches: the tooltip's id when it is one, else by name
+-- among the profession's recipes (there once the profession has been opened)
+local function schematicOf(s)
+  local function read(id)
+    local r = type(id) == "number" and not ns.Compat.IsSecret(id) and call(C_TradeSkillUI.GetRecipeSchematic, id, false)
+    return r and r.name == s.name and #(r.reagentSlotSchematics or {}) > 0 and r or nil
+  end
+  local data = call(C_TooltipInfo.GetTrainerService, s.index)
+  local found = data and read(data.id)
+  if found then return found end
+  for _, id in ipairs(call(C_TradeSkillUI.GetAllRecipeIDs) or {}) do
+    local info = call(C_TradeSkillUI.GetRecipeInfo, id)
+    if info and info.name == s.name then
+      found = read(id)
+      if found then return found end
+    end
+  end
+end
+
+-- the trainer gives reagents by name only, and the game knows a name only once
+-- the item is loaded: asking for it by id loads it, GET_ITEM_INFO_RECEIVED then
+-- draws the pane again. Once per service and opening of the window
+local asked = {}
+local function loadReagents(s)
+  local key = keyOf(s)
+  if asked[key] then return end
+  asked[key] = true
+  local r = schematicOf(s)
+  for _, slot in ipairs(r and r.reagentSlotSchematics or {}) do
+    for _, item in ipairs(slot.reagents or {}) do
+      if item.itemID then getInfo(item.itemID) end
+    end
+  end
 end
 
 local function itemCount(what)
@@ -679,7 +714,41 @@ function M:Build(tf)
   d.reagentsLabel = sectionLabel(inner)
   d.reagentsLabel:SetText("REAGENTS")
   d.cards = {}
-  for i = 1, 6 do d.cards[i] = makeCard(inner, 34, 26) end
+  -- the cards scroll under their heading when they don't all fit (the wheel
+  -- anywhere on the pane; with a pad Pad:Walk scrolls it)
+  local sf = CreateFrame("ScrollFrame", nil, inner)
+  sf.child = CreateFrame("Frame", nil, sf)
+  sf.child:SetSize(10, 10)
+  sf:SetScrollChild(sf.child)
+  sf.thumb = inner:CreateTexture(nil, "OVERLAY")
+  sf.thumb:SetWidth(3)
+  Theme:Paint(sf.thumb, function(t) t:SetColorTexture(Theme:Color("selected")) end)
+  -- to y (nil: where it is), as far as it goes
+  function sf:ScrollTo(y)
+    local h = Plain(self:GetHeight()) or 0
+    local total = Plain(self.child:GetHeight()) or 0
+    local max = math.max(0, total - h)
+    y = math.max(0, math.min(max, y or self:GetVerticalScroll()))
+    self:SetVerticalScroll(y)
+    local more = self:IsShown() and h > 0 and max > 0.5
+    self.thumb:SetShown(more)
+    if not more then return end
+    local size = math.min(h, math.max(16, h * h / total))
+    self.thumb:SetHeight(size)
+    self.thumb:ClearAllPoints()
+    self.thumb:SetPoint("TOPLEFT", self, "TOPRIGHT", 7, -(h - size) * y / max)
+  end
+  sf.padScroll = function(y) sf:ScrollTo(y) end
+  sf:SetScript("OnSizeChanged", function(self, w)
+    self.child:SetWidth(w)
+    self:ScrollTo()
+  end)
+  d:EnableMouseWheel(true)
+  d:SetScript("OnMouseWheel", function(_, delta)
+    if sf:IsShown() then sf:ScrollTo(sf:GetVerticalScroll() - delta * 36) end -- a card
+  end)
+  d.reagents = sf
+  for i = 1, 8 do d.cards[i] = makeCard(sf.child, 34, 26) end
   self.detail = d
 
   -- footer
@@ -838,6 +907,7 @@ function M:FillDetail(s)
   for _, f in ipairs(d.facts) do f:Hide() end
   for _, c in ipairs(d.cards) do c:Hide() end
   d.desc:Hide(); d.makesLabel:Hide(); d.canMake:Hide(); d.makes:Hide(); d.reagentsLabel:Hide()
+  d.reagents:Hide(); d.reagents.thumb:Hide()
   if not s then
     d.slot:Hide(); d.name:SetText(""); d.sub:SetText("")
     return
@@ -920,13 +990,22 @@ function M:FillDetail(s)
   if reagents then
     local can = math.huge
     place(d.reagentsLabel, 14, 16)
+    local sf, cy = d.reagents, 0
+    place(sf, nil, 6)
+    sf:SetPoint("BOTTOM", inner, "BOTTOM", 0, -10) -- closer to the footer: more cards in view
+    sf.child:SetWidth(Plain(inner:GetWidth()) or 10)
     for i, r in ipairs(reagents) do
       local c = d.cards[i]
       if not c then break end
       local itemLink, icon, quality = itemInfo(r.name)
+      if not itemLink then loadReagents(s) end
       local have = itemCount(itemLink or r.name)
       can = math.min(can, math.floor(have / r.need))
-      place(c, 34, i == 1 and 6 or 2)
+      c:ClearAllPoints()
+      c:SetPoint("TOPLEFT", sf.child, "TOPLEFT", 0, -cy)
+      c:SetPoint("TOPRIGHT", sf.child, "TOPRIGHT", 0, -cy)
+      c:Show()
+      cy = cy + 36
       c.link = itemLink
       c.title = r.name
       c.hint = "Needed: " .. r.need .. " · You have " .. have
@@ -936,6 +1015,11 @@ function M:FillDetail(s)
       c.note:SetText(have .. " / " .. r.need)
       c.note:SetTextColor(Theme:Color(have >= r.need and "textSecondary" or "danger"))
     end
+    sf.child:SetHeight(math.max(10, cy - 2))
+    -- another recipe starts from the top; the same one drawn anew stays put
+    local key = keyOf(s)
+    sf:ScrollTo(sf.key ~= key and 0 or nil)
+    sf.key = key
     if link then
       d.canMake:SetText(can > 0 and ("You can make " .. can) or "Missing reagents")
       d.canMake:SetTextColor(Theme:Color(can > 0 and "success" or "warning"))
@@ -1538,6 +1622,7 @@ function M:BuildSkin()
   tf:HookScript("OnShow", function()
     if not M.blank then M:Blank() end
     M.shownAt = GetTime()
+    wipe(asked)
     ns:SafeCall("Trainer:filters", M.OpenFilters, M)
     -- drawn now, in the frame it shows (not a frame later), and again when
     -- the game's update arrives
@@ -1586,6 +1671,10 @@ function M:Report()
     local reagents = self:Reagents(s)
     ns:Print(("selected #%d %s %s itemLink=%s reagents=%d"):format(s.index, s.name, s.rank or "",
       tostring(call(GetTrainerServiceItemLink, s.index) ~= nil), reagents and #reagents or 0))
+    -- a reagent without an icon: does the game tell us the recipe behind the service
+    local data, r2 = call(C_TooltipInfo.GetTrainerService, s.index), schematicOf(s)
+    ns:Print(("  tooltip type=%s id=%s recipe=%s"):format(tostring(data and data.type), tostring(data and data.id),
+      tostring(r2 and r2.recipeID)))
     -- why Train is on or off for it: our check, then Blizzard's own view
     local ok, n, r = pack(pcall(GetTrainerServiceInfo, s.index))
     local parts = {}

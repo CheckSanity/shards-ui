@@ -395,6 +395,7 @@ function Kit:TitleBar(f, title, subtitle)
   function bar:AddAction(button)
     local anchor = self.actions[#self.actions] or self.close
     button:SetPoint("RIGHT", anchor or self, anchor and "LEFT" or "RIGHT", anchor and -2 or -6, 0)
+    button:SetFrameLevel(self:GetFrameLevel() + 5) -- (as the close button: Kit:Window)
     table.insert(self.actions, button)
     return button
   end
@@ -413,6 +414,8 @@ function Kit:Window(name, opts)
   f.close = self:WindowClose(self:CloseButton(f))
   f.close:SetPoint("RIGHT", f.titleBar, "RIGHT", -6, 0)
   f.titleBar.close = f.close
+  -- over the title bar: that takes the mouse too (drag), and at the same level it can take the click
+  f.close:SetFrameLevel(f.titleBar:GetFrameLevel() + 5)
   f.body = CreateFrame("Frame", nil, f)
   f.body:SetPoint("TOPLEFT", 16, -(self.TITLE_H + 14))
   f.body:SetPoint("BOTTOMRIGHT", -16, 14)

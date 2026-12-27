@@ -18,6 +18,8 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 - The check mark in every list is bright gold instead of dark brown, so you can see it
 
 ### Fixed
+- Trainer: reagents you have never seen get their icon instead of a red question mark
+- Trainer: a long list of reagents scrolls instead of running over the Train buttons
 - Less memory and less work in a fight: nameplates, unit frames, action bars, the quest list and the damage meter no longer redo or rebuild what did not change
 - Nameplates: the game's plates and names over friendly players keep their own size; before, Shards made them narrower and long names could be cut
 - Top menu: the game menu button works

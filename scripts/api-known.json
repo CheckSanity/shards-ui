@@ -1,4 +1,5 @@
 {
+  "C_TradeSkillUI.GetAllRecipeIDs": "real, undocumented; always through call()",
   "EnumerateFrames": "real, undocumented; Blizzard's own code doesn't use it (/shards find)",
   "GetGuildRosterInfo": "real, undocumented",
   "IsMouselooking": "real, undocumented",
