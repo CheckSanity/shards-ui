@@ -4,6 +4,7 @@
 //   eye     = an open eye (always shown)
 //   eye-off = a closed eye with lashes (fades when idle)
 //   trash   = a trash can (remove a row)
+//   mi-performance = a pulse line (top menu: performance window)
 // Usage: node scripts/gen-eye-icons.js Shards/Media/Textures/Chat
 const fs = require('fs');
 const path = require('path');
@@ -90,3 +91,6 @@ writeIcon('trash', lines(
   poly([16, 23], [19, 54], [45, 54], [48, 23]),    // bin
   segment(27, 29, 27.5, 47), segment(37, 29, 36.5, 47), // ribs
 ));
+
+// pulse line (the performance window's button in the top menu)
+writeIcon('mi-performance', poly([7, 34], [19, 34], [27, 12], [38, 52], [45, 34], [57, 34]));

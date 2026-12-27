@@ -57,6 +57,7 @@ Each item: do it, `/shards errors`, delete the line.
 - [ ] Profession rank: object card on a herb or vein, trainer's footer
 - [ ] Zone colour (sanctuary, contested) on the minimap and Top Strip; tooltips hidden in cities
 - [ ] Top Strip: "Talent points" when there are some to spend
+- [ ] Top Strip: the Performance button opens and closes its window, its icon is white while on; the window stays after /reload, moves by its title, no hitch in a fight
 - [ ] Chat: the channel pill follows `/g`, `/p`, a reply; Shift-click links from bags, spellbook, quests, the item window
 - [ ] Action bars: count, charges, range, usable and active state, cooldowns, macro names; the same on the gamepad bars
 - [ ] Character: reputation (watch, at war, inactive, fold), skills (fold, unlearn: cancel it), pet page

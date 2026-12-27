@@ -44,6 +44,12 @@ local M = ns:NewModule("Strip", {
     { key = "rowBlizzard", pad = "follow", type = "toggle", label = "Blizzard's windows in the row", default = true, reload = true,
       desc = "Friends, guild, group finder, PvP, collections, journal, achievements and talents open in the window row along the top, beside a vendor or trainer, like the windows Shards draws, instead of Blizzard's own spots. They can't be dragged there." },
 
+    { section = "Performance window", only = "desktop",
+      desc = "A small window with frame rate, latency, memory and the heaviest addons. The menu row has a button for it too." },
+    { key = "performance", type = "toggle", label = "Show the window", default = false,
+      desc = "It stays open while you play, also after a reload, until you turn it off here, in the menu row or with its cross." },
+    ns.Settings.WindowRow("performance"),
+
     { section = "Warnings", pad = "follow", desc = "Shown beside the clock, in red, only while they matter." },
     { key = "durability", type = "range", label = "Durability below", default = 30,
       desc = "Shows your most worn item's durability once it drops below this.",
@@ -136,6 +142,7 @@ local GROUPS = {
     end, nil, "mi-lfg" },
   },
   {
+    { "Performance", nil, function() M:TogglePerformance() end, nil, "mi-performance" },
     { "Shards settings", nil, function() ns.Config:Toggle() end, nil, "mi-settings" },
   },
 }
@@ -239,7 +246,8 @@ function M:MenuEntries()
       for _, item in ipairs(group) do
         if (not item[4] or type(_G[item[4]]) == "function") and (not item[6] or _G[item[6]]) then
           table.insert(list, { icon = item[5], label = function() return item[1] end,
-            key = function() return item[2] and bindingText(item[2]) or nil end, run = item[3] })
+            key = function() return item[2] and bindingText(item[2]) or nil end, run = item[3],
+            active = item[5] == "mi-performance" and function() return self.db.performance end or nil })
         end
       end
     end
@@ -265,6 +273,8 @@ function M:MenuEntries()
   end
   table.insert(list, { icon = "mi-bags", label = function() return "Bags" end,
     key = function() return bindingText("OPENALLBAGS") end, run = function() toggleBags() end })
+  table.insert(list, { icon = "mi-performance", label = function() return "Performance" end,
+    run = function() self:TogglePerformance() end, active = function() return self.db.performance end })
   table.insert(list, { icon = "mi-settings", label = function() return "Shards settings" end,
     run = function() ns.Config:Toggle() end })
   return list
@@ -407,9 +417,10 @@ function M:CreateMenu()
       ns.Hint:Show(b, e.label(), (key and key ~= "") and key or (e.enabled and not e.enabled() and "Not available yet") or nil)
     end)
     b:SetScript("OnLeave", function()
-      b.icon:SetVertexColor(Theme:Color("textSecondary"))
+      self:PaintEntry(b)
       ns.Hint:Hide(b)
     end)
+    self:PaintEntry(b)
     table.insert(f.groups, b)
   end
   f.row:SetSize(math.max(1, x - 2), 26)
@@ -417,6 +428,12 @@ function M:CreateMenu()
   -- own Edit Mode handle; default: just under the strip's hairline
   ns.Movers:Register(f.row, "menu", "Menu", { "TOP", "TOP", 0, -36 })
   f.row:SetScript("OnUpdate", function(_, elapsed) self:MenuTick(elapsed) end)
+end
+
+-- an icon at rest: grey, white while what it switches is on (the performance window)
+function M:PaintEntry(b)
+  local e = b.entry
+  b.icon:SetVertexColor(Theme:Color((e.active and e.active()) and "text" or "textSecondary"))
 end
 
 -- the menu shows while the mouse is on it (a little margin around), or all
@@ -935,6 +952,7 @@ function M:OnEnable()
   -- latency changes without events
   C_Timer.NewTicker(5, function() ns:SafeCall("Strip:status", self.UpdateStatus, self) end)
   self:ApplyMenu()
+  ns:SafeCall("Strip:performance", self.ApplyPerformance, self) -- Performance.lua
   -- one menu window at a time (OneWindow.lua); the setting is read on each open
   ns:SafeCall("Strip:oneWindow", self.WatchWindows, self)
 end
@@ -966,6 +984,8 @@ function M:OnSettingChanged(key)
     self:UpdateBar()
   elseif key == "menu" then
     self:ApplyMenu()
+  elseif key == "performance" then
+    self:ApplyPerformance()
   elseif key == "width" then
     self:ApplyWidth()
   elseif key == "talents" then

@@ -5,6 +5,9 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+### Added
+- Top menu: a Performance button turns a small window on and off: frame rate, latency, traffic, memory, and which addons take the most time. It stays open while you play; drag it by its title
+
 ### Changed
 - Nameplates: what shows over friendly players and NPCs is set in the game's own options only. Shards no longer has switches for it, in the settings or the first setup, and no longer changes it on the first run
 - Item comparison: the stats that change are in two columns, one per line: what you gain on the left, what you lose on the right

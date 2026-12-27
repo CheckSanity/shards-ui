@@ -9,6 +9,7 @@
 
 Strip\Strip.lua
 Strip\OneWindow.lua
+Strip\Performance.lua
 Strip\StripPad.lua
 GroupMode\GroupMode.lua
 Minimap\Minimap.lua
