@@ -641,7 +641,7 @@ function Kit:RefreshMenu()
       r.text:SetFont(Theme:Font(it.isTitle and "semibold" or "medium"), it.isTitle and 11 or 12, "")
       local on = isChecked(it)
       r.mark:SetShown(on and true or false)
-      r.mark:SetVertexColor(Theme:Color("primary"))
+      r.mark:SetVertexColor(Theme:Color("mark"))
       width = math.max(width, left + (ns.Compat.Plain(r.text:GetStringWidth()) or 0) + 24 + hintW)
     end
     r.hl:Hide()

@@ -42,9 +42,10 @@ logo size. On charcoal; one colour where gold can't be. Clear space: the thickne
 ### Accent
 | Token | Hex | Use |
 |---|---|---|
-| primary | `#5C3A1E` | warm leather brown (Blizzard-like): main button, active tab, checks, tracker progress |
+| primary | `#5C3A1E` | warm leather brown (Blizzard-like): main button, active tab, check boxes (the fill), tracker progress |
 | primaryHover | `#6E4826` | hover on primary |
 | primaryText | `#F2F2F2` | text / check mark on a primary fill |
+| mark | `#F0BE5C` | a check mark straight on a dark panel (every dropdown list); only the mark, never a fill |
 
 ### Data colours
 | Group | Values |

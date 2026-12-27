@@ -265,7 +265,9 @@ local function dressOverlays(wm)
     elseif f == wm.WorldMapTrackingOptionsButton then
       mapSquare(f, "eye")
       if f.FilterCounter then f.FilterCounter:SetAlpha(0) end
-      if f.ResetButton then Skin:Square(f.ResetButton, "close") end
+      -- "back to default filters", shown while a filter is changed: it reads as
+      -- a stray close button, and the list has every filter anyway
+      ns:MutePart(f.ResetButton)
     elseif f == wm.WorldMapTrackingPinButton then
       mapSquare(f, "pin")
     elseif f == wm.SidePanelToggle then

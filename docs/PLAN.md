@@ -89,6 +89,8 @@ Each item: do it, `/shards errors`, delete the line.
 - [ ] Trainer: Train all with too little gold, reagents, pet training
 - [ ] Quests: detail, progress, reward, greeting, gossip; MultiLanguage's panel
 - [ ] World map: window rows, page from a pin, full screen, no taint in a fight
+- [ ] Game menu from the top menu: opens, Log Out and Options work after it
+- [ ] Blizzard's lists in our look: map filters (tick several), zones, right-click on a player (submenus, Set Focus), a long scrolling list
 - [ ] Mailbox: send page, letter, Take all; popups; books; alerts; world refresh bar; Legacy; talents
 
 **Gamepad**

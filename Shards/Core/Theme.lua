@@ -212,6 +212,7 @@ Theme.presets = {
     primary      = hex("5C3A1E"),  -- warm leather brown (Blizzard-like): the main button, active tab, checks
     primaryHover = hex("6E4826"),
     primaryText  = hex("F2F2F2"),  -- light text: dark text doesn't read on deep brown
+    mark         = hex("F0BE5C"),  -- a check mark straight on a dark panel (lists): bright, primary is lost there
     success      = hex("4FA65B"),
     divider      = hex("FFFFFF", 0.07),
     row          = hex("FFFFFF", 0.04), -- rows inside a skinned window (rewards, items)

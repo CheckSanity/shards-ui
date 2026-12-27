@@ -126,7 +126,6 @@ local GROUPS = {
   },
   {
     { "Quest log", "TOGGLEQUESTLOG", function() call("ToggleQuestLog") end, "ToggleQuestLog", "mi-quest" },
-    { "World map", "TOGGLEWORLDMAP", function() call("ToggleWorldMap") end, "ToggleWorldMap", "mi-map" },
     { "Bags", "OPENALLBAGS", function() toggleBags() end, "ToggleAllBags", "mi-bags" },
   },
   {
@@ -145,7 +144,8 @@ local bindingText -- defined below; used by the menu entries
 
 -- The game's own menu buttons, in its order, with our icon for each. The
 -- strip mirrors whichever of them this client has (clicking ours presses
--- theirs, so it opens exactly what the original menu would).
+-- theirs, so it opens exactly what the original menu would). No world map:
+-- the quest log entry opens the same window.
 local MICRO = {
   { "CharacterMicroButton", "mi-character" },
   { "ProfessionMicroButton", "mi-professions" },
@@ -161,7 +161,6 @@ local MICRO = {
   { "LFGMicroButton", "mi-lfg" },
   { "PVPMicroButton", "mi-pvp" },
   { "CollectionsMicroButton", "mi-collections" },
-  { "WorldMapMicroButton", "mi-map" },
   { "StoreMicroButton", "mi-store" },
   { "HelpMicroButton", "mi-help" },
   { "MainMenuMicroButton", "mi-menu" },
@@ -260,10 +259,6 @@ function M:MenuEntries()
       key = function() return bindingText("TOGGLESPELLBOOK") end,
       run = openSpellbook })
   end
-  if not _G.WorldMapMicroButton then
-    table.insert(list, { icon = "mi-map", label = function() return "World map" end,
-      key = function() return bindingText("TOGGLEWORLDMAP") end, run = function() call("ToggleWorldMap") end })
-  end
   if not _G.SocialsMicroButton then
     table.insert(list, { icon = "mi-social", label = function() return "Friends" end,
       key = function() return bindingText("TOGGLESOCIAL") end, run = function() call("ToggleFriendsFrame", 1) end })
@@ -304,6 +299,27 @@ end
 --------------------------------------------------------------------------
 -- Building
 --------------------------------------------------------------------------
+
+-- The game menu's button does nothing unless the mouse is over it
+-- (MainMenuMicroButtonMixin:OnClick), and it sits unseen elsewhere: it is laid
+-- over ours for the length of the click, then goes back.
+local function bringUnderMouse(b, target)
+  local points
+  b:SetScript("PreClick", function()
+    if InCombatLockdown() and target:IsProtected() then return end
+    points = {}
+    for i = 1, target:GetNumPoints() do points[i] = { target:GetPoint(i) } end
+    target:ClearAllPoints()
+    target:SetAllPoints(b)
+    target:GetRect() -- the new place counts at once
+  end)
+  b:SetScript("PostClick", function()
+    if not points then return end
+    target:ClearAllPoints()
+    for _, p in ipairs(points) do target:SetPoint(unpack(p, 1, 5)) end
+    points = nil
+  end)
+end
 
 local function iconButton(parent, icon, template)
   local b = CreateFrame("Button", nil, parent, template)
@@ -373,6 +389,7 @@ function M:CreateMenu()
       -- what it opens stays untainted); it acts on the press matching
       -- "ActionButtonUseKeyDown", so both are registered
       local target = e.click
+      if target == _G.MainMenuMicroButton then bringUnderMouse(b, target) end
       ns:RunAfterCombat(function()
         b:RegisterForClicks("LeftButtonUp", "LeftButtonDown")
         b:SetAttribute("type", "click")
