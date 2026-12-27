@@ -7,6 +7,7 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ### Changed
 - Nameplates: what shows over friendly players and NPCs is set in the game's own options only. Shards no longer has switches for it, in the settings or the first setup, and no longer changes it on the first run
+- Item comparison: the stats that change are in two columns, one per line: what you gain on the left, what you lose on the right
 
 ### Fixed
 - Nameplates: the game's plates and names over friendly players keep their own size; before, Shards made them narrower and long names could be cut

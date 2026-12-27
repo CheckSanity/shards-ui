@@ -167,7 +167,8 @@ Weights 500 and 600 only (700 for keybind glyphs). Floor: 9px desktop, 11px hand
 - **Item comparison** (`ItemTips/Compare.lua`, words from `ns.Gear`): one `raised` block per place the item can go to, in the
   slots' order, 4 px apart. Left `textSecondary` 11 the place ("Instead of ring 1", "In your off hand, instead of", "Instead of
   both hands"), right 12 semibold one word: Better `success`, Worse `danger`, About the same `textSecondary`. Under it the worn
-  item in its quality colour, then only the stats that change ("+6 Stamina   –4 Agility", green / red). No percentages, no bars.
+  item in its quality colour, then only the stats that change, one per line in two columns: gains left (`success`), losses right (`danger`), each always on
+  its side, also when the other is empty. No percentages, no bars.
   Lists (loot, quest rewards) have the word with its icon.
 - **Loot window (corpse / chest / catch):** kit window 240 wide, title = the source, item count
   muted at its right, close. Rows 36 (handheld 40): 30 px item slot (34) with quality line and

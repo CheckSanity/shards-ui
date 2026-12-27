@@ -555,16 +555,30 @@ end
 -- only what changes: "+6 Stamina   –4 Agility", gains green, losses red, the stats that
 -- count for your role first. A stat never breaks over two lines (no-break spaces).
 local NBSP = "\194\160"
+local function change(row)
+  local d = row.new - row.old
+  local n = math.abs(d)
+  n = n % 1 > 0.001 and string.format("%.1f", n) or tostring(math.floor(n + 0.5))
+  return (d > 0 and "+" or "–") .. n .. NBSP .. row.name, d > 0
+end
+
 function Gear:DiffText(o)
   local out = {}
   for _, row in ipairs(o.rows or {}) do
-    local d = row.new - row.old
-    local n = math.abs(d)
-    n = n % 1 > 0.001 and string.format("%.1f", n) or tostring(math.floor(n + 0.5))
-    out[#out + 1] = ns.Theme:Escape(d > 0 and "success" or "danger") .. (d > 0 and "+" or "–") .. n .. NBSP
-      .. row.name:gsub(" ", NBSP) .. "|r"
+    local s, gain = change(row)
+    out[#out + 1] = ns.Theme:Escape(gain and "success" or "danger") .. s:gsub(" ", NBSP) .. "|r"
   end
   return table.concat(out, "   ")
+end
+
+-- the same as two lists, one stat per line and no colours: what you gain, what you lose
+function Gear:DiffLists(o)
+  local gains, losses = {}, {}
+  for _, row in ipairs(o.rows or {}) do
+    local s, gain = change(row)
+    table.insert(gain and gains or losses, s)
+  end
+  return table.concat(gains, "\n"), table.concat(losses, "\n")
 end
 
 -- Debug (/shards gear <item>): what the game gives for the item and for what
