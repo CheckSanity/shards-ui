@@ -5,6 +5,8 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+## 0.2.1 (2026-12-27)
+
 Mostly fixes, and a better time with a gamepad or a handheld.
 
 ### Added

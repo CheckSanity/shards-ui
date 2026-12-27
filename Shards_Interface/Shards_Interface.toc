@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cffe6b450Shards|r UI · Interface
 ## Notes: Minimap, top strip, tooltips, item tooltips, trainer, character window and Blizzard window looks. Loaded by Shards UI when one is on.
-## Version: 0.2.0
+## Version: 0.2.1
 ## IconTexture: Interface\AddOns\Shards\Media\Textures\logo
 ## Dependencies: Shards
 ## LoadOnDemand: 1
