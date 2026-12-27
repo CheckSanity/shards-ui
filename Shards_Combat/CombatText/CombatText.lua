@@ -71,7 +71,7 @@ local settings = {
   { key = "blizzPet", type = "toggle", default = true, label = "Pet damage",
     desc = "Your pet's, guardians' and totems' numbers over targets.", enable = targetsShown },
   { key = "blizzHeal", type = "toggle", default = true, label = "Your heals on others", enable = targetsShown },
-  tuningRow("blizzSize", "Size", "How large the numbers are.", 0.3, 2, 0.1, "%.1f"),
+  tuningRow("blizzSize", "Size", "How large the numbers are, experience gains too.", 0.3, 2, 0.1, "%.1f"),
   tuningRow("blizzSpread", "Spread", "How far apart numbers start, times the game's own.", 0, 3, 0.25, "%.2fx"),
   tuningRow("blizzHeight", "Height", "How high over the target they start, times the game's own.", 0, 3, 0.25, "%.2fx"),
   tuningRow("blizzGravity", "Gravity", "How fast they fall back, times the game's own.", 0, 3, 0.25, "%.2fx"),
@@ -102,8 +102,8 @@ local M = ns:NewModule("CombatText", {
   },
   -- calm by default: small, in one column, no burst across the screen
   presets = {
-    desktop = { blizzSize = 0.6, blizzSpread = 0.5, blizzHeight = 0.75, blizzDirection = 0, blizzCrit = 0.5 },
-    handheld = { blizzSize = 0.7, blizzSpread = 0.5, blizzHeight = 0.75, blizzDirection = 0, blizzCrit = 0.5 },
+    desktop = { blizzSize = 0.4, blizzSpread = 0.5, blizzHeight = 0.75, blizzDirection = 0, blizzCrit = 0.5 },
+    handheld = { blizzSize = 0.5, blizzSpread = 0.5, blizzHeight = 0.75, blizzDirection = 0, blizzCrit = 0.5 },
   },
 })
 

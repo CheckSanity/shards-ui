@@ -273,9 +273,10 @@ Inventory.CATEGORIES = {
   { key = "food", label = "Food & drink", parent = "consumable" },
   { key = "potion", label = "Potions & elixirs", parent = "consumable" },
   { key = "bandage", label = "Bandages", parent = "consumable" },
-  { key = "enhance", label = "Stones, oils & poisons", parent = "consumable" },
+  { key = "enhance", label = "Stones & oils", parent = "consumable" },
   { key = "scroll", label = "Scrolls", parent = "consumable" },
   { key = "consumable", label = "Consumables" },
+  { key = "rogue", label = "Poisons & rogue tools" }, -- only on a rogue, also with the split off
   { key = "herb", label = "Herbs", parent = "trade" },
   { key = "ore", label = "Ore, metal & stone", parent = "trade" },
   { key = "cloth", label = "Cloth", parent = "trade" },
@@ -308,6 +309,21 @@ local TOOLS = {
   [4471] = true, [4470] = true, -- Flint and Tinder, Simple Wood (campfire)
   [6256] = true, [6365] = true, [6366] = true, [6367] = true, [12225] = true, [19022] = true, [19970] = true, -- fishing poles
 }
+
+-- what a rogue's poisons and abilities need (by item id). The herbs behind them
+-- (Fadeleaf, Swiftthistle) stay with the herbs.
+local ROGUE = {
+  [5140] = true, [5530] = true, [5060] = true, [7676] = true, -- Flash Powder, Blinding Powder, Thieves' Tools, Thistle Tea
+  [2928] = true, [8924] = true, [2930] = true, [8923] = true, -- Dust of Decay / Deterioration, Essence of Pain / Agony
+  [5173] = true, [3777] = true, -- Deathweed, Lethargy Root
+  [3371] = true, [3372] = true, [8925] = true, -- Empty, Leaded, Crystal Vial
+  [6947] = true, [6949] = true, [6950] = true, [8926] = true, [8927] = true, [8928] = true, -- Instant Poison
+  [2892] = true, [2893] = true, [8984] = true, [8985] = true, [20844] = true, -- Deadly Poison
+  [3775] = true, [3776] = true, -- Crippling Poison
+  [5237] = true, [6951] = true, [9186] = true, -- Mind-numbing Poison
+  [10918] = true, [10920] = true, [10921] = true, [10922] = true, -- Wound Poison
+}
+local isRogue = select(2, UnitClass("player")) == "ROGUE"
 
 -- trade goods subclass -> section (Classic data uses the modern subclasses)
 local TRADE = { [1] = "parts", [2] = "parts", [3] = "parts", [5] = "cloth", [6] = "leather", [7] = "ore",
@@ -365,6 +381,7 @@ local function isGadget(item)
 end
 
 local function detailed(item)
+  if isRogue and ROGUE[item.itemID] then return "rogue" end
   if item.itemID and TOOLS[item.itemID] then return "key" end
   if not Inventory.IsGear(item) and isGadget(item) then return "key" end
   if Inventory.IsGear(item) then

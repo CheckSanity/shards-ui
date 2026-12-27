@@ -6,11 +6,13 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 ## Unreleased
 
 ### Added
+- Bags: on a rogue, poisons and what they are made of (Deathweed, dusts, essences, vials), Flash Powder, Blinding Powder, Thieves' Tools and Thistle Tea have a section of their own
 - Top menu: a Performance button turns a small window on and off: frame rate, latency, traffic, memory, and which addons take the most time. It stays open while you play; drag it by its title
 
 ### Changed
 - Nameplates: what shows over friendly players and NPCs is set in the game's own options only. Shards no longer has switches for it, in the settings or the first setup, and no longer changes it on the first run
 - Item comparison: the stats that change are in two columns, one per line: what you gain on the left, what you lose on the right
+- Combat text: the game's own damage and experience numbers are smaller out of the box; "Size" in the Combat Text settings changes it
 - Top menu: no separate world map button; the quest log opens the same window
 - Lists that drop down in Blizzard's windows (map filters, zones, right-click menus) look like Shards' own: flat, a check mark on what is on
 - The check mark in every list is bright gold instead of dark brown, so you can see it
