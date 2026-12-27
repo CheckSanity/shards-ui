@@ -42,7 +42,6 @@ Quick.Words = {
   ["Meter.gameMeter"] = { "Damage meter", "The same switch as in the game's own options." },
   ["Meter.newInstance"] = { "Meter starts over in a new instance", "Cleared when you enter a new dungeon or raid." },
   ["Nameplates.showEnemies"] = { "Enemy nameplates", "Shards' plates over enemies. The same switch as in the game's own options." },
-  ["Nameplates.friends"] = { "Over friendly players", "Only names, Blizzard's own plates with a health bar, or nothing. The game's own switches." },
   ["MissingBuffs.role"] = { "How you play", "This character's role: which buffs you are reminded of, which stats and gear count." },
   ["MissingBuffs.sound"] = { "Buff reminder sound" },
   ["UnitFrames.fadeIdle"] = { "Fade your frame when idle", "Faint until you fight, take damage or have a target." },

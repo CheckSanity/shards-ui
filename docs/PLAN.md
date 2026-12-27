@@ -33,8 +33,10 @@ Each item: do it, `/shards errors`, delete the line.
 - [ ] Pad, no window open: the focus button stops at the loot feed, an empty one too; the feed folds back as it was; a fight, the map or the bags opening end it
 
 **Nameplates, tooltips, emotes, Questie**
-- [ ] After a reload: names over friendly players and no plates, Shards' plates over enemies; a friend's name is gone with "Nothing", Blizzard's plate with "Game's plates"
-- [ ] V, Shift+V and the game's nameplate options change the rows in the open settings and the setup, and the other way round; Nameplates off puts all of it back
+- [ ] Friendly players look the same with the Nameplates pack on and off (names only, and with the health bar), also after many enemy plates came and went, and after a duel
+- [ ] Enemy plates: the height over the head is right, a click on the bar or the name targets, in a fight too; the gap between stacked plates is fine at the game's plate size
+- [ ] Chat bubbles that linger aren't too high over the name (the plate is as tall as the game makes it)
+- [ ] V and the game's enemy nameplate options change the rows in the open settings and the setup, and the other way round; Nameplates off puts all of it back
 - [ ] Quest list: "Hide Questie's tracker" after /reload, also one in a fight; the row is gone without Questie
 - [ ] With MultiLanguage in the game's language: one tooltip over a creature; in another language its box is still there
 - [ ] Desktop: the emote button stays beside the bars after a UI scale change, a bar's Size and each layout; the same after a few /reloads

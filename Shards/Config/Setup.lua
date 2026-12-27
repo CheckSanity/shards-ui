@@ -177,7 +177,7 @@ local AUTO = {
   { "Quests", "autoAccept" }, { "Quests", "autoTurnIn" },
 }
 
-local PLATES = { { "Nameplates", "showEnemies" }, { "Nameplates", "friends" } }
+local PLATES = { { "Nameplates", "showEnemies" } }
 
 -- "fade", "shown", or nil for a mix
 local function seeing()
@@ -327,12 +327,12 @@ local STEPS = {
     end },
 
   { key = "plates", title = function() return "Nameplates" end,
-    desc = "What stands over heads. The game's own switches: its options and Shards' settings always agree.",
+    desc = "Shards' plates over enemies: the game's own switch, so its options always agree. Friendly players stay as the game shows them.",
     on = function() return not answered() and #rowsOf(PLATES) > 0 end,
     build = function(f) return rows(f, 0, PLATES) end,
     summary = function()
-      local friends = optionLabel("Nameplates", "friends")
-      return friends and ("Enemies: %s. Friends: %s"):format(valueOf("Nameplates", "showEnemies") and "plates" or "off", friends:lower())
+      local on = valueOf("Nameplates", "showEnemies")
+      if on ~= nil then return on and "Over enemies" or "Off" end
     end },
 
   (function()
