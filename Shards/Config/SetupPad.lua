@@ -36,6 +36,7 @@ function ns.Pad:AdaptSetup()
     .. "message, a drop, a fight. Less on the screen, more of the world. We recommend it. Change it any time in the settings."
   -- your buffs come back only under the mouse: not offered here, always shown unless the settings say so
   for i = #Setup.SEE, 1, -1 do if Setup.SEE[i][1] == "Auras" then table.remove(Setup.SEE, i) end end
+  steps.tips.desc = "When units in the world go without a tooltip." -- (no Alt to hold)
   steps.done.desc = "All of it is in the settings too: the game menu, Shards UI."
 
   local CHAT = { { "Chat", "size" }, { "Chat", "fontSize" }, { "Chat", "padKeyboard" }, { "General", "padMarker" } }

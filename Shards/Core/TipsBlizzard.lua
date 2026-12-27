@@ -347,7 +347,13 @@ function Tips:Bridge(isOn)
     report(t, "Blizzard hid it")
   end)
   if tip.FadeOut then
-    hooksecurefunc(tip, "FadeOut", function(t) report(t, "Blizzard fades it") end)
+    hooksecurefunc(tip, "FadeOut", function(t)
+      report(t, "Blizzard fades it")
+      -- the client draws a fading tooltip at an opacity of its own, over ours:
+      -- its bare lines blinked in as the card went. Under a card it goes at
+      -- once (the card fades by itself); as the tooltip up it fades as always.
+      if wantAlpha() == 0 then hideTip(t) end
+    end)
   end
 
   -- what the game put in it: a unit, an item... (refreshes included)

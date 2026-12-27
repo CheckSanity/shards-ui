@@ -179,6 +179,8 @@ local AUTO = {
 
 local PLATES = { { "Nameplates", "showEnemies" } }
 
+local TIPS = { { "Tooltips", "players" }, { "Tooltips", "combatFriendly" }, { "Tooltips", "combatEnemy" } }
+
 -- "fade", "shown", or nil for a mix
 local function seeing()
   local fade, shown = true, true
@@ -333,6 +335,15 @@ local STEPS = {
     summary = function()
       local on = valueOf("Nameplates", "showEnemies")
       if on ~= nil then return on and "Over enemies" or "Off" end
+    end },
+
+  { key = "tips", title = function() return "Tooltips" end,
+    desc = "When units in the world go without a tooltip. Hold Alt to see any that is hidden.",
+    on = function() return not answered() and #rowsOf(TIPS) > 0 end,
+    build = function(f) return rows(f, 0, TIPS) end,
+    summary = function()
+      local players = optionLabel("Tooltips", "players")
+      return players and ("Other players: %s"):format(players:lower()) or nil
     end },
 
   (function()

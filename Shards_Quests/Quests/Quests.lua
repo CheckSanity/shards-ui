@@ -8,7 +8,7 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 --   options   auto accept, auto turn in, skip gossip with one quest; hold the
 --             pause key (Shift by default) to do it yourself
 --   addons    MultiLanguage's translation panel beside the quest window, in
---             our look (with questLook)
+--             our look (with questLook); ForeverRosettaStone's: Rosetta.lua
 
 local Theme = ns.Theme
 local Plain = ns.Compat.Plain
@@ -28,7 +28,7 @@ local M = ns:NewModule("Quests", {
 
     { section = "Look", pad = "follow", desc = "Turning a window's look off takes a reload." },
     { key = "questLook", type = "toggle", label = "Quest window", default = true, reload = true,
-      desc = "Quests in the Shards window: the whole text at once in our fonts, rewards with a quality line and your gear verdict, a window that fits the quest. The game's \"Instant quest text\" is on while it is. The MultiLanguage addon's translation panel follows it." },
+      desc = "Quests in the Shards window: the whole text at once in our fonts, rewards with a quality line and your gear verdict, a window that fits the quest. The game's \"Instant quest text\" is on while it is. The translation panels of the MultiLanguage and Forever Rosetta Stone addons follow it." },
     { key = "gossipLook", type = "toggle", label = "NPC dialogue", default = true, reload = true,
       desc = "What NPCs say, their quests and options in the Shards window." },
   },
@@ -267,6 +267,9 @@ function M:OnEnable()
   -- only when the MultiLanguage addon is installed and loaded
   ns.Skin:Register("multilanguage", "MultiLanguage quest translations", function() return self:SkinMultiLanguage() end,
     "MultiLanguage", function() return self.db.questLook ~= false end)
+  -- the same for ForeverRosettaStone (Rosetta.lua)
+  ns.Skin:Register("rosetta", "Forever Rosetta Stone translations", function() return self:SkinRosetta() end,
+    "ForeverRosettaStone", function() return self.db.questLook ~= false end)
   -- our page shows the whole text at once: Blizzard's hidden page doesn't
   -- type it in (and scratch the quill sound) for seconds behind it
   if questLook then self:SetCVar("instantQuestText", "1") end

@@ -21,7 +21,7 @@ local PARTS = {
   { label = "Chat", "Chat" },
   { label = "Quests", "QuestTracker", "Quests" },
   { label = "Items", "Loot", "Vendor" },
-  { label = "Combat", "Nameplates", "Meter", "MissingBuffs" },
+  { label = "Combat", "Nameplates", "Tooltips", "Meter", "MissingBuffs" },
   { label = "Frames", "UnitFrames", "GroupFrames" },
 }
 
@@ -42,6 +42,9 @@ Quick.Words = {
   ["Meter.gameMeter"] = { "Damage meter", "The same switch as in the game's own options." },
   ["Meter.newInstance"] = { "Meter starts over in a new instance", "Cleared when you enter a new dungeon or raid." },
   ["Nameplates.showEnemies"] = { "Enemy nameplates", "Shards' plates over enemies. The same switch as in the game's own options." },
+  ["Tooltips.players"] = { "Tooltips of other players", "Strangers can go without one where crowds gather. Your group always has it." },
+  ["Tooltips.combatFriendly"] = { "Hide friendly tooltips in combat", "None for friendly players and NPCs in the world while you fight." },
+  ["Tooltips.combatEnemy"] = { "Hide enemy tooltips in combat", "None for enemies while you fight: your target frame shows them." },
   ["MissingBuffs.role"] = { "How you play", "This character's role: which buffs you are reminded of, which stats and gear count." },
   ["MissingBuffs.sound"] = { "Buff reminder sound" },
   ["UnitFrames.fadeIdle"] = { "Fade your frame when idle", "Faint until you fight, take damage or have a target." },

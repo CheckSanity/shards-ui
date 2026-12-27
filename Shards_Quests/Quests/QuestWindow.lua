@@ -97,6 +97,7 @@ local function footerButton(b, variant)
   end
   Skin:Button(b, variant)
 end
+M.FooterButton = footerButton -- (Rosetta.lua)
 
 --------------------------------------------------------------------------
 -- The view: a scrolling page of texts, rows and reward tiles

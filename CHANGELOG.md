@@ -6,10 +6,12 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 ## Unreleased
 
 ### Added
+- First setup: a Tooltips step: whether other players have a tooltip in cities, and which units go without one in combat. With a gamepad these are in the settings too, under Combat
 - Bags: on a rogue, poisons and what they are made of (Deathweed, dusts, essences, vials), Flash Powder, Blinding Powder, Thieves' Tools and Thistle Tea have a section of their own
 - Top menu: a Performance button turns a small window on and off: frame rate, latency, traffic, memory, and which addons take the most time. It stays open while you play; drag it by its title
 
 ### Changed
+- Tooltips: other players have one in capitals too; "Other players" in the Tooltips settings hides them there again
 - Nameplates: what shows over friendly players and NPCs is set in the game's own options only. Shards no longer has switches for it, in the settings or the first setup, and no longer changes it on the first run
 - Item comparison: the stats that change are in two columns, one per line: what you gain on the left, what you lose on the right
 - Combat text: the game's own damage and experience numbers are smaller out of the box; "Size" in the Combat Text settings changes it
@@ -18,6 +20,8 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 - The check mark in every list is bright gold instead of dark brown, so you can see it
 
 ### Fixed
+- Quests, NPC dialogue and books: the Forever Rosetta Stone addon's translation beside the window looks like the window: no torn parchment, the text in its full width
+- Tooltips: the game's own tooltip (white text, no background) no longer flashes for a moment when the mouse leaves a player or a creature
 - Trainer: reagents you have never seen get their icon instead of a red question mark
 - Trainer: a long list of reagents scrolls instead of running over the Train buttons
 - Less memory and less work in a fight: nameplates, unit frames, action bars, the quest list and the damage meter no longer redo or rebuild what did not change

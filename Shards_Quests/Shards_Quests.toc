@@ -10,6 +10,7 @@
 QuestData.lua
 Quests\Quests.lua
 Quests\QuestWindow.lua
+Quests\Rosetta.lua
 Quests\QuestWindowPad.lua
 QuestTracker\QuestTracker.lua
 QuestTracker\QuestTrackerPad.lua

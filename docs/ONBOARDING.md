@@ -40,6 +40,7 @@ after the last reload).
 | 3 | **How do you play \<class\>?** (the class's list from `Core/Role.lua`) | group and raid frames, buff reminders | party layout, buff reminders | `ns.Role`, `GroupFrames:ApplySetup`, `MissingBuffs:SetRole` |
 | 4 | **Action bars** | the five layouts with a large preview (below) | not there: the bars are fixed | `ActionBars:ApplyTemplate` |
 | 4b | **Nameplates** | enemy plates on or off | the same (shared) | the game's switch, through `Nameplates.showEnemies` |
+| 4c | **Tooltips** | other players: always, not in capitals, not in capitals or inns; friendly units and enemies hidden in combat; says that Alt shows a hidden one | the same (shared), without the word about Alt | `Tooltips.players`, `combatFriendly`, `combatEnemy` |
 | 5 | **Damage meter**, **Loot feed**, **Quest list**: a step each | meter on or off; what the panel does by itself, with pictures (below) | the same, its own values | the game's `damageMeterEnabled`, `Meter.display`, `Loot.idle`, `QuestTracker.display` |
 | 6 | **Fade when idle** | chat, quest list, loot feed, meter, your frame, your buffs | the same without your buffs, its own values | `fadeIdle` of `Chat`, `QuestTracker`, `Loot`, `Meter`, `UnitFrames`, `Auras` |
 | 7 | **Let Shards do it** | sell junk, repair, fast loot, accept and turn in quests | the same (shared) | `Vendor`, `Loot.fastLoot`, `Quests` |
@@ -47,7 +48,7 @@ after the last reload).
 | 9 | **Where things are** | the real places outlined and numbered on the screen, a card for each; the menu row shows itself | the buttons (wheel, shortcuts, targets, windows), then the places | nothing |
 | 10 | **Done** | what was picked; Arrange frames (Edit Mode) or play, both after a reload | what was picked; reload and play | `setup` |
 
-- The "shared" steps (4b and 7) are asked once per profile. "Character" steps (1 and 3) are asked for each character.
+- The "shared" steps (4b, 4c and 7) are asked once per profile. "Character" steps (1 and 3) are asked for each character.
 - Step 4b saves nothing of its own: the row reads and writes the game's switch. The first run sets enemy plates on. Friendly players are never asked about: that is the game's options only.
 - Which modules are on isn't asked: everything is on, and a part is switched off later in the settings.
 - Step 5: the row "How it shows" as cards with a sentence each, under three pictures: before, during and a while after (a fight,

@@ -25,6 +25,7 @@ Each item: do it, `/shards errors`, delete the line.
 - [ ] Setup: the cross, Escape and B on the first step ask first, starting on "Keep going" with a pad; a fight, the chat and the last step don't ask; after a fight it is back
 - [ ] Setup opened with the character, a vendor, the bags, the map or the settings open: all of them close, without "blocked", mouse and pad; they open again as usual
 - [ ] Setup: a step taller than the window scrolls (Done, Where things are), wheel and pad; a short one has no scroll bar
+- [ ] Setup, Tooltips step ("Set up again"): three rows, mouse and pad; a pick is the same in the settings; a player in a capital has a tooltip by default
 - [ ] Setup: the last step reloads (mouse and pad); "Arrange frames" reloads and opens Edit Mode
 - [ ] Handheld: Edit Mode opens without an error, with and without a focus; Blizzard's focus frame has no cast bar of its own, no target of target shows twice
 - [ ] Every Blizzard frame Shards replaces is still gone after a /reload in a fight (unit, party, raid, cast bar, breath bar, buffs, quest tracker)
@@ -72,6 +73,7 @@ Each item: do it, `/shards errors`, delete the line.
 - [ ] Cast bars: bandage, food and drink; breath and fatigue bars
 - [ ] Damage meter: per-second numbers in combat, data keeps coming with Blizzard's windows hidden
 - [ ] Buff Reminders: every class catalogue, poison macro, pet summon, freeze in combat
+- [ ] Tooltips: the mouse leaves a unit for empty ground: only the card fades, no white text without a plate after it
 - [ ] Tooltips: no blink or second fade-in between units, objects and buttons; object card on a herb, vein, locked chest
 - [ ] Chat: timestamps not doubled, whisper sound, join / leave sounds, bubbles follow the right speaker
 
@@ -90,6 +92,7 @@ Each item: do it, `/shards errors`, delete the line.
 - [ ] Character: equip from the swap list, sets, titles; a poison, stone, kit or enchant lights the slots it fits; used from the action bar with the window closed it opens (by the game: `M:HookTargetSource`) with no error in `/shards errors`, not while trading, not with the setting off
 - [ ] Trainer: Train all with too little gold, reagents, pet training
 - [ ] Quests: detail, progress, reward, greeting, gossip; MultiLanguage's panel
+- [ ] Forever Rosetta Stone's translation beside a quest, an NPC's dialogue and a book: fonts, long text scrolls, Options, close and its tab, on the left side of the window too, with a gamepad
 - [ ] World map: window rows, page from a pin, full screen, no taint in a fight
 - [ ] Game menu from the top menu: opens, Log Out and Options work after it
 - [ ] Blizzard's lists in our look: map filters (tick several), zones, right-click on a player (submenus, Set Focus), a long scrolling list
