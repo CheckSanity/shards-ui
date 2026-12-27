@@ -15,6 +15,7 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 ### Fixed
 - Nameplates: the game's plates and names over friendly players keep their own size; before, Shards made them narrower and long names could be cut
 - Top menu: the game menu button works
+- Character window: a poison, stone or armor kit used from the action bar opens it without an error
 - World map: no stray cross beside the eye button (it reset the map filters)
 
 ## 0.2.1 (2026-12-27)

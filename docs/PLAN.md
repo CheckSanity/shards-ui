@@ -85,7 +85,7 @@ Each item: do it, `/shards errors`, delete the line.
 - [ ] The window row's scenarios (WINDOWS.md), one menu window at a time, no "action blocked" in a fight
 - [ ] Spellbook: cast, drag, Update bars, Pet tab, first open in a fight, no flicker on ruRU
 - [ ] Professions: open from the spellbook and the rail, create, enchant an item, the queue, Buy missing
-- [ ] Character: equip from the swap list, sets, titles; a poison, stone, kit or enchant lights the slots it fits
+- [ ] Character: equip from the swap list, sets, titles; a poison, stone, kit or enchant lights the slots it fits; used from the action bar with the window closed it opens (by the game: `M:HookTargetSource`) with no error in `/shards errors`, not while trading, not with the setting off
 - [ ] Trainer: Train all with too little gold, reagents, pet training
 - [ ] Quests: detail, progress, reward, greeting, gossip; MultiLanguage's panel
 - [ ] World map: window rows, page from a pin, full screen, no taint in a fight

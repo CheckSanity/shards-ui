@@ -364,8 +364,8 @@ function M:TargetRule()
   return rule
 end
 
--- targeting started, changed or ended: light the slots it fits, and open
--- the window on its Character tab when it can go on something worn
+-- targeting started, changed or ended: light the slots it fits, and turn an
+-- open window to its Character tab when it can go on something worn
 function M:TargetingChanged()
   local on = self:Targeting()
   self.targetOn = on
@@ -391,17 +391,44 @@ end
 
 function M:ToCharacterTab() self.switchTo("PaperDollFrame") end
 
--- like using it from the bags: the Character tab opens to take the cursor.
--- A frame later, so a window the game opens itself isn't toggled shut.
+local function openOnTarget()
+  local db = M.module and M.module.db
+  return not (db and db.openOnTarget == false)
+end
+
+-- The closed window is opened by the game, never by us: ToggleCharacter from our
+-- code runs its OnShow tainted, which compares the player's secret health
+-- (TextStatusBar). The game opens it itself on ENCHANT_SPELL_SELECTED, but on
+-- this client only for an item used from the bags. The event comes while the
+-- item is being used, too late to say so then: so the source is kept at "bags"
+-- (a secure delegate of Blizzard's), except while trading (the trade slot).
+local trading
+function M:MarkSource()
+  if openOnTarget() and not trading then ItemButtonUtil.MarkItemSelectionFromBag() end
+end
+
+function M:HookTargetSource()
+  local function mark() M:MarkSource() end
+  for _, name in ipairs({ "ClearPendingItemSelectionSource", "ConsumePendingItemSelectionSource", "MarkItemSelectionFromActionBarItem" }) do
+    hooksecurefunc(ItemButtonUtil, name, mark)
+  end
+  local trade = CreateFrame("Frame")
+  trade:RegisterEvent("TRADE_SHOW")
+  trade:RegisterEvent("TRADE_CLOSED")
+  trade:SetScript("OnEvent", function(_, event)
+    trading = event == "TRADE_SHOW"
+    ItemButtonUtil.ClearPendingItemSelectionSource() -- marked again by the hook, unless trading
+  end)
+  mark()
+end
+
+-- the window is open on another tab: to the Character tab, to take the cursor
 function M:OpenForTarget()
-  local db = self.module and self.module.db
-  if db and db.openOnTarget == false then return end
-  if TradeFrame and TradeFrame:IsShown() then return end -- enchanting the trade slot
+  if not openOnTarget() or trading then return end
   C_Timer.After(0, function()
     local cf = _G.CharacterFrame
-    if not (cf and self:Targeting()) then return end
-    if not cf:IsShown() then call(ToggleCharacter, "PaperDollFrame")
-    elseif self.mode ~= "char" then ns:SafeCall("Character:target", M.ToCharacterTab, self) end
+    if not (cf and cf:IsShown() and self:Targeting()) then return end
+    if self.mode ~= "char" then ns:SafeCall("Character:target", M.ToCharacterTab, self) end
   end)
 end
 
@@ -1683,6 +1710,7 @@ local function buildSkin()
   -- action bar, macro, recipe), and whether our window shows or not. A frame
   -- later: the craft hooks note the recipe after the game starts targeting.
   M:HookCrafts()
+  M:HookTargetSource()
   local aim = CreateFrame("Frame")
   aim:RegisterEvent("CURRENT_SPELL_CAST_CHANGED")
   aim:SetScript("OnEvent", function()
@@ -1837,4 +1865,8 @@ function Character:OnEnable()
   M.module = self
   ns.CharacterSkin = M -- /shards character
   Skin:Register("character", "Character (our paper doll)", buildSkin)
+end
+
+function Character:OnSettingChanged(key)
+  if key == "openOnTarget" then ItemButtonUtil.ClearPendingItemSelectionSource() end -- the hook marks it again when on
 end
