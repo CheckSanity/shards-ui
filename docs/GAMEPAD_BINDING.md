@@ -1,6 +1,6 @@
 # Gamepad bar: binding, unbinding and managing
 
-Status: phase A is built (`GamepadBars.lua` "The bar editor"), B to D are open.
+Built: bind, move, swap, clear, from the spellbook and the bags (`GamepadBars.lua` "The bar editor"). Open: section 4.
 Built on what Blizzard's own gamepad UI does (`Blizzard_GamepadActionBars`:
 `ActionBarEditFrame.lua`, `PageUnit.lua`, `ActionBarButton.lua`, `ActionBindingUtil.lua`;
 `Blizzard_Gamepad/Utility/Bindings/HoldBindings.lua`), with only the calls an addon may make.
@@ -52,6 +52,8 @@ only through the cursor calls.
 
 ## 3. The flows (what the player sees)
 
+Manage (3) and page switching are not built yet.
+
 One **bar editor** in Gamepad Bars with three ways in, all the same screen:
 
 1. **Bind** — "put this on the bar" (spellbook X, bag item menu, later mounts / macros / equipment sets).
@@ -70,51 +72,23 @@ While the editor is open:
 | D-pad / X Y B A (with the layer held, or none for the base layer) | that slot: bind what's in hand, or pick up its action (edit), or swap. All 8 are slots on every layer, as in Blizzard's edit mode, so the editor's own controls sit on the other buttons |
 | B on the base layer (when it holds no action, `GetID() == 0`), or Menu (`PADFORWARD`) | close: what's in hand goes back where it came from (edit) or off the cursor (bind) |
 | Y on the base layer (when it holds no action), or View (`PADBACK`) | in hand: **clear** it (off the bar); manage, later: clear the focused slot. A / X on the base layer, when free, do nothing |
-| LB / RB | previous / next page — Phase B (`PageUnit:SetCurrentPage` is not ours to call: needs a safe way) |
+| LB / RB | previous / next page: open (`PageUnit:SetCurrentPage` is not ours to call: needs a safe way) |
 
 Feedback for every press: the slot flashes gold; a line under the card says what happened ("Charge →
 RT + Y", "Swapped with Rend: choose a button for Rend", "Rend cleared", "That button can't take it",
 "Nothing there to move"); a sound per outcome (Blizzard's ability drop / error).
 
-## 4. Implementation (phases)
+## 4. Open
 
-**Phase A — correct core (built)**
-1. `Modifiers`: `held(binding)` = any key of `GetBindingKey(binding, 1)` down (`IsKeyDown`); layer =
-   Blizzard's rule (LT → left, RT → right, both → bottom, none → top). Read on every press and every
-   frame for the highlight. No trigger events.
-2. Input capture: a frame of ours, shown only while the editor is open, takes **every** pad press
-   (triggers included: they must not reach Blizzard, or they switch windows); propagation off; errors
-   end the editor (already in `Pad:Catch` style). Out of combat only; `PLAYER_REGEN_DISABLED` closes it
-   and puts back what is in hand.
-3. Slot resolution: layer → `actionBars[std]` → `GetActionButtonByIndex(i)` → `GetID()`; `0` = not
-   bindable; validity through `C_GamepadUI`; override bars (possess) → pet slot path.
-4. One `Apply(slot)` per press, Blizzard's three outcomes (placed / swapped / refused) by cursor
-   compare; one `PickUp(slot)` for edit; `Clear()`; `Undo()` (keeps `from`).
-5. Bar sync: our mirror redraws a button on `ACTIONBAR_SLOT_CHANGED` (its slot), on page change and
-   when its storage slot changes, not only when `.action` changes. Same for the class buttons.
+- All four layers at full size while editing, with labels ("LT", "RT", "LT+RT") and the page number.
+- Pages: LB / RB, if they are free while the editor holds the pad (Blizzard's targeting uses them outside).
+- Manage mode: a focus on the bar's slots (D-pad within the held layer), the slot's action name and tooltip, Y clears it, undo.
+- More ways in: a key binding "Edit gamepad bar", a row on the Gamepad Bars page; mounts, macros, equipment sets.
+- The pet bar (possess bar slots).
+- In game: bind on each layer and page, swap, clear, refused (passive, wrong type), a fight while editing, bindings after a reload,
+  no `ADDON_ACTION_FORBIDDEN` after a session of editing (`/shards errors`), LB / RB targeting after it. Then the trace goes.
 
-**Phase B — the editor UI**
-6. The card (what's in hand), the result line, the legend (glyphs: hold LT / RT, B, Y, LB / RB).
-7. All four layers shown at full size while editing, labels "—", "LT", "RT", "LT+RT", page number.
-8. Manage mode: a focus on the bar's slots (D-pad moves between slots of the held layer), the slot's
-   action name and tooltip, Y clears it.
-
-**Phase C — ways in**
-9. Spellbook: X Bind, Y menu (Edit action bar, Update old ranks). Bags: Y menu (Bind, Edit). A Shards
-   key binding "Edit gamepad bar". A row on the Gamepad Bars settings page.
-10. Later: mounts, macros, equipment sets, the pet bar (possess bar slots).
-
-**Phase D — checks**
-11. In game, with the trace (`/shards pad` log) until it is settled, then the trace goes:
-    bind on each layer and page; swap; clear; undo; refused (passive, wrong type); combat during edit;
-    pet bar; reload keeps bindings; no `ADDON_ACTION_FORBIDDEN` after a session of editing
-    (`/shards errors`), LB / RB targeting still works after.
-
-## 5. Open question
-
-- LB / RB for pages: free while the editor holds the pad? (Blizzard's targeting uses them outside.)
-
-## 6. Found in game (Phase A)
+## 5. Found in game
 
 - 2026-12-20: `GAMEPADLEFTMOD` / `GAMEPADRIGHTMOD` are bound to `PADLTRIGGER` / `PADRTRIGGER`; layers read right.
 - Base layer X (and other fixed buttons) has `GetID() == 0`: not bindable, as on Blizzard's bar.

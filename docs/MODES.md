@@ -51,7 +51,11 @@ A settings row (or its section, for all its rows) says what the gamepad does wit
 - UI scale: one per screen size. Laptop starts at 80%, Handheld at 96% (`scale` in `ns.Input.sizes`), Monitor follows
   Desktop. On Handheld the screen is then 800 units tall at any resolution, and on a Steam Deck a unit is exactly a pixel.
   The game's own scale is kept for the device (`ShardsDB.global.gameScale`) and put back (`Scale:RestoreGame`).
-- Nothing is read from older formats: there is no release yet, so a changed setting simply starts at its default.
+- An update keeps what people set, from 0.2.2 on. A renamed, moved or reshaped key is carried over in the core (`Core/Database.lua`: the
+  pack may not be loaded), in every saved profile and its `pad` part, before defaults are merged in, and in an imported profile too.
+  It must be safe to run twice, and a value already under the new key wins. There is no such code yet: the first rename adds it.
+- Values equal to the default aren't saved: a new default reaches everyone who never changed that setting. That is fine, and
+  gets a line in `CHANGELOG.md`.
 
 ## Trying Handheld on a PC
 

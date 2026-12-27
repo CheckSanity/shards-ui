@@ -5,7 +5,7 @@ dressing it left a half-empty, unreadable window.
 
 ## 1. API on this client (`_forever_`, 16001)
 
-What the repo has already confirmed (`docs/GROUP_FRAMES.md`, Phase 0; `ClickCasting.lua`,
+What the repo has already confirmed (`docs/GROUP_FRAMES.md` 6; `ClickCasting.lua`,
 `MissingBuffs.lua`):
 
 | API | State | Use |

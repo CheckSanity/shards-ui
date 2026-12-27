@@ -1,6 +1,6 @@
 local ns = Shards -- the core's namespace (this file is part of a load-on-demand pack)
 
--- Click Casting — docs/GROUP_FRAMES.md (Phase 3).
+-- Click Casting — docs/GROUP_FRAMES.md 2.3.
 -- Clicking a unit frame or group tile casts on that unit. A binding is a
 -- mouse button (left, right, middle, 4, 5, wheel up / down) with a modifier
 -- (none, Shift, Ctrl, Alt); it does a spell or an action (target, menu,
@@ -14,7 +14,7 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 --                 OnLeave / OnHide). So a key does its usual job everywhere
 --                 else and casts only while you point at a frame.
 -- Highest rank: a spell stored by name casts the highest rank you know, so
--- a rank learned at the trainer needs nothing (Phase 0: C_Spell resolves a
+-- a rank learned at the trainer needs nothing (C_Spell resolves a
 -- name to the top rank). A fixed rank is stored as that rank's spell ID.
 --
 -- Bindings are per character (spells are per class):
@@ -150,7 +150,7 @@ function M:SetBinding(mod, button, b)
 end
 
 --------------------------------------------------------------------------
--- Spells (this client: C_Spell / C_SpellBook only, Phase 0)
+-- Spells (this client: C_Spell / C_SpellBook only)
 --------------------------------------------------------------------------
 
 local BANK = Enum and Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player or 0

@@ -1,6 +1,6 @@
 local ns = Shards -- the core's namespace (this file is part of a load-on-demand pack)
 
--- Group Mode — docs/GROUP_FRAMES.md (Phase 6, "Group mode").
+-- Group Mode — docs/GROUP_FRAMES.md 2.4.
 -- When you join or leave a group, or enter or leave a dungeon / raid, other
 -- parts of the screen adjust. It never rewrites their saved settings: each
 -- change is a temporary override the other module reads (Chat:Pinned,

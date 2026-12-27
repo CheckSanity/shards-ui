@@ -1,7 +1,6 @@
 # Group frames, click casting and group mode — design
 
-Built (2026-12-11 on); what is left and what to check in game: `PLAN.md`. Phase numbers are kept in section 6: code refers to
-them.
+Built; what is left and what to check in game: `PLAN.md`.
 
 Three modules, one goal: join a group and the UI is ready without touching settings.
 
@@ -50,7 +49,7 @@ Unit Frames keeps player, target, target of target, focus and pet.
 | Incoming heals, absorbs | on | yours bright, others' deep green, overheal cap (existing) |
 | Damage taken | on | the lost chunk lingers as a light segment and drains (0.4 s) — "trail" |
 | Dispellable debuffs | on | own icon slot (`HARMFUL|RAID` group of the game's aura container), so it works in combat; the green ring only out of combat |
-| Debuffs | 3 icons (raid 2) | game's aura container in combat (Phase 0: addons can't read auras in combat); the game decides the order |
+| Debuffs | 3 icons (raid 2) | game's aura container in combat (addons can't read auras in combat); the game decides the order |
 | Your HoTs / shields | healers: a row of small icons with timers (`HELPFUL|PLAYER`) | not per-spell corner squares: those can't be drawn in combat |
 | Target highlight | white ring (existing) | mouseover: raised fill |
 | Aggro | amber `threat` edge glow | `UnitThreatSituation` if available on this client |
@@ -68,11 +67,11 @@ Unit Frames keeps player, target, target of target, focus and pet.
   Solo: hidden (option to show yourself for testing = Preview already does this).
 - Fading ("don't take too much room"):
   - **Out of combat opacity** (default 100%, raid preset 60%) — comes back on hover or combat
-  - ~~Fade healthy members~~ — dropped: health is secret on this client (Phase 0)
+  - ~~Fade healthy members~~ — dropped: health is secret on this client
   - **Compact when idle**: power bars and debuffs hidden out of combat
   - Raid: hide empty groups, groups 6–8 off (switch per group for 20-man)
 - Blizzard: hide `CompactRaidFrameContainer` and `CompactRaidFrameManager`. A small **group tools**
-  button (later phase) gives back ready check, role check, raid marks, convert to raid, everyone assist.
+  button (not built) gives back ready check, role check, raid marks, convert to raid, everyone assist.
 
 ### 2.3 Click casting
 
@@ -144,7 +143,7 @@ always leave room for the row, so nothing moves when a group forms, ends or chan
   (`group:partyRow`), separate from the column's (`group:party`).
 - Compact tile: role icon and the **full name** on the top line (the whole width); health number
   bottom-left; up to 3 debuffs (14 px, no timer numbers) bottom-right inside the bar; HoT icons
-  later (Phase 5).
+  top right.
 - No HUD movement: the player / target cluster already sits above the row's room (see above).
 - Your own Shards player frame stays (option: hide it while the row shows you — off by default).
 
@@ -237,9 +236,9 @@ Click Casting and Group Mode get their own pages.
 
 ---
 
-## 6. What was built
+## 6. What the client allows
 
-**What the client allows** (probed 2026-12-11, 1.60.1)
+(probed 2026-12-11, 1.60.1)
 
 - Threat is readable in combat (`UnitThreatSituation`; nil out of combat).
 - Range is secret: `SetAlphaFromBoolean` / `SetVertexColorFromBoolean` exist, `SetShownFromBoolean` doesn't.
@@ -251,96 +250,12 @@ Click Casting and Group Mode get their own pages.
 - The secure group header works. Wheel bindings: secure `_onenter` → `SetBindingClick(…, "wheelup")` + `type-wheelup`. A binding's
   click arrives **twice** (down and up) when registered for both: register one edge (`AnyDown`, follows `ActionButtonUseKeyDown`).
 
-**Phase 1 — Group Frames: party on a header**
-- Catalogue entry `GroupFrames`; party moved out of Unit Frames
-- Secure header in `Shards_Frames/GroupFrames/GroupFrames.lua` (`ShardsPartyHeader`); tiles are
-      dressed by `ns.UnitFrame:AttachToHeader` from the header's secure init (works for tiles born in combat)
-- Tile v1: name inside in class colour, 2 px class strip, health text, power bar by rule (mana users
-      default; without one the health bar takes the room), role icon for tanks / healers (own plain shield / plus, `Media/Textures/Roles`, scripts/gen-role-icons.js), no level,
-      3 debuffs beside the tile (game's aura row in combat), heals, range (secret → `SetAlphaFromBoolean`)
-- Layout A (left column) as desktop preset 250 × 34 + 4; Edit Mode mover `group:party`
-- Order: role (`groupBy = ASSIGNEDROLE`) / group / name; "Show yourself"; "Show when solo" (your tile alone outside a party, for testing click casting and the look)
-- Preview: 5 sample members (healer you, tank, hunter with removable debuffs, warlock out of range, dead mage)
+## 7. Decided, so it isn't tried again
 
-**Phase 2 — row layout and a fixed HUD**
-- Layout B (row above bars): "Party layout" Column / Row above bars, row sizes from the preset,
-      compact tile (`compact` layout: full-width name on top, number bottom-left, debuffs
-      `position = "inside"` bottom-right)
-- One fixed HUD: Unit Frames, Cast Bars and Hawks defaults raised 64 px (handheld 70) so the row
-      always fits; a lift that moved them while the row showed was built and dropped (frames jumping
-      when a group forms felt wrong). Saved positions from Edit Mode are kept as they are.
-- Core `ns.Context` (`Shards/Core/Context.lua`): solo / party / raid × world / dungeon / raid / pvp,
-      `GROUP_CONTEXT_CHANGED` after 0.5 s (for Group Mode)
-
-**Phase 3 — Click Casting**
-- Engine (`Shards_Frames/ClickCasting/ClickCasting.lua`): per-character bindings
-      (`ShardsCharDB.clickCasting`) → secure attributes on every frame in `ns.UnitFrame.all`
-      (group tiles and unit frames, "Frames" chips); Left / Right / Middle / 4 / 5 and wheel × none /
-      Shift / Ctrl / Alt; wheel through `SetBindingClick` in secure OnEnter, cleared on OnLeave / OnHide;
-      applied out of combat (a tile born mid-fight gets its bindings when combat ends)
-- Spells from `C_SpellBook` by spellbook line (passives left out): stored by name = highest rank;
-      a fixed rank is stored as its spell ID; amber dot + tooltip when a higher rank is known
-- Settings page: 7 × 4 grid (`ClickCastingConfig.lua`); click = picker panel (rank chips, action
-      chips, then your spells in one column per spellbook tab, 14 rows a column), right-click = clear,
-      drop a spell from the spellbook or an action button
-- Suggested sets for Priest, Druid, Paladin, Shaman (first known spell of each slot's list);
-      healers get theirs on first use, others target / menu; "Use suggested" and "Clear" buttons
-- Hover keys: "Keys" section, "Add key" takes the next key press (up to 8, per character); each key is a
-      column bound per modifier like a mouse button, set on the frame only while the mouse is over it
-      (secure OnEnter), so it keeps its normal job elsewhere; right-click its name to remove it
-- Bindings panel (`ClickCastingHint.lua`), "Show bindings": Holding a modifier (default: hold Shift /
-      Ctrl / Alt over a frame to see just those lines) / After a pause (0.6 s rest) / Always / Never. Docked
-      to the party block (right of the column past the debuffs, centred above the row) so it stays put
-      between tiles; above the frame for player / target frames
-- Spell picker docked to the right screen edge (never covers the grid)
-- Player / target / focus / pet frames: click casting off by default (party frames on)
-
-**Phase 4 — Raid**
-- One header per group (`ShardsRaid<g>Header`, `Shards_Frames/GroupFrames/Raid.lua`), rows of 5
-      compact tiles; "Raid layout" Grid / Healer block, each its own Edit Mode spot
-- Groups shown (chips 1–8), "Close up empty groups" (re-stacked after roster changes, out of
-      combat), 20 / 40 tile sizes switched by raid size (out of combat), raid power / health text / debuffs
-- Hide `CompactRaidFrameContainer` (on); hide `CompactRaidFrameManager` raid tools (off: leaders use it)
-- Preview: "Preview shows" Party / Raid 20 / Raid 40 (sample raids placed like real groups)
-- Side layout (default): groups as columns beside the quest tracker
-
-**Phase 5 — indicators and fading**
-- Party / raid indicator switches (separate: "Party indicators", "Raid indicators"): damage trail,
-      aggro, ready check / res / AFK, leader, raid mark, your HoTs
-- Damage trail: a light bar clipped to the empty part right of the fill, eased down with
-      `StatusBar:SetValue(v, Enum.StatusBarInterpolation.ExponentialEaseOut)` (works with secret
-      health; off where the client lacks the easing)
-- Aggro: amber ring on the tile at threat 2 (faint) / 3 (full); `UnitThreatSituation` is plain in combat
-- Ready check: Shards tick / cross (Media/Textures/Chat) or "?" in the centre, kept 6 s after
-      the check; "Res" instead of "Dead"; "AFK" as the health text. No summon (no API on this client)
-- Leader: own crown icon (scripts/gen-role-icons.js → Roles/leader), faint for assistants; raid
-      marks keep the game's icons (shapes everyone knows)
-- Short buffs ("Your HoTs"): yours, under 10 min (`HELPFUL|PLAYER`, `maxDuration = 600`); count is a
-      setting (party 1–6, default 4; raid 1–4, default 3; compact tiles capped to leave ~50 px for the name).
-      Party column tiles: 12 px in the bottom-right corner; compact tiles (row 12, raid 11 / 10 px):
-      top right, the name ends before them (`HotRoom`). No numbers (swipe only)
-- Long buffs (party column only): anyone's helpful auras of 10 min or more that can expire
-      (Fortitude, Inner Fire, Mark of the Wild; never endless ones: forms, paladin auras, stances; nor a short skip list in
-      `UnitFrame.lua`: Righteous Fury, Might of Stormwind), up to "Long buffs" icons (1–8, default 6), 16 px, outside the tile on the
-      left in two lines centred on its middle (growing left), no numbers or swipe; read out of combat,
-      kept as they were in combat. "Long buffs" switch
-- No aura in both rows: the short row skips anything long. The name / health line moves up just
-      enough to clear the HoT icons (`TextLift`). (Tried first: HoTs at the right end of the text
-      line; long buffs were inside the bottom-left corner for a while.)
-- Debuffs shown: All / Removable (`HARMFUL|RAID`); dispel ring and range opacity moved here
-      from Unit Frames, per party / raid
-- Opacity out of combat per party / raid: the holder fades; combat, hover or preview bring it back
-
-**Phase 6 — setups and Group Mode**
-- Setups on the Group Frames page ("Setup" section): Healer / Tank / Damage buttons; each
-      confirms, lists what it sets, writes those options once and stays unlinked (no "Custom" state,
-      after the raid preset was turned down). Suggested for your class in the section text (priest,
-      druid, paladin, shaman: Healer; warrior: Tank; others: Damage). Click Casting keeps its bindings
-- Group Mode module (`Shards_Interface/GroupMode/GroupMode.lua`, on `ns.Context`); never rewrites
-      another module's saved settings: temporary overrides read by that module, or put back on leaving
-  - Chat: Group tab to the front on joining, first tab on leaving; "Chat in a group": Always shown
-    / Fades / As set (default) (`Chat:Pinned()` reads `pinOverride`; the pin button clears it)
-  - Quest tracker: folds in dungeons and raids (off by default; `QuestTracker:Folded()` reads `foldInside`, its arrow clears it)
-  - Nothing for the meter: "How it shows" on its own page says it all
-  - Nameplates: enemy plates in dungeons and raids (off by default; game setting through SetCVar,
-    put back on leaving)
+- One fixed HUD: a lift that moved the frames while the party row showed was built and dropped (frames jumping when a group forms).
+- HoT icons sit in a corner of the tile; at the right end of the text line didn't work. Long buffs stand outside the tile, not in its corner.
+- No aura is in both rows: the short row skips anything long. Long buffs are read out of combat and kept as they were in it.
+- A setup writes its options once and stays unlinked: no "Custom" state.
+- Click casting: the spell picker is docked to the right screen edge (never over the grid), the bindings panel to the party block
+  (it stays put between tiles). Off by default on player, target, focus and pet frames.
+- Group Mode never rewrites another module's saved settings: overrides that module reads, or something put back on leaving.

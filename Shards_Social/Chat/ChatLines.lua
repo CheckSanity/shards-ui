@@ -170,7 +170,8 @@ local function fold(frame, key, line)
   local f = folds[key]
   if f and now - f.time < FOLD_SECONDS then
     local old = f.line
-    pcall(frame.RemoveMessagesByPredicate, frame, function(entry) return entry and entry.message == old end)
+    -- the predicate gets the line's text; lines Blizzard drew can be secret, those stay
+    frame:RemoveMessagesByPredicate(function(text) return not IsSecret(text) and text == old end)
     f.count = f.count + 1
     line = line .. " |cff" .. M.Hex("textSecondary") .. "×" .. f.count .. "|r"
     f.time, f.line = now, line

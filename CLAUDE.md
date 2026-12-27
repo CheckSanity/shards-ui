@@ -47,7 +47,9 @@
   screen size (monitor / laptop / handheld), `ns.Input:Layout()` whose sizes (`desktop`, also for monitor and laptop, or
   `handheld`); all fixed at load. A module or a settings row / section for one input only says `only = "desktop"`, `"pad"` or a
   size. `padDefaults` in `ns:NewModule`: defaults that differ with a pad.
-- No release yet, one user: don't write code that carries over old settings, profiles or renamed keys.
+- Released, people have saved settings: what 0.2.2 or later saved must survive an update. Renaming, moving or changing the format of
+  a saved key (profile, `profile.pad`, `ShardsDB.global`, `ShardsCharDB`) comes with code that carries the old value over
+  (docs/MODES.md "What is saved"). Formats older than 0.2.2, and keys that never shipped, need nothing.
 - Protected frames: never modify in combat; use `ns:RunAfterCombat(fn)`.
 - Taint: never `Hide()` / `SetParent()` a Blizzard Edit Mode frame (`frame.system`) from our code — its
   Blizzard hide code then runs tainted and breaks the chat and gamepad targeting; use alpha 0 + mouse off, or `ns:Park(frame)` to put it away for good

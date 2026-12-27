@@ -168,7 +168,7 @@ function Mixin_:BuildState()
     s.dispel = self.dispelNow
   end
   if L.highlightTarget then s.isTarget = Plain(UnitIsUnit(unit, "target")) end
-  -- group tile indicators (Phase 5): only plain answers are used
+  -- group tile indicators: only plain answers are used
   if L.aggro and UnitThreatSituation then s.threat = Plain(UnitThreatSituation(unit)) end
   if L.status then
     s.afk = UnitIsAFK and Plain(UnitIsAFK(unit)) or nil

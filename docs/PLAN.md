@@ -16,9 +16,9 @@ How things fit together: `ARCHITECTURE.md`. Primary client: `_forever_` (interfa
 
 Each item: do it, `/shards errors`, delete the line.
 
-### Before 0.2.1: what changed since 0.2.0
+### New since 0.2.0: released in 0.2.1 and 0.2.2, not checked yet
 
-**The last fixes (2026-12-27)**
+**Setup, questions, Edit Mode, Handheld**
 - [ ] Pad: Screen size > Monitor: the question has the focus at once, D-pad goes between OK and Cancel, A on OK reloads into Monitor, B and Cancel go back to the settings
 - [ ] Pad: the other questions: "Gamepad UI is now on", Reset profile, a new profile's name; with the mouse as well
 - [ ] Pad: switching a profile or "Reload UI" (Y in the settings): reloads, or asks once more and then reloads
@@ -44,6 +44,14 @@ Each item: do it, `/shards errors`, delete the line.
 - [ ] Desktop: chat and loot feed stop short of the player and pet frames; the feed's money never runs into the filter buttons
 - [ ] Handheld: the wider chat stays clear of the gamepad bars (16:10 and 16:9)
 
+**Performance**
+- [ ] Memory and frame rate over several fights without /reload (Performance window; `/run collectgarbage("collect")` after a fight: back near the start). Same looks: debuffs on nameplates (new mob, target change, pull of many), auras on target and party in and out of a fight, action bar cooldowns / glow / counts / macros, quest distances, arrow, timers and order
+- [ ] Top Strip: the Performance button opens and closes its window, its icon is white while on; the cross closes it, also after a drag and after /reload; the window stays after /reload, moves by its title, no hitch in a fight
+
+### Not released yet
+
+- [ ] Chat: someone says the same thing twice within a minute: one line with ×2, the earlier one is gone; also in a window with secret messages (after a dungeon), without an error
+
 ### Everything else, as you come across it
 
 **Everywhere**
@@ -56,10 +64,8 @@ Each item: do it, `/shards errors`, delete the line.
 - [ ] Buff row: weapon enchants with their time and charges
 - [ ] Quest list: a timed quest shows its countdown, a failed one says so; Abandon from the list and the map panel
 - [ ] Profession rank: object card on a herb or vein, trainer's footer
-- [ ] Zone colour (sanctuary, contested) on the minimap and Top Strip; tooltips hidden in cities
+- [ ] Zone colour (sanctuary, contested) on the minimap and Top Strip; "Other players" off hides their tooltips in cities
 - [ ] Top Strip: "Talent points" when there are some to spend
-- [ ] Memory and frame rate over several fights without /reload (Performance window; `/run collectgarbage("collect")` after a fight: back near the start). Same looks: debuffs on nameplates (new mob, target change, pull of many), auras on target and party in and out of a fight, action bar cooldowns / glow / counts / macros, quest distances, arrow, timers and order
-- [ ] Top Strip: the Performance button opens and closes its window, its icon is white while on; the cross closes it, also after a drag and after /reload; the window stays after /reload, moves by its title, no hitch in a fight
 - [ ] Chat: the channel pill follows `/g`, `/p`, a reply; Shift-click links from bags, spellbook, quests, the item window
 - [ ] Action bars: count, charges, range, usable and active state, cooldowns, macro names; the same on the gamepad bars
 - [ ] Character: reputation (watch, at war, inactive, fold), skills (fold, unlearn: cancel it), pet page
@@ -115,27 +121,27 @@ Each item: do it, `/shards errors`, delete the line.
 - Names for the pad's buttons per controller (PlayStation, `labelStyle`) where Blizzard's glyphs aren't used
 
 **Frames**
-- Focus target; resting mark on the player frame; other class resources; size per unit; portraits (off by default)
+- Focus target; other class resources; portraits (off by default)
 - Group frames: compact when idle, group tools button, raid pets, raid debuff priorities
 - Click casting: two modifiers at once, macros, a way with the pad
 - Cast bars: hide Blizzard's per bar, time format
-- Auras: weapon enchants first, debuffs in a row of their own, filters and highlights
+- Auras: debuffs in a row of their own, filters and highlights
 
 **Action bars**
 - Drawers: choose the icon, fill by themselves (food, professions, travel), stand anywhere
 - Dots on what differs from "All bars", with a reset; pulsing autocast edge
-- Gamepad: bar editor phases B to D (GAMEPAD_BINDING.md), possess bar, cast and proc glow
+- Gamepad: what is open in the bar editor (GAMEPAD_BINDING.md 4), possess bar, cast and proc glow
 
 **Combat**
-- Nameplates: out of range 45%, pet's debuffs, totem icon, crowd control, buffs you can remove, quest mobs, low-health tint, a
+- Nameplates: out of range 45%, pet's debuffs, totem icon, crowd control, quest mobs, low-health tint, a
   clearer soft target with the pad
 - Meter: spell breakdown, deaths, past fights; end-of-fight line, report to chat, second window
-- Buff Reminders: per-check "only in a group / instance", group view, consumables, spec from talents
+- Buff Reminders: per-check "only in a group / instance", group view, elixirs and flasks, spec from talents
 - Cooldown tracker: a list of your spells, charges, low-health and interrupt notices
 - Hawks anchored to the pet frame
 
 **Items**
-- Bags: tags, category rules, a whole category to the bank, one grid / by bag, own sort, bag and gear upgrade hints, red tint on
+- Bags: tags, category rules, a whole category to the bank, one grid / by bag, own sort, a hint when a bag is an upgrade, red tint on
   what you can't use, the account bank away from the bank
 - Loot: "make room" when the bags are full, items to ignore
 - Comparison: hand-edited weights, on-use trinkets, hit cap, "Pass" when a group member needs it
@@ -148,7 +154,7 @@ Each item: do it, `/shards errors`, delete the line.
 - World map: the quest log alone on L, zone levels in the path, a Wowhead link
 - Chat: whisper threads, folded system lines, gold-seller filter, Trade tab, own tabs and highlight colours; with the pad: quick
   phrases, links and names
-- Emotes: choose and reorder, own lines. Tooltips: a group member's zone, a player's item level
+- Emotes: choose and reorder, own lines. Tooltips: a player's item level
 - Minimap zoom with the pad
 
 ## 4. Later: retail (Midnight, 120100)

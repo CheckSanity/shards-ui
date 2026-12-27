@@ -1,6 +1,6 @@
 local ns = Shards -- the core's namespace (this file is part of a load-on-demand pack)
 
--- Group Frames, raid part — docs/GROUP_FRAMES.md (Phase 4).
+-- Group Frames, raid part — docs/GROUP_FRAMES.md.
 -- Raid tiles are compact unit frames made by the game's secure group headers.
 --
 -- Order ("raidArrange"):

@@ -1,7 +1,7 @@
 local ns = Shards -- the core's namespace (this file is part of a load-on-demand pack)
 
--- Group Frames — docs/GROUP_FRAMES.md (Phase 1: party on a header; Phase 2:
--- party row above the action bars; Phase 4: raid, in Raid.lua).
+-- Group Frames — docs/GROUP_FRAMES.md (the party: column, or row above the
+-- action bars; the raid is in Raid.lua).
 -- The game's SecureGroupHeaderTemplate owns the tiles: it makes one per
 -- member, gives each its unit and sorts them, in combat too. Each tile is a
 -- secure unit button the header builds; Lua dresses it as an ns.UnitFrame
@@ -457,7 +457,7 @@ function M:CreateHeader(L)
   self:WatchVisibility(true)
 end
 
--- in a party (not a raid: Blizzard's raid frames stay until Phase 4); solo
+-- in a party (not a raid: Raid.lua); solo
 -- only with "Show when solo"
 function M:Visibility()
   return "[group:raid] hide; [group:party] show; " .. (self.db.showSolo and "show" or "hide")

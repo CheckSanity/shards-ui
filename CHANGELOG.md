@@ -5,6 +5,9 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+### Fixed
+- Chat: a repeated message now replaces the earlier line and shows a count (×2, ×3); before, the earlier lines stayed. It also no longer causes an error when the window holds messages the game keeps secret
+
 ## 0.2.2 (2026-12-27)
 
 ### Added
