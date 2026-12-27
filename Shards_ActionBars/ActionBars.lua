@@ -878,20 +878,12 @@ local STATUS_BARS = {
   "MainMenuExpBar", "ReputationWatchBar", "MainMenuBarMaxLevelBar", "StatusTrackingBarManager",
 }
 -- replaced by Bags
-local BAG_BUTTONS = {
-  "BagsBar", "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot",
-  "CharacterBag3Slot", "KeyRingButton", "BagBarExpandToggle",
-}
+local BAG_CONTAINERS = { "BagsBar" }
 local BLIZZARD_BUTTONS = {
   { "ActionButton", 12 }, { "MultiBarBottomLeftButton", 12 }, { "MultiBarBottomRightButton", 12 },
   { "MultiBarRightButton", 12 }, { "MultiBarLeftButton", 12 }, { "StanceButton", 10 },
   { "ShapeshiftButton", 10 }, { "PetActionButton", 10 }, { "PossessButton", 2 },
   { "MultiBar5Button", 12 }, { "MultiBar6Button", 12 }, { "MultiBar7Button", 12 },
-}
-local MICRO_FALLBACK = {
-  "CharacterMicroButton", "SpellbookMicroButton", "TalentMicroButton", "QuestLogMicroButton",
-  "SocialsMicroButton", "WorldMapMicroButton", "MainMenuMicroButton", "HelpMicroButton",
-  "LFGMicroButton", "GuildMicroButton", "CollectionsMicroButton", "PVPMicroButton",
 }
 
 local function hideFrame(frame)
@@ -970,6 +962,24 @@ local CONTROLLER_EVENTS_DROP = { -- ActionBarController (keeps UPDATE_EXTRA_ACTI
   "PET_BATTLE_CLOSE", "PET_BATTLE_OPENING_START", "SETTINGS_LOADED",
 }
 
+-- Everything inside an invisible bar stops taking the mouse. By walking it, not by
+-- the buttons' names: a button missing from a list shows its tooltip and opens its
+-- window through our action bars.
+local function deafen(frame)
+  for _, child in ipairs({ frame:GetChildren() }) do
+    child:EnableMouse(false)
+    deafen(child)
+  end
+end
+
+local function hideContainers(names)
+  for _, name in ipairs(names) do
+    local frame = _G[name]
+    quietHide(frame)
+    if frame and ghosted[frame] then deafen(frame) end
+  end
+end
+
 local function dropEvents(frame, events)
   if not (frame and frame.UnregisterEvent) then return end
   for _, e in ipairs(events) do pcall(frame.UnregisterEvent, frame, e) end
@@ -1029,14 +1039,11 @@ function M:HideBlizzard()
     end
   end
   if ns:IsModuleActive("Strip") then -- Top Strip has the menu and the XP / reputation bar
-    for _, name in ipairs(MICRO_CONTAINERS) do quietHide(_G[name]) end
+    hideContainers(MICRO_CONTAINERS)
     for _, name in ipairs(STATUS_BARS) do quietHide(_G[name]) end
-    for _, name in ipairs(type(MICRO_BUTTONS) == "table" and MICRO_BUTTONS or MICRO_FALLBACK) do
-      quietHide(_G[name])
-    end
   end
   if ns:IsModuleActive("Bags") then -- Bags has its own bag buttons
-    for _, name in ipairs(BAG_BUTTONS) do quietHide(_G[name]) end
+    hideContainers(BAG_CONTAINERS)
   end
   -- the gryphons (end caps) and the bar art: their names differ per client,
   -- and some are re-shown by the game, so hide each and keep it hidden

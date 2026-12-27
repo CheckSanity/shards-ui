@@ -163,7 +163,10 @@ function Mixin_:BuildState()
     end
     s.role = role
   end
-  if L.dispel then s.dispel = hasDispellable(unit) end
+  if L.dispel then
+    if self.readAuras ~= false then self.dispelNow = hasDispellable(unit) end
+    s.dispel = self.dispelNow
+  end
   if L.highlightTarget then s.isTarget = Plain(UnitIsUnit(unit, "target")) end
   -- group tile indicators (Phase 5): only plain answers are used
   if L.aggro and UnitThreatSituation then s.threat = Plain(UnitThreatSituation(unit)) end
@@ -1154,6 +1157,7 @@ function Mixin_:UpdateAuras()
   if self.previewState then return end
   self:CheckUnitIdentity()
   local gen = self.unitGen or 0
+  self.aurasGen, self.aurasCombat = gen, InCombatLockdown()
   for key, row in pairs(self.auraRows) do
     local fresh = row.listGen ~= gen -- first look at this unit
     row.listGen = gen
@@ -1477,6 +1481,9 @@ function Mixin_:ShowAuraBox(row)
     startDebugWatch()
   end
   local box = row.box
+  -- shown for this unit already: it follows the auras by itself
+  if row.boxOn and row.boxGen == (self.unitGen or 0) and box.GetUnit and box:GetUnit() == self.unit then return true end
+  row.boxOn = true
   if box:GetParent() ~= self then
     box:SetParent(self)
     box:SetFrameLevel(self:GetFrameLevel() + 5)
@@ -1498,7 +1505,8 @@ end
 
 function Mixin_:HideAuraBox(row)
   local box = row.box
-  if box then
+  if box and row.boxOn ~= false then
+    row.boxOn = false
     if not boxParking then boxParking = CreateFrame("Frame"); boxParking:Hide() end
     if box:GetParent() ~= boxParking then box:SetParent(boxParking) end
     box:Hide()
@@ -1526,7 +1534,10 @@ function Mixin_:SyncVisibility()
   end
 end
 
-function Mixin_:UpdateAll()
+-- keepAuras: health, power and the like moved. The auras (a table for each,
+-- several times a second in a fight) are read again only when they may differ:
+-- another unit, or a fight began or ended (they become hidden or readable).
+function Mixin_:UpdateAll(keepAuras)
   if self.previewState then
     self:Render(self.previewState)
     for key, row in pairs(self.auraRows) do
@@ -1537,18 +1548,29 @@ function Mixin_:UpdateAll()
     return
   end
   if self.comboRow then self:RenderCombo() end
+  if keepAuras then
+    self:CheckUnitIdentity()
+    keepAuras = self.aurasGen == (self.unitGen or 0) and self.aurasCombat == InCombatLockdown()
+  end
+  self.readAuras = not keepAuras
   local s = self:BuildState()
   if s then
     if not self:IsShown() then self:SyncVisibility() end -- backup for the unit watch
     self:Render(s)
-    self:UpdateAuras()
+    if not keepAuras then self:UpdateAuras() end
   elseif self:IsShown() then
     self:SyncVisibility() -- unit is gone: don't leave stale data on screen
   end
 end
 
+local KEEP_AURAS = { UNIT_HEAL_PREDICTION = true, UNIT_ABSORB_AMOUNT_CHANGED = true, UNIT_THREAT_SITUATION_UPDATE = true }
+for _, list in ipairs({ HEALTH_EVENTS, POWER_EVENTS }) do
+  for _, e in ipairs(list) do KEEP_AURAS[e] = true end
+end
+
 function Mixin_:OnEvent(event, unit, arg2, arg3)
   if self.previewState then return end
+  if KEEP_AURAS[event] then return self:UpdateAll(true) end
   if event:sub(1, 15) == "UNIT_SPELLCAST_" then
     if self.costBar and self.layout.castCost then self:OnCastEvent(event, arg2, arg3) end -- (castGUID, spellID)
   elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
@@ -1574,7 +1596,8 @@ function Mixin_:OnUpdate(elapsed)
   self.elapsed = (self.elapsed or 0) + elapsed
   if self.elapsed < POLL then return end
   self.elapsed = 0
-  if not self.previewState then self:UpdateAll() end
+  -- targettarget has no aura events; the others only poll their range
+  if not self.previewState then self:UpdateAll(self.unit ~= "targettarget") end
 end
 
 local HEAL_EVENTS = { "UNIT_HEAL_PREDICTION", "UNIT_ABSORB_AMOUNT_CHANGED" }

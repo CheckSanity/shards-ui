@@ -5,6 +5,8 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 --   QuestData:Collect(keep)  every quest in the log (keep(id, index, timers)
 --                            may leave some out), with zone, level, tags,
 --                            objectives, deadline, distance and bearing
+--   QuestData:Locate(list)   only the distance and bearing of those quests, from
+--                            where you are now; false: read them again
 --   QuestData.Difficulty(level)  r, g, b of the game's difficulty colour
 --   QuestData.TurnInName(id)     who to hand it to (Questie, when present)
 --   QuestData.IsWatched(id)
@@ -35,8 +37,11 @@ function QD.ObjectiveName(text)
   return s
 end
 
--- the finisher's name, from Questie when it's there (internal: guarded)
+-- the finisher's name, from Questie when it's there (internal: guarded);
+-- kept: Questie builds the whole quest and NPC for each question
+local turnIn = {}
 function QD.TurnInName(id)
+  if turnIn[id] then return turnIn[id] end
   if not QuestieLoader then return nil end
   local ok, name = pcall(function()
     local db = QuestieLoader:ImportModule("QuestieDB")
@@ -47,7 +52,8 @@ function QD.TurnInName(id)
       return npc and npc.name
     end
   end)
-  return ok and name or nil
+  turnIn[id] = ok and name or nil
+  return turnIn[id]
 end
 
 -- player and quest positions in world coordinates (north, west), or nil
@@ -59,17 +65,25 @@ local function playerWorld()
   return n, w
 end
 
-local function questWorld(id)
-  if not (C_QuestLog.GetNextWaypointForMap and C_Map and C_Map.GetBestMapForUnit and C_Map.GetWorldPosFromMapPos) then return nil end
-  local map = C_Map.GetBestMapForUnit("player")
-  if not map then return nil end
+local function playerMap()
+  return C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player") or nil
+end
+
+-- places: [quest ID] = its mark on the map (one read of the map for every quest)
+local function mapPlaces(map)
+  local out = {}
+  for _, q in ipairs(map and C_QuestLog.GetQuestsOnMap and C_QuestLog.GetQuestsOnMap(map) or {}) do
+    if q.questID and not out[q.questID] then out[q.questID] = q end
+  end
+  return out
+end
+
+local function questWorld(id, map, places)
+  if not (map and C_QuestLog.GetNextWaypointForMap and C_Map.GetWorldPosFromMapPos) then return nil end
   local ok, x, y = pcall(C_QuestLog.GetNextWaypointForMap, id, map)
   if not ok or not x or not y then
-    if C_QuestLog.GetQuestsOnMap then
-      for _, q in ipairs(C_QuestLog.GetQuestsOnMap(map) or {}) do
-        if q.questID == id then x, y = q.x, q.y break end
-      end
-    end
+    local place = places[id]
+    x, y = place and place.x, place and place.y
   end
   if not x or not y then return nil end
   local okW, _, pos = pcall(C_Map.GetWorldPosFromMapPos, map, CreateVector2D(x, y))
@@ -88,12 +102,35 @@ function QD.Timers()
   return out
 end
 
+-- world distance and bearing, else the game's rough distance
+local function locate(q, pn, pw)
+  q.dist, q.bearing = nil, nil
+  if pn and q.north then
+    local dn, dw = q.north - pn, q.west - pw
+    q.dist = math.sqrt(dn * dn + dw * dw)
+    q.bearing = math.atan2(dw, dn)
+  elseif C_QuestLog.GetDistanceSqToQuest then
+    local d2 = Plain(C_QuestLog.GetDistanceSqToQuest(q.id))
+    if d2 and d2 > 0 then q.dist = math.sqrt(d2) end
+  end
+end
+
+function QD:Locate(list)
+  if playerMap() ~= list.map then return false end
+  local pn, pw = playerWorld()
+  for _, q in ipairs(list) do locate(q, pn, pw) end
+  return true
+end
+
 -- keep(id, timers): nil keeps every quest
 function QD:Collect(keep)
   local list = {}
   local zone
   local n = (C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetNumQuestLogEntries()) or 0
   local pn, pw = playerWorld()
+  local map = playerMap()
+  local places = mapPlaces(map)
+  list.map = map
   local timers = QD.Timers()
   local now = GetTime()
   for i = 1, n do
@@ -133,19 +170,9 @@ function QD:Collect(keep)
           local link, tex = GetQuestLogSpecialItemInfo(i)
           if link then q.item, q.itemIcon = link, tex end
         end
-        -- where: world distance and bearing, else the game's rough distance
-        if pn then
-          local qn, qw = questWorld(id)
-          if qn then
-            local dn, dw = qn - pn, qw - pw
-            q.dist = math.sqrt(dn * dn + dw * dw)
-            q.bearing = math.atan2(dw, dn)
-          end
-        end
-        if not q.dist and C_QuestLog.GetDistanceSqToQuest then
-          local d2 = Plain(C_QuestLog.GetDistanceSqToQuest(id))
-          if d2 and d2 > 0 then q.dist = math.sqrt(d2) end
-        end
+        q.north, q.west = questWorld(id, map, places)
+        if not q.west then q.north = nil end
+        locate(q, pn, pw)
         table.insert(list, q)
       end
     end

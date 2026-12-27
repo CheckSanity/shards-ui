@@ -652,7 +652,7 @@ function M:OnUpdate(elapsed)
       if r.delay > 0 then
         r.delay = r.delay - elapsed
         moving = true
-      else
+      elseif r.y ~= r.ty or r.a ~= r.ta then -- (a row at rest costs nothing)
         if r.y ~= r.ty then r.y = approach(r.y, r.ty, 16, elapsed) end
         if r.a ~= r.ta then
           local step = elapsed / 0.15

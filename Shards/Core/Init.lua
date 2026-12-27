@@ -81,12 +81,14 @@ do
 end
 
 -- Calls fn(...) and logs (instead of raising) any error. Returns ok, results...
+-- Runs for every event and ticker: no table per call (the results go through finish).
+local function finish(self, context, ok, ...)
+  if not ok then self:LogError(context, (...)) end
+  return ok, ...
+end
+
 function ns:SafeCall(context, fn, ...)
-  local result = { xpcall(fn, errorHandler, ...) }
-  if not result[1] then
-    self:LogError(context, result[2])
-  end
-  return unpack(result)
+  return finish(self, context, xpcall(fn, errorHandler, ...))
 end
 
 --------------------------------------------------------------------------

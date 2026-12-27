@@ -18,8 +18,10 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 - The check mark in every list is bright gold instead of dark brown, so you can see it
 
 ### Fixed
+- Less memory and less work in a fight: nameplates, unit frames, action bars, the quest list and the damage meter no longer redo or rebuild what did not change
 - Nameplates: the game's plates and names over friendly players keep their own size; before, Shards made them narrower and long names could be cut
 - Top menu: the game menu button works
+- Action bars: the game's own menu and bag buttons, hidden behind the bottom bar, no longer show tooltips or open windows
 - Character window: a poison, stone or armor kit used from the action bar opens it without an error
 - World map: no stray cross beside the eye button (it reset the map filters)
 

@@ -525,6 +525,19 @@ local function setHotkey(b)
   b.hotkey:SetText(b.showKeybind ~= false and ActionButton.FormatKey(key) or "")
 end
 
+-- count / charges: the game's own display text (item counts, charges,
+-- reagent counts) goes straight to the label, secret or not
+local function setCount(b, action)
+  local display = b.showCount ~= false and C_ActionBar.GetActionDisplayCount(action)
+  if type(display) == "nil" or type(display) == "boolean" then display = "" end
+  b.count:SetText(display)
+end
+
+local function setCurrent(b, action)
+  local current = Plain(C_ActionBar.IsCurrentAction(action)) or Plain(C_ActionBar.IsAutoRepeatAction(action))
+  setLit(b, current and true or false)
+end
+
 local function updateAction(b)
   local action = b.action
   if not action then return end
@@ -542,11 +555,7 @@ local function updateAction(b)
     return
   end
 
-  -- count / charges: the game's own display text (item counts, charges,
-  -- reagent counts) goes straight to the label, secret or not
-  local display = b.showCount ~= false and C_ActionBar.GetActionDisplayCount(action)
-  if type(display) == "nil" or type(display) == "boolean" then display = "" end
-  b.count:SetText(display)
+  setCount(b, action)
 
   b.macro:SetText("")
   if b.showMacro and not Plain(C_ActionBar.IsConsumableAction(action)) then
@@ -556,10 +565,7 @@ local function updateAction(b)
 
   setActionCooldown(b, action)
   setUsable(b, C_ActionBar.IsUsableAction(action))
-
-  local current = Plain(C_ActionBar.IsCurrentAction(action)) or Plain(C_ActionBar.IsAutoRepeatAction(action))
-  setLit(b, current and true or false)
-
+  setCurrent(b, action)
   ActionButton.UpdateRange(b)
   setHotkey(b)
 end
@@ -600,15 +606,27 @@ local function updateClassSpell(b)
   setHotkey(b)
 end
 
+-- your buffs by name and by spell, read once for all buttons (each read of an
+-- aura is a new table); read again after auraStale
+local auraNames, auraSpells, auraStale = {}, {}, true
+local function readAuras()
+  if not auraStale then return end
+  auraStale = false
+  wipe(auraNames); wipe(auraSpells)
+  for i = 1, 40 do
+    local aura = Compat.GetAuraByIndex("player", i, "HELPFUL")
+    if not aura then return end
+    local name, spell = Plain(aura.name), Plain(aura.spellId)
+    if name then auraNames[name] = true end
+    if spell then auraSpells[spell] = true end
+  end
+end
+
 -- buff on the player by name (any rank)
 function ActionButton.PlayerHasAuraNamed(name)
   if not name then return false end
-  for i = 1, 40 do
-    local aura = Compat.GetAuraByIndex("player", i, "HELPFUL")
-    if not aura then return false end
-    if Plain(aura.name) == name then return true end
-  end
-  return false
+  readAuras()
+  return auraNames[name] or false
 end
 
 local function updateSpell(b)
@@ -637,12 +655,8 @@ end
 
 -- Is this spell's buff on the player? (aspects, auras, stances as buffs)
 function ActionButton.PlayerHasAura(spellID)
-  for i = 1, 40 do
-    local aura = Compat.GetAuraByIndex("player", i, "HELPFUL")
-    if not aura then return false end
-    if Plain(aura.spellId) == spellID then return true end
-  end
-  return false
+  readAuras()
+  return auraSpells[spellID] or false
 end
 
 -- Pet bar
@@ -691,6 +705,7 @@ function ActionButton.Update(b)
 end
 
 function ActionButton.UpdateAll(kind)
+  auraStale = true
   for _, b in ipairs(buttons) do
     if not kind or b.kind == kind then
       ns:SafeCall("ActionButton:Update", ActionButton.Update, b)
@@ -721,17 +736,69 @@ function ActionButton.RefreshGrid()
   ActionButton.UpdateAll()
 end
 
-local ACTION_EVENTS = {
-  "PLAYER_ENTERING_WORLD", "ACTIONBAR_SLOT_CHANGED", "ACTIONBAR_UPDATE_STATE",
-  "ACTIONBAR_UPDATE_USABLE", "ACTIONBAR_UPDATE_COOLDOWN", "UPDATE_BINDINGS",
-  "PLAYER_TARGET_CHANGED", "BAG_UPDATE", "UNIT_INVENTORY_CHANGED", "SPELL_UPDATE_CHARGES",
-  "SPELL_UPDATE_USABLE", "START_AUTOREPEAT_SPELL", "STOP_AUTOREPEAT_SPELL",
-  "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED",
-  "ACTIONBAR_SHOWGRID", "ACTIONBAR_HIDEGRID", "UNIT_POWER_FREQUENT",
-  "UPDATE_SHAPESHIFT_FORMS", "UPDATE_SHAPESHIFT_FORM", "UPDATE_SHAPESHIFT_COOLDOWN",
-  "UPDATE_SHAPESHIFT_USABLE", "PET_BAR_UPDATE", "PET_BAR_UPDATE_COOLDOWN", "UNIT_PET",
-  "PET_UI_UPDATE", "PLAYER_TOTEM_UPDATE", "UNIT_AURA",
+-- What each event changes. In a fight several come every frame: they only mark
+-- the parts, and the parts are drawn once, on the next frame (flush).
+--   all      everything on every button
+--   action   everything on the action buttons
+--   state    icon and "in use" glow     count     charges, item counts
+--   cooldown, usable, range, hotkey     spell, pet, totem   those buttons, whole
+local EVENT_PARTS = {
+  PLAYER_ENTERING_WORLD = { "all" },
+  UPDATE_BINDINGS = { "hotkey" },
+  ACTIONBAR_UPDATE_STATE = { "state", "spell" },
+  START_AUTOREPEAT_SPELL = { "state" }, STOP_AUTOREPEAT_SPELL = { "state" },
+  TRADE_SKILL_SHOW = { "state" }, TRADE_SKILL_CLOSE = { "state" },
+  ACTIONBAR_UPDATE_USABLE = { "usable", "spell" }, SPELL_UPDATE_USABLE = { "usable", "spell" },
+  ACTIONBAR_UPDATE_COOLDOWN = { "cooldown", "spell" },
+  SPELL_UPDATE_CHARGES = { "count", "cooldown" },
+  BAG_UPDATE = { "count", "usable" },
+  PLAYER_TARGET_CHANGED = { "state", "usable", "range" },
+  PLAYER_REGEN_ENABLED = { "all" }, PLAYER_REGEN_DISABLED = { "all" },
+  UPDATE_SHAPESHIFT_FORM = { "action", "spell" }, UPDATE_SHAPESHIFT_FORMS = { "action", "spell" },
+  UPDATE_SHAPESHIFT_COOLDOWN = { "spell" }, UPDATE_SHAPESHIFT_USABLE = { "usable", "spell" },
+  PET_BAR_UPDATE = { "pet" }, PET_BAR_UPDATE_COOLDOWN = { "pet" }, PET_UI_UPDATE = { "pet" },
+  PLAYER_TOTEM_UPDATE = { "totem" },
 }
+-- the same, for you only
+local PLAYER_PARTS = {
+  UNIT_POWER_FREQUENT = { "usable" },
+  UNIT_AURA = { "spell" }, -- aspects / auras as buffs
+  UNIT_INVENTORY_CHANGED = { "count", "usable", "state" },
+  UNIT_PET = { "pet" },
+}
+local OTHER_EVENTS = { "ACTIONBAR_SLOT_CHANGED", "ACTIONBAR_SHOWGRID", "ACTIONBAR_HIDEGRID", "CVAR_UPDATE" }
+
+local dirty, anyDirty = {}, false
+
+local function updateParts(b)
+  if dirty.hotkey and b.kind ~= "totem" then setHotkey(b) end
+  if b.kind ~= "action" then
+    if dirty[b.kind] then ActionButton.Update(b) end
+    return
+  end
+  if dirty.action then return ActionButton.Update(b) end
+  local action = b.action
+  if not action or not b.hasAction then return end -- filled: ACTIONBAR_SLOT_CHANGED
+  if dirty.state then
+    b.icon:SetTexture(C_ActionBar.GetActionTexture(action)) -- a macro's icon follows its conditions
+    setCurrent(b, action)
+  end
+  if dirty.count then setCount(b, action) end
+  if dirty.cooldown then setActionCooldown(b, action) end
+  if dirty.usable then setUsable(b, C_ActionBar.IsUsableAction(action)) end
+  if dirty.range then ActionButton.UpdateRange(b) end
+end
+
+local function flush()
+  anyDirty = false
+  if dirty.all then
+    ActionButton.UpdateAll()
+  else
+    auraStale = true
+    for _, b in ipairs(buttons) do ns:SafeCall("ActionButton:Update", updateParts, b) end
+  end
+  wipe(dirty)
+end
 
 local onEvent, onUpdate
 
@@ -749,52 +816,42 @@ function ActionButton:EnableEvents()
   if self.eventFrame then return end
   local events = CreateFrame("Frame")
   self.eventFrame = events
-  for _, e in ipairs(ACTION_EVENTS) do pcall(events.RegisterEvent, events, e) end
-  pcall(events.RegisterEvent, events, "CVAR_UPDATE")
+  for e in pairs(EVENT_PARTS) do pcall(events.RegisterEvent, events, e) end
+  for e in pairs(PLAYER_PARTS) do pcall(events.RegisterUnitEvent, events, e, "player") end
+  for _, e in ipairs(OTHER_EVENTS) do pcall(events.RegisterEvent, events, e) end
   events:SetScript("OnEvent", onEvent)
   events:SetScript("OnUpdate", onUpdate)
 end
 
-onEvent = function(_, event, arg1)
-  ns:SafeCall("ActionButton:" .. event, function()
-    if event == "ACTIONBAR_SLOT_CHANGED" then
-      for _, b in ipairs(buttons) do
-        if b.kind == "action" and (arg1 == 0 or b.action == arg1) then ActionButton.Update(b) end
-      end
-    elseif event == "CVAR_UPDATE" then
-      if arg1 == "countdownForCooldowns" or arg1 == "COUNTDOWN_FOR_COOLDOWNS_TEXT" then
-        ActionButton.UpdateAll() -- Blizzard's "Show Numbers for Cooldowns" changed
-      end
-      if arg1 == "ACTION_BUTTON_USE_KEY_DOWN" or arg1 == "ActionButtonUseKeyDown" then
-        ns:RunAfterCombat(function() for _, b in ipairs(buttons) do ActionButton.ApplyClickMode(b) end end)
-      end
-    elseif event == "ACTIONBAR_SHOWGRID" or event == "ACTIONBAR_HIDEGRID" then
-      ActionButton.dragging = event == "ACTIONBAR_SHOWGRID"
-      ActionButton.RefreshGrid()
-    elseif event == "UNIT_POWER_FREQUENT" then
-      if arg1 == "player" then
-        for _, b in ipairs(buttons) do
-          if b.kind == "action" and b.hasAction then setUsable(b, C_ActionBar.IsUsableAction(b.action)) end
-        end
-      end
-    elseif event:find("^UPDATE_SHAPESHIFT") then
-      ActionButton.UpdateAll("spell")
-      ActionButton.UpdateAll("action")
-    elseif event:find("^PET") or event == "UNIT_PET" then
-      ActionButton.UpdateAll("pet")
-    elseif event == "UNIT_AURA" then
-      if arg1 == "player" then ActionButton.UpdateAll("spell") end -- aspects / auras as buffs
-    elseif event == "PLAYER_TOTEM_UPDATE" then
-      ActionButton.UpdateAll("totem")
-    else
-      ActionButton.UpdateAll()
+local function otherEvent(event, arg1)
+  if event == "ACTIONBAR_SLOT_CHANGED" then
+    for _, b in ipairs(buttons) do
+      if b.kind == "action" and (arg1 == 0 or b.action == arg1) then ActionButton.Update(b) end
     end
-  end)
+  elseif event == "CVAR_UPDATE" then
+    if arg1 == "countdownForCooldowns" or arg1 == "COUNTDOWN_FOR_COOLDOWNS_TEXT" then
+      ActionButton.UpdateAll() -- Blizzard's "Show Numbers for Cooldowns" changed
+    end
+    if arg1 == "ACTION_BUTTON_USE_KEY_DOWN" or arg1 == "ActionButtonUseKeyDown" then
+      ns:RunAfterCombat(function() for _, b in ipairs(buttons) do ActionButton.ApplyClickMode(b) end end)
+    end
+  else -- the grid
+    ActionButton.dragging = event == "ACTIONBAR_SHOWGRID"
+    ActionButton.RefreshGrid()
+  end
+end
+
+onEvent = function(_, event, arg1)
+  local parts = EVENT_PARTS[event] or PLAYER_PARTS[event]
+  if not parts then return ns:SafeCall("ActionButton:event", otherEvent, event, arg1) end
+  for _, part in ipairs(parts) do dirty[part] = true end
+  anyDirty = true
 end
 
 -- cooldown numbers (last minute only) and range, on a light ticker
 local elapsedCd, elapsedRange = 0, 0
 onUpdate = function(_, elapsed)
+  if anyDirty then flush() end
   elapsedCd = elapsedCd + elapsed
   elapsedRange = elapsedRange + elapsed
   if elapsedCd >= 0.1 then

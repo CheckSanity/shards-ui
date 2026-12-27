@@ -867,13 +867,18 @@ local function inThisDungeon(zone, names)
   return false
 end
 
-function M:Refresh()
+-- keep: lay out the quests read last time (only their order or a timer changed)
+function M:Refresh(keep)
   local f = self.frame
   if not f then return end
   local db = self.db
-  local all = self:Order(self:Collect())
-  self:Diff(all)
-  self.list = all
+  local all = keep and self.list
+  if not all then
+    all = self:Order(self:Collect())
+    self:Diff(all)
+    self.list = all
+    self.readAt = GetTime()
+  end
 
   -- which quests show
   local inCombat = InCombatLockdown()
@@ -1058,6 +1063,48 @@ function M:Pointed()
   return f:IsMouseOver(8, -8, -8, 8) or (f.item and f.item:IsShown() and f.item:IsMouseOver()) or false
 end
 
+-- distances changed: sort again; true when the order or the focus is another
+local before = {}
+function M:Reorder()
+  local list, focus = self.list, self.focusId
+  wipe(before)
+  for i, q in ipairs(list) do before[i] = q.id end
+  self:Order(list)
+  if self.focusId ~= focus then return true end
+  for i, q in ipairs(list) do if before[i] ~= q.id then return true end end
+  return false
+end
+
+-- once a second: you moved, timers ran. The log itself is read again when a
+-- quest event says so, and now and then for marks the game moved
+local READ_AGAIN = 10
+function M:TickList(hover)
+  local list, now = self.list, GetTime()
+  if not list then return end
+  local need, timed, late
+  for _, q in ipairs(list) do
+    if q.deadline then
+      timed = true
+      if q.deadline <= now then late = true end -- failed? the log knows
+    end
+    if q.deadline or q.dist then need = true end
+  end
+  if not need then return end
+  local folded = self:Folded()
+  if not hover then
+    if late or now - (self.readAt or 0) >= READ_AGAIN or not QD:Locate(list) then return self:Refresh() end
+    if self:Reorder() then return self:Refresh(true) end
+  end
+  if folded then
+    if timed then self:Refresh(true) end
+    return
+  end
+  -- pointed at: only the countdowns move, so rows don't jump
+  for _, r in ipairs(self.rows) do
+    if r:IsShown() and r.quest and (r.quest.deadline or not hover) then self:SetRight(r, r.quest, r.mode) end
+  end
+end
+
 function M:Tick(elapsed)
   local f = self.frame
   self.acc = (self.acc or 0) + elapsed
@@ -1101,23 +1148,9 @@ function M:Tick(elapsed)
       end
     end
   end
-  -- timers tick and distances change: redraw once a second (while you
-  -- point at the list only the countdowns move, so rows don't jump)
   if self.acc > 1 then
     self.acc = 0
-    local need, timed
-    for _, q in ipairs(self.list or {}) do
-      if q.deadline then timed = true end
-      if q.deadline or q.dist then need = true end
-    end
-    if need and not hover then
-      self:Refresh()
-    elseif timed then
-      for _, r in ipairs(self.rows) do
-        if r:IsShown() and r.quest and r.quest.deadline then self:SetRight(r, r.quest, r.mode) end
-      end
-      if self:Folded() then self:Refresh() end
-    end
+    self:TickList(hover)
   end
 end
 

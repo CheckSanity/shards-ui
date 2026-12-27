@@ -134,11 +134,10 @@ function Plate.Create(parent)
   f.cast:SetScript("OnUpdate", function(bar, elapsed) f:OnCastUpdate(elapsed) end)
 
   -- your debuffs, above the name
-  f.auras = {}
+  f.auras = {} -- our own icons, made when one is needed (PlateMixin:Aura)
   f.auraRow = CreateFrame("Frame", nil, f)
   f.auraRow:SetSize(1, 18)
   f.auraRow:SetPoint("BOTTOM", f.nameRow, "TOP", 0, 2)
-  for i = 1, MAX_AURAS do f.auras[i] = createAura(f.auraRow) end
 
   return f
 end
@@ -514,8 +513,9 @@ end
 
 --------------------------------------------------------------------------
 -- The game's AuraContainer (newer engine): it fills itself from the unit's
--- auras, secret or not, so addon code never reads secret aura data. One box
--- per plate and settings combination; our look on its buttons.
+-- auras, secret or not, so addon code never reads secret aura data; our look
+-- on its buttons. A box makes 10 buttons per group at once and frames are never
+-- freed: plates take one only while their unit may have auras, and give it back.
 --------------------------------------------------------------------------
 
 -- clicks and the camera belong to the world and Blizzard's plate: a frame of
@@ -569,23 +569,28 @@ local function initAuraButton(button, size, kind)
   end)
 end
 
-function PlateMixin:AuraBox(friendly, opts)
-  self.auraBoxes = self.auraBoxes or {}
+-- how a box is built: whose plate, which buffs, how many, how big
+local function boxKey(friendly, opts)
+  return (friendly and "f" or "e") .. ":" .. (opts.enemyBuffs or "all") .. ":"
+    .. math.min(opts.maxDebuffs or 5, MAX_AURAS) .. ":" .. (opts.debuffSize or 18)
+end
+
+local freeBoxes = {} -- [key] = boxes no plate uses now; false: this client has none, the old way
+local boxParking     -- hidden: a box shows itself again on aura changes
+
+local function createBox(key, friendly, opts)
   local size, max = opts.debuffSize or 18, math.min(opts.maxDebuffs or 5, MAX_AURAS)
   local buffs = opts.enemyBuffs or "all"
-  local key = (friendly and "f" or "e") .. ":" .. buffs .. ":" .. max .. ":" .. size
-  local box = self.auraBoxes[key]
-  if box ~= nil then return box or nil end
-  local ok, b = pcall(CreateFrame, "AuraContainer", nil, self.auraRow, "CustomAuraContainerTemplate")
-  if not ok or not b then
-    self.auraBoxes[key] = false -- this client has none: the old way
+  boxParking = boxParking or CreateFrame("Frame")
+  boxParking:Hide()
+  local ok, box = pcall(CreateFrame, "AuraContainer", nil, boxParking, "CustomAuraContainerTemplate")
+  if not ok or not box then
+    freeBoxes[key] = false
     return nil
   end
-  box = b
   noMouse(box)
   pcall(function()
     box:SetFlowLayoutAnchorPoint("BOTTOMLEFT")
-    box:SetFlowLayoutMaximumLineSize(self.w or opts.width or 120)
     box:SetFlowLayoutGrowthDirection(1, 1)
     box:SetFlowLayoutPadding(0, 0, 0, 0)
   end)
@@ -612,34 +617,80 @@ function PlateMixin:AuraBox(friendly, opts)
   if failed then
     -- the game refused a group: log it (above) and use the old way
     box:Hide()
-    self.auraBoxes[key] = false
+    freeBoxes[key] = false
     return nil
   end
-  self.auraBoxes[key] = box
   return box
 end
 
-function PlateMixin:HideAuraBoxes(except)
-  for _, b in pairs(self.auraBoxes or {}) do
-    if b and b ~= except then
-      b:Hide()
-      if b.SetEnabled then pcall(b.SetEnabled, b, false) end
-    end
+-- this plate's box: the one it has, a free one, or a new one; nil: none here
+function PlateMixin:AuraBox(friendly)
+  local key = boxKey(friendly, self.opts)
+  if self.auraBox and self.auraBoxKey == key then return self.auraBox end
+  self:ReleaseAuraBox()
+  local free = freeBoxes[key]
+  if free == false then return nil end
+  local box = free and table.remove(free) or createBox(key, friendly, self.opts)
+  if not box then return nil end
+  box:SetParent(self.auraRow)
+  self.auraBox, self.auraBoxKey, self.auraBoxW = box, key, nil
+  return box
+end
+
+function PlateMixin:ReleaseAuraBox()
+  local box = self.auraBox
+  if not box then return end
+  box:Hide()
+  if box.SetEnabled then pcall(box.SetEnabled, box, false) end
+  box:SetParent(boxParking)
+  local key = self.auraBoxKey
+  if not freeBoxes[key] then freeBoxes[key] = {} end
+  table.insert(freeBoxes[key], box)
+  self.auraBox, self.auraBoxKey = nil, nil
+end
+
+-- could the unit have auras to show? Yes when the game won't say (a fight).
+local function mayHaveAuras(unit)
+  if InCombatLockdown() then return true end
+  for _, filter in ipairs({ "HARMFUL", "HELPFUL" }) do
+    local data, blocked = ns.Compat.GetAuraByIndex(unit, 1, filter)
+    if blocked or type(data) ~= "nil" then return true end
   end
+  return false
+end
+
+-- one of our own icons
+function PlateMixin:Aura(i)
+  local a = self.auras[i]
+  if not a then
+    a = createAura(self.auraRow)
+    self.auras[i] = a
+  end
+  return a
 end
 
 function PlateMixin:UpdateAuras()
   -- the game's container where the client has one
   if self.unit and self.kind ~= "name" and self.opts.debuffs ~= false then
+    local w, size = self.w or self.opts.width or 120, self.opts.debuffSize or 18
+    -- it follows the unit's auras by itself: nothing to do until the plate changes
+    if self.auraBox and not self.auraForce and self.auraBoxW == w then return end
     local friendly = ns.Compat.Friendly(self.unit)
-    local box = self:AuraBox(friendly, self.opts)
+    if not self.auraBox and freeBoxes[boxKey(friendly, self.opts)] ~= false and not mayHaveAuras(self.unit) then
+      for _, a in ipairs(self.auras) do a:Hide() end
+      self.auraRow:SetSize(1, size)
+      return
+    end
+    local box = self:AuraBox(friendly)
     if box then
       for _, a in ipairs(self.auras) do a:Hide() end
-      self:HideAuraBoxes(box)
-      local size = self.opts.debuffSize or 18
+      if self.auraBoxW ~= w then
+        self.auraBoxW = w
+        pcall(box.SetFlowLayoutMaximumLineSize, box, w)
+      end
       box:ClearAllPoints()
-      box:SetPoint("BOTTOMLEFT", self.auraRow, "BOTTOMLEFT", -(self.w or 120) / 2, 0)
-      box:SetSize(self.w or 120, size)
+      box:SetPoint("BOTTOMLEFT", self.auraRow, "BOTTOMLEFT", -w / 2, 0)
+      box:SetSize(w, size)
       self.auraRow:SetSize(1, size)
       if box.SetEnabled then pcall(box.SetEnabled, box, true) end
       -- plate tokens are reused for new mobs: a new unit (or the same token on a
@@ -654,7 +705,7 @@ function PlateMixin:UpdateAuras()
       return
     end
   end
-  self:HideAuraBoxes()
+  self:ReleaseAuraBox()
   local opts = self.opts
   local row = self.auraRow
   if self.kind == "name" or opts.debuffs == false then
@@ -690,7 +741,7 @@ function PlateMixin:UpdateAuras()
   local shown = 0
   for _, data in ipairs(list) do
     shown = shown + 1
-    local a = self.auras[shown]
+    local a = self:Aura(shown)
     a:SetSize(size, size)
     if data.shardsRemovable then
       a.bg:SetColorTexture(Theme:Color("dispel")) -- a buff you can purge or steal
@@ -720,7 +771,7 @@ function PlateMixin:UpdateAuras()
     end
     a:Show()
   end
-  for i = shown + 1, MAX_AURAS do self.auras[i]:Hide() end
+  for i = shown + 1, #self.auras do self.auras[i]:Hide() end
   -- centre the row
   local width = shown * size + math.max(shown - 1, 0) * 2
   row:SetSize(math.max(width, 1), size)
@@ -748,7 +799,7 @@ function PlateMixin:SetUnit(unit, opts, isTarget, kind)
 end
 
 function PlateMixin:ClearUnit()
-  self:HideAuraBoxes()
+  self:ReleaseAuraBox()
   self.unit = nil
   self:StopCast()
   self:SetCombo(nil)
@@ -826,8 +877,8 @@ function PlateMixin:ShowPreview(opts, variant)
   local size = opts.debuffSize or 18
   local n = (opts.debuffs == false or self.kind == "name") and 0 or math.min(v.auras or 0, opts.maxDebuffs or 5)
   local icons = { 136207, 136188, 135975 }
-  for i = 1, MAX_AURAS do
-    local a = self.auras[i]
+  for i = 1, math.max(n, #self.auras) do
+    local a = self:Aura(i)
     if i <= n then
       a:SetSize(size, size)
       a.tex:SetTexture(icons[i])
