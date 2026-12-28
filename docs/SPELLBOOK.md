@@ -64,6 +64,7 @@ What players want from a Classic spellbook, and what Blizzard's book doesn't do:
 | 7 | **Passives** apart: listed after the actives, muted, no cast | they clutter the castable list | ✅ (toggle) |
 | 8 | **Upcoming**: spells you get at a later level | plan the next trainer visit | ✅ when the client provides it |
 | 9 | Pet spells (hunter, warlock) | the pet book is a separate tab in Blizzard's | ✅ own Pet tab |
+| 13 | **Professions** line: what they let you cast (Fishing, Basic Campfire), not counted in "Not on your bars" | the game keeps them outside the book's lines | ✅ |
 | 10 | Cooldown on rows | rarely needed in the book | later (secret check first) |
 | 11 | Trainer cost for upcoming spells (Trainer module data) | plan gold | later |
 | 12 | Gamepad | A casts, X binds, Y edits the bar | ✅ `SpellbookPad.lua` (PAD_FLOW.md 3) |

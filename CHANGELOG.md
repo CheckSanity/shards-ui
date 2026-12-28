@@ -5,7 +5,15 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+### Added
+- Professions: the All page shows each profession's spells (Fishing, Basic Campfire, Find Minerals...). Drag one to your action bar; with a gamepad, move to it and press X to put it on the gamepad bar. The spellbook lists them too, under Professions
+
+### Changed
+- Gamepad: a new professions window. It opens on the list, and the recipe in focus is previewed beside it: what it makes, its stats and the reagents. A opens the recipe, where left / right set how many to make. The buttons are gone: X creates, holding X creates all you can, Y adds to the queue. The queue is now beside the filters over the list
+- Handheld: smaller marks on items in the bags and the bank ("BoE", counts, item level, upgrade arrow)
+
 ### Fixed
+- Character window: Equip on an item from your bags works again, with the mouse and with a gamepad
 - Gamepad: bags opened during a fight take the focus and close with B; before, they stayed on the screen out of reach until the fight ended. Items can be looked at, moved and destroyed there; using or equipping one from the bags has to wait for the end of the fight. The focus button goes between the game and any Shards window opened in a fight, the loot window too
 
 ## 0.2.3 (2026-12-28)

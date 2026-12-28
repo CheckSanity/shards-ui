@@ -35,6 +35,8 @@ local addonName, ns = ...
 --
 -- A widget may carry:
 --   padActions(self) -> { PAD1 = { "Equip", fn }, PAD3 = ... }; without PAD1, A clicks it
+--                           an action with hold = { "all 12", fn }: what holding the key does.
+--                           Both run as the key is let go (the game takes it for a press)
 --   padInfo = true          nothing for A to do (a stat: focus shows its help)
 --   padFocus(self)          the focus landed on it (a list that shows its row's details)
 --   padStep(self, step)     a row of a list that draws only what fits: the next
@@ -55,6 +57,7 @@ local Pad = ns.Pad
 
 local DIRS = { PADDUP = { 0, 1 }, PADDDOWN = { 0, -1 }, PADDLEFT = { -1, 0 }, PADDRIGHT = { 1, 0 } }
 local HOLD_FIRST, HOLD_REPEAT = 0.35, 0.11
+local HOLD_ACTION = 0.6 -- a key held this long does its action's "hold"
 -- Blizzard binds these to its hidden page in such a window: kept quiet
 local MUTED = { "PADRSTICK", "PADFORWARD", "PADBACK" }
 
@@ -139,6 +142,7 @@ end
 -- still: where the list stands is right (the right stick is scrolling it)
 function WalkMixin:Focus(w, still)
   if not w then return end
+  if w ~= self.at then self.pressing = nil end
   self.at = w
   if w.padHome then self.home[w.padHome] = w end
   if not still then self:Reveal(w) end
@@ -328,6 +332,7 @@ function WalkMixin:Prompt(w)
 end
 
 function WalkMixin:Press(key)
+  self.pressing = nil -- another key: the one held does nothing
   local dir = DIRS[key]
   if dir then
     self.held, self.wait = key, HOLD_FIRST
@@ -345,7 +350,25 @@ function WalkMixin:Press(key)
   end
   local cur = self.at
   local a = self:Actions(cur and cur:IsVisible() and cur or nil)[key]
-  if a and a[2] then a[2]() end
+  if not (a and a[2]) then return end
+  if a.hold then self.pressing = { key = key, action = a, since = GetTime(), up = 0 }
+  else a[2]() end
+end
+
+-- how far the key held is (0 to 1); nil: none is
+function WalkMixin:Progress()
+  local p = self.pressing
+  return p and math.min(1, (GetTime() - p.since) / HOLD_ACTION) or nil
+end
+
+-- a key let go: what it does on a press, or held long enough
+function WalkMixin:Release(key)
+  local p = self.pressing
+  if not (p and p.key == key) then return end
+  self.pressing = nil
+  local held = GetTime() - p.since - p.up >= HOLD_ACTION
+  local fn = held and p.action.hold[2] or p.action[2]
+  fn()
 end
 
 function WalkMixin:Hints(cur)
@@ -360,7 +383,13 @@ function WalkMixin:Hints(cur)
     return h
   end
   if InCombatLockdown() and not Pad.Fight:Holds(self.window) then return h end -- our keys rest: only B (Blizzard's) is left
-  for key, a in pairs(self:Actions(cur)) do h[key] = a[1] end
+  for key, a in pairs(self:Actions(cur)) do
+    h[key] = a[1]
+    if a.hold then
+      local full = self.pressing and self.pressing.key == key and self:Progress() == 1
+      h[key] = full and "Release: " .. a.hold[1] or a[1] .. " · hold: " .. a.hold[1]
+    end
+  end
   if self.opts.tabs then h.PADLSHOULDER, h.PADRSHOULDER = "", tabs end
   local back, label = nil, nil
   if self.opts.back then back, label = self.opts.back() end
@@ -371,7 +400,7 @@ end
 
 function WalkMixin:Tick(elapsed)
   if not self:Awake() then
-    self.held = nil
+    self.held, self.pressing = nil, nil
     if self.at and Pad.held == self.at then Pad:Hold(nil) end -- back on it when the window has focus again
     return
   end
@@ -388,6 +417,12 @@ function WalkMixin:Tick(elapsed)
     else
       self.held = nil
     end
+  end
+  -- let go without a word (in a fight there is no binding to tell)
+  local p = self.pressing
+  if p and not IsKeyDown(p.key) then
+    p.up = p.up + elapsed
+    if p.up > 0.15 then self:Release(p.key) end
   end
   self.t = self.t + elapsed
   if self.t < 0.05 then return end
@@ -457,6 +492,8 @@ function Pad:Walk(window, opts)
   self:Ignore(opts.ui)
   local keys = {}
   local function press(key) walk:Press(key) end
+  local function released(key) walk:Release(key) end
+  local function progress() return walk:Progress() end
   for key in pairs(DIRS) do keys[key] = press end
   for _, key in ipairs({ "PAD1", "PAD3", "PAD4", "PADLSHOULDER", "PADRSHOULDER" }) do keys[key] = press end
   for _, key in ipairs(MUTED) do keys[key] = function() end end
@@ -472,6 +509,8 @@ function Pad:Walk(window, opts)
     -- the press after one it handled; only in combat, without bindings, it does.
     self:Window(window, {
       walk = walk,
+      released = released,
+      progress = progress,
       hints = function(cur) return walk:Hints(cur) end,
       hintsInside = opts.hintsInside,
       keys = function() return withBack end,
@@ -482,6 +521,8 @@ function Pad:Walk(window, opts)
   else
   self:Dress(window, {
     walk = walk,
+    released = released,
+    progress = progress,
     when = opts.when,
     footer = opts.footer,
     hints = function(cur) return walk:Hints(cur) end,

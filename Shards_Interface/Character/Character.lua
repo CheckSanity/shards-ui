@@ -1134,7 +1134,7 @@ function M:FillSwap(take, place, label, note)
     Kit:DressButton(k.btn, good and "primary" or "secondary")
     k.btn:SetLabel("Equip", true)
     k.padVerb = "Equip"
-    k.btn.run = function() call(EquipItemByName, item.link, id) end
+    k.btn.run = function() call(C_Item.EquipItemByName, item.link, id) end
     k.btn:Show()
     k:Paint()
     local h = 44

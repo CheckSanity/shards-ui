@@ -22,6 +22,10 @@ ns.ItemTile = ItemTile
 
 local counter = 0
 
+-- the marks on a tile: a handheld's tiles are small, so its marks are too
+local MARKS = ns.Input:Layout() == "handheld" and { chip = 7, chipH = 8, corner = 9, arrow = 9 }
+  or { chip = 8, chipH = 10, corner = 10, arrow = 11 }
+
 local function setGradient(t, orientation, a1, a2, c)
   c = c or 0
   if CreateColor and pcall(t.SetGradient, t, orientation, CreateColor(c, c, c, a1), CreateColor(c, c, c, a2)) then return end
@@ -118,7 +122,7 @@ local function decorate(b)
 
   b.chipBg = over:CreateTexture(nil, "OVERLAY", nil, 3)
   b.chipBg:SetPoint("TOPLEFT", anchor, "TOPLEFT", 1, -1)
-  b.chip = Theme:CreateFontString(over, 8, "OVERLAY")
+  b.chip = Theme:CreateFontString(over, MARKS.chip, "OVERLAY")
   b.chip:SetPoint("TOPLEFT", b.chipBg, "TOPLEFT", 2, -1)
   b.chip:SetShadowOffset(0, 0)
 
@@ -129,11 +133,11 @@ local function decorate(b)
   b.coin:Hide()
 
   -- one corner text for both count and item level (gear never stacks)
-  b.corner = Theme:CreateFontString(over, 10, "OVERLAY", "OUTLINE")
+  b.corner = Theme:CreateFontString(over, MARKS.corner, "OVERLAY", "OUTLINE")
   b.corner:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", -1, 1)
   -- gear verdict (board "Item comparison"): upgrade / sidegrade / not for you
   b.mark = over:CreateTexture(nil, "OVERLAY", nil, 4)
-  b.mark:SetSize(11, 11)
+  b.mark:SetSize(MARKS.arrow, MARKS.arrow)
   b.mark:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", -2, -2)
   b.mark:Hide()
   if b.shCount then b.shCount:SetAlpha(0) end
@@ -258,7 +262,7 @@ function ItemTile.Set(b, item, opts)
   end
   if chip then
     b.chip:SetText(chip)
-    b.chipBg:SetSize((Plain(b.chip:GetStringWidth()) or 10) + 4, 10)
+    b.chipBg:SetSize((Plain(b.chip:GetStringWidth()) or 10) + 4, MARKS.chipH)
   end
   b.chip:SetShown(chip ~= nil)
   b.chipBg:SetShown(chip ~= nil)

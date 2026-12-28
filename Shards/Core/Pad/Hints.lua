@@ -131,6 +131,12 @@ local function buildHintBar()
     local w, h = self.legend:Set(list, maxWidth and maxWidth - 20)
     self:SetSize(w + 20, h + 10)
   end
+  -- a key being held (Walk.lua): how far
+  bar.fill = bar:CreateTexture(nil, "OVERLAY")
+  bar.fill:SetPoint("BOTTOMLEFT")
+  bar.fill:SetHeight(3)
+  bar.fill:SetColorTexture(ns.Theme:Color("windowFocus"))
+  bar.fill:Hide()
   bar:Hide()
   return bar
 end
@@ -189,5 +195,8 @@ function Hints:Show(frame, cur)
     if inside then bar:SetPoint("BOTTOM", frame, "BOTTOM", 0, 14)
     else bar:SetPoint("TOP", frame, "BOTTOM", 0, -8) end
   end
+  local held = opts.progress and opts.progress()
+  bar.fill:SetShown(held ~= nil)
+  if held then bar.fill:SetWidth(math.max(1, bar:GetWidth() * held)) end
   bar:Show()
 end

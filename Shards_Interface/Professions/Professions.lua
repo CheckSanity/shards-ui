@@ -11,7 +11,8 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 --               it: C_TradeSkillUI.OpenTradeSkill); a badge counts what you
 --               can make now that still raises your skill
 --   All         a card per profession (gathering and fishing too): rank, what
---               you can make, cooldowns; other characters' professions
+--               you can make, cooldowns, its spells to drag to your bars; other
+--               characters' professions
 --   list        recipes by category (fold a category with a click), names in
 --               the skill-up colour, cooldown chip, how many you can make;
 --               All / Can make / Skill-up chips, search by name or reagent
@@ -42,6 +43,12 @@ local QUESTION = [[Interface\Icons\INV_Misc_QuestionMark]]
 
 local M = { view = "all", filter = "all", query = "", tab = "recipe", count = 1, closed = {} }
 ns.ProfessionsView = M
+-- what the window says about using it (ProfessionsPad.lua has its own words)
+M.words = {
+  spells = "Drag the icon to your action bar",
+  spell = "Drag it to your action bar",
+  queueEmpty = "Queue is empty. Pick a recipe and press Add to queue.",
+}
 
 --------------------------------------------------------------------------
 -- Small helpers
@@ -171,6 +178,8 @@ local function tabButton(parent, label, onClick)
   c:SetScript("OnClick", onClick)
   return c
 end
+
+M.TabButton = tabButton
 
 local function statusBar(parent, h)
   local b = CreateFrame("StatusBar", nil, parent)
@@ -444,8 +453,38 @@ function M:OverviewCard(i)
     M:Refresh()
   end)
   c.open:SetPoint("BOTTOMLEFT", 12, 12); c.open:SetPoint("BOTTOMRIGHT", -12, 12)
+  c.spells = {}
   o.cards[i] = c
   return c
+end
+
+-- a spell of the profession on its card: drag it to a bar
+function M:CardSpell(c, k)
+  local b = c.spells[k]
+  if b then return b end
+  b = CreateFrame("Button", nil, c)
+  b:SetSize(26, 26)
+  b:SetPoint("BOTTOMRIGHT", -12 - (k - 1) * 30, 12)
+  b.icon = b:CreateTexture(nil, "ARTWORK")
+  b.icon:SetAllPoints()
+  b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  b:RegisterForDrag("LeftButton")
+  b:SetScript("OnDragStart", function(self) D:PickupSpell(self.spell) end)
+  b:SetScript("OnEnter", function(self) ns.Hint:Show(self, self.spell.name, M.words.spell) end)
+  b:SetScript("OnLeave", function(self) ns.Hint:Hide(self) end)
+  c.spells[k] = b
+  return b
+end
+
+function M:FillSpells(c, spells)
+  for k, s in ipairs(spells) do
+    local b = self:CardSpell(c, k)
+    b.spell = s
+    b.icon:SetTexture(s.icon or QUESTION)
+    b:Show()
+  end
+  for k = #spells + 1, #c.spells do c.spells[k]:Hide() end
+  c.open:SetPoint("BOTTOMRIGHT", -12 - #spells * 30, 12)
 end
 
 function M:FillOverview(cur)
@@ -471,6 +510,7 @@ function M:FillOverview(cur)
     local saved = me and me.profs[p.line]
     if not p.window then
       table.insert(facts, { "No recipe window", "textSecondary" })
+      if #p.spells > 0 then table.insert(facts, { self.words.spells, "textSecondary" }) end
     elseif not saved then
       table.insert(facts, { "Open it once to see what you can make", "textSecondary" })
     else
@@ -496,6 +536,7 @@ function M:FillOverview(cur)
       c.facts[k]:SetText(f and f[1] or "")
       if f then c.facts[k]:SetTextColor(Theme:Color(f[2])) end
     end
+    self:FillSpells(c, p.spells)
     c.open.line = p.line
     c.open:SetShown(p.window)
     c:Show()
@@ -550,6 +591,7 @@ function M:BuildProfession(body)
   -- toolbar over the list
   local tb = CreateFrame("Frame", nil, p)
   tb:SetPoint("TOPLEFT"); tb:SetSize(LIST_W, TOOL_H)
+  p.toolbar = tb
   local tbl = Kit:Divider(tb)
   tbl:SetPoint("BOTTOMLEFT"); tbl:SetPoint("BOTTOMRIGHT")
   p.chips = {}
@@ -620,6 +662,7 @@ function M:BuildProfession(body)
   lline:SetWidth(1)
   lline:SetPoint("TOPLEFT", LIST_W, 0); lline:SetPoint("BOTTOMLEFT", LIST_W, 0)
   Theme:Paint(lline, function(t) t:SetColorTexture(Theme:Color("divider")) end)
+  p.line = lline
 
   -- detail
   local d = CreateFrame("Frame", nil, p)
@@ -628,6 +671,7 @@ function M:BuildProfession(body)
   d.bg:SetAllPoints()
   d.bg:SetColorTexture(1, 1, 1, 0.02)
   local tabs = CreateFrame("Frame", nil, d)
+  d.tabs = tabs
   tabs:SetPoint("TOPLEFT"); tabs:SetPoint("TOPRIGHT"); tabs:SetHeight(TOOL_H)
   local tabl = Kit:Divider(tabs)
   tabl:SetPoint("BOTTOMLEFT"); tabl:SetPoint("BOTTOMRIGHT")
@@ -682,7 +726,7 @@ function M:BuildRecipePane(d)
   r.desc:SetPoint("TOPLEFT", r.makes, "BOTTOMLEFT", 0, -6)
   r.desc:SetPoint("RIGHT")
   r.desc:SetJustifyV("TOP")
-  r.desc:SetMaxLines(2)
+  r.desc:SetMaxLines(self.descLines)
 
   r.reagentsLabel = sectionLabel(r)
   r.reagentsLabel:SetText("REAGENTS")
@@ -738,7 +782,7 @@ function M:BuildQueuePane(d)
     q.rows[i] = c
   end
   q.empty = Kit:Text(q, "muted")
-  q.empty:SetText("Queue is empty. Pick a recipe and press Add to queue.")
+  q.empty:SetText(self.words.queueEmpty)
   q.shopHead = sectionLabel(q)
   q.shopHead:SetText("SHOPPING LIST")
   q.shopMeta = Kit:Text(q, "muted")
@@ -797,6 +841,7 @@ function M:Row(parent)
   b.header:SetPoint("LEFT", b.arrow, "RIGHT", 4, 0)
   b.meta = Theme:CreateFontString(b, 11, "OVERLAY", nil, "medium")
   b.meta:SetPoint("BOTTOMRIGHT", -4, 7)
+  b.Paint = paintRow
   Theme:Paint(b, paintRow)
   b:SetScript("OnEnter", function(self)
     if not self.recipe then return end
@@ -959,6 +1004,14 @@ local function sourceOf(itemID, have, need)
   return "Auction", "textSecondary"
 end
 
+-- the lines under what a recipe makes: how many at most, and their height
+M.descLines, M.descH = 2, 30
+
+function M:RecipeText(r)
+  local desc = D:Description(r.id)
+  return type(desc) == "string" and desc:gsub("|n", " ") or ""
+end
+
 function M:FillRecipe(r, cur)
   local pane = self.detail.recipe
   pane.none:SetShown(not r)
@@ -1005,10 +1058,9 @@ function M:FillRecipe(r, cur)
     pane.makes.chip:Set(nil)
     pane.makes.note:SetText("")
   end
-  local desc = D:Description(r.id)
-  desc = type(desc) == "string" and desc:gsub("|n", " ") or ""
+  local desc = self:RecipeText(r)
   pane.desc:SetText(desc)
-  local descH = desc ~= "" and math.min(30, (Plain(pane.desc:GetStringHeight()) or 14)) + 6 or 0
+  local descH = desc ~= "" and math.min(self.descH, (Plain(pane.desc:GetStringHeight()) or 14)) + 6 or 0
 
   pane.reagentsLabel:ClearAllPoints()
   pane.reagentsLabel:SetPoint("TOPLEFT", pane.makes, "BOTTOMLEFT", 0, -10 - descH)

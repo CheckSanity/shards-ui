@@ -22,7 +22,7 @@ end
 -- the pad's presses, so every other key (B: Blizzard's Back) reaches
 -- Blizzard untouched. (A frame of ours taking presses swallowed B: its
 -- pass-through is read before its handler runs, trace 2026-12-21.)
-local keyButtons, keyHandlers = {}, {}
+local keyButtons, keyHandlers, keyReleases = {}, {}, {} -- (released: opts.released(key), Walk.lua's hold)
 local function keyButton(key)
   local b = keyButtons[key]
   if b then return b end
@@ -31,9 +31,10 @@ local function keyButton(key)
   b = CreateFrame("Button", "ShardsPadKeyButton" .. (n + 1), UIParent)
   b:SetSize(1, 1)
   b:EnableMouse(false)
-  b:RegisterForClicks("AnyDown")
-  b:SetScript("OnClick", function()
-    local fn = keyHandlers[key]
+  b:RegisterForClicks("AnyDown", "AnyUp")
+  b:SetScript("OnClick", function(_, _, down)
+    local fn
+    if down == false then fn = keyReleases[key] else fn = keyHandlers[key] end
     if fn then ns:SafeCall("Pad:key " .. key, fn, key) end
   end)
   keyButtons[key] = b
@@ -61,7 +62,7 @@ function Keys:Bind(frame, cur)
     for key, fn in pairs(keys or {}) do
       if not (want and want[key]) then
         want = want or {}
-        keyHandlers[key] = fn
+        keyHandlers[key], keyReleases[key] = fn, opts.released
         want[key] = { keyButton(key):GetName(), "LeftButton" }
       end
     end

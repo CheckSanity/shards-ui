@@ -119,6 +119,27 @@ end
 -- Professions you have (GetProfessions: primaries, then secondaries)
 --------------------------------------------------------------------------
 
+-- what a profession lets you cast (Fishing, Basic Campfire, Find Minerals...): its
+-- stretch of the spellbook, passives left out
+function D:Spells(offset, n)
+  local out = {}
+  local bank = Enum.SpellBookSpellBank.Player
+  for slot = offset + 1, offset + n do
+    local info = call(C_SpellBook.GetSpellBookItemInfo, slot, bank)
+    if info and info.spellID and not info.isPassive then
+      out[#out + 1] = { slot = slot, bank = bank, spellID = info.spellID, name = info.name, icon = info.iconID }
+    end
+  end
+  return out
+end
+
+-- onto the cursor, for your bars
+function D:PickupSpell(s)
+  if InCombatLockdown() then return end
+  call(C_SpellBook.PickupSpellBookItem, s.slot, s.bank)
+  if not GetCursorInfo() then call(C_Spell.PickupSpell, s.spellID) end
+end
+
 function D:List()
   local out = {}
   if type(GetProfessions) ~= "function" then return out end
@@ -128,7 +149,7 @@ function D:List()
   for slot = 1, 7 do
     local i = okList and idx[slot]
     if i then
-      local ok, name, icon, rank, max, _, offset, skillLine = pcall(GetProfessionInfo, i)
+      local ok, name, icon, rank, max, numSpells, offset, skillLine = pcall(GetProfessionInfo, i)
       if ok and name and skillLine then
         local window = false
         local info = C_SpellBook and C_SpellBook.GetSpellBookItemInfo and Enum and Enum.SpellBookSpellBank
@@ -137,7 +158,8 @@ function D:List()
           window = call(TS().CanTradeSkillShowCraftingUI, info.spellID) and true or false
         end
         table.insert(out, { line = skillLine, name = name, icon = icon, rank = Plain(rank) or 0, max = Plain(max) or 0,
-          primary = slot <= 2, window = window, spellID = info and info.spellID })
+          primary = slot <= 2, window = window, spellID = info and info.spellID,
+          spells = self:Spells(offset or 0, numSpells or 0) })
       end
     end
   end

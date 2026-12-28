@@ -95,6 +95,19 @@ function M:Scan()
       if #line.entries > 0 then table.insert(lines, line) end
     end
   end
+  -- what your professions let you cast (Fishing, Basic Campfire...): the game keeps it
+  -- outside the lines above
+  local seen = {}
+  for _, e in ipairs(all) do for _, r in ipairs(e.ranks) do seen[r.slot] = true end end
+  local trade = { name = "Professions", entries = {} }
+  for _, index in pairs({ GetProfessions() }) do
+    local _, _, _, _, num, offset = GetProfessionInfo(index)
+    for slot = (offset or 0) + 1, (offset or 0) + (num or 0) do
+      if not seen[slot] then scanItems(trade, BANK, slot, slot, all) end
+    end
+  end
+  for _, e in ipairs(trade.entries) do e.trade = true end
+  if #trade.entries > 0 then table.insert(lines, trade) end
   -- the pet's book (hunter, warlock): its own line, last
   local numPet = PET_BANK and Plain(call(SB("HasPetSpells")))
   if type(numPet) == "number" and numPet > 0 then
@@ -178,7 +191,7 @@ local function inFilter(e, filter)
   if e.pet then return false end
   if filter == "upcoming" then return e.future end
   if e.future then return false end
-  if filter == "unbound" then return not e.passive and #e.barSlots == 0 end
+  if filter == "unbound" then return not (e.passive or e.trade) and #e.barSlots == 0 end
   if filter == "old" then return #e.oldSlots > 0 end
   return e.passive == false or showPassives()
 end
