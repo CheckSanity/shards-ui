@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cffe6b450Shards|r UI · Social
 ## Notes: Chat, chat bubbles and emotes. Loaded by Shards UI when one is on.
-## Version: 0.2.2
+## Version: 0.2.3
 ## IconTexture: Interface\AddOns\Shards\Media\Textures\logo
 ## Dependencies: Shards
 ## LoadOnDemand: 1

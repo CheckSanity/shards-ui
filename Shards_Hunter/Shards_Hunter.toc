@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cffe6b450Shards|r UI · Hunter
 ## Notes: Hunter tools: hawk tracker. Loaded by Shards UI for hunters.
-## Version: 0.2.2
+## Version: 0.2.3
 ## IconTexture: Interface\AddOns\Shards\Media\Textures\logo
 ## Dependencies: Shards
 ## LoadOnDemand: 1

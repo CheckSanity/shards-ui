@@ -5,6 +5,8 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+## 0.2.3 (2026-12-28)
+
 ### Added
 - Graphics Tweaks (experimental, off until you turn it on under Interface): presets for grass, shadows, weather and view distance beyond the game's own sliders. Your own graphics settings are saved before anything changes and come back with Off, when the module is off, and at every logout
 - Gamepad: the chat keyboard has a row of channels over the letters: Say, Party, Raid, Guild, a reply to the last whisper and your channels, one press each; More has the rest. A "/" key for commands is beside Space
