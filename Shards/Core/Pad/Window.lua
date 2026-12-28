@@ -38,6 +38,7 @@ Windows.Opts, Windows.Of = padOpts, windowOf
 -- (A press this handles goes no further: Blizzard's B would close the window
 -- the focus falls back to, e.g. the trainer under a question. Others go on.)
 local function onButton(frame, button)
+  if Pad.Fight:Holds(frame) then return true end -- its keys come from there
   local handled = false
   if Pad:Live() and Pad:HasFocus(frame) then
     local opts = frame.shardsPad
@@ -180,7 +181,7 @@ function Pad:Window(frame, opts)
   ensureDriver()
   frame.shardsPad = opts or {}
   table.insert(Windows.own, frame)
-  frame:HookScript("OnShow", function(f) if Pad:Live() then Pad:Call("FrameShown", f) end end)
+  frame:HookScript("OnShow", function(f) if Pad:Live() then Pad:Call("FrameShown", f); Pad.Fight:Shown(f) end end)
   frame:HookScript("OnHide", function(f) if Pad:Live() then Pad:Call("FrameHidden", f) end end)
   if frame.EnableGamePadButton then
     frame:EnableGamePadButton(true)
@@ -204,7 +205,7 @@ function Pad:Window(frame, opts)
       end)
     end
   end
-  if frame:IsShown() and self:Live() then self:Call("FrameShown", frame) end
+  if frame:IsShown() and self:Live() then self:Call("FrameShown", frame); self.Fight:Shown(frame) end
 end
 
 -- A Blizzard window that Blizzard's gamepad UI already drives (gossip, quest)
@@ -313,7 +314,8 @@ end
 --   "ours"      Shards does (Core/Pad/Walk.lua lists the options): anything Shards draws
 --   "blizzard"  Blizzard's navigation does, where its own code has to do the work
 --               (talents, Legacy, the bags' secure item buttons). Options: hints, actions,
---               keys, secure, close, when, footer, glow, noHintBar, closeButton
+--               keys, secure, close, when, footer, glow, noHintBar, closeButton,
+--               fight (a window of ours opened in combat: Fight.lua)
 -- own = true: a window of ours, not one of Blizzard's (B closes it with spec.close).
 -- Nothing without a gamepad. Returns the walk with "ours".
 --------------------------------------------------------------------------

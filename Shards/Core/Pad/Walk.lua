@@ -47,7 +47,8 @@ local addonName, ns = ...
 --                           focused among those with this key
 -- Rows in a ScrollFrame are scrolled into view (sf.padScroll(y): by the list's own
 -- function, so its scroll thumb follows). Combat takes all pad bindings
--- of ours away (they can't be set there): the walk rests until it ends.
+-- of ours away (they can't be set there): the walk rests until it ends, but for a window
+-- of ours opened during it (Fight.lua hands it the keys).
 --------------------------------------------------------------------------
 
 local Pad = ns.Pad
@@ -58,6 +59,7 @@ local HOLD_FIRST, HOLD_REPEAT = 0.35, 0.11
 local MUTED = { "PADRSTICK", "PADFORWARD", "PADBACK" }
 
 local WalkMixin = {}
+Pad.WalkMixin = WalkMixin -- (Fight.lua)
 
 -- left, right, bottom, top on the screen
 local function edges(w)
@@ -197,8 +199,8 @@ function WalkMixin:Asleep()
 end
 
 function WalkMixin:Awake()
-  return Pad:Live() and not Pad:IsAside() and not InCombatLockdown() and self.opts.ui:IsVisible() and Pad:HasFocus(self.window)
-    and not self:Asleep()
+  return Pad:Live() and not Pad:IsAside() and (not InCombatLockdown() or Pad.Fight:Holds(self.window))
+    and self.opts.ui:IsVisible() and Pad:HasFocus(self.window) and not self:Asleep()
 end
 
 -- the element in focus is gone (a page drawn anew): the nearest to where it
@@ -357,7 +359,7 @@ function WalkMixin:Hints(cur)
     if self.opts.tabs then h.PADLSHOULDER, h.PADRSHOULDER = "", tabs end
     return h
   end
-  if InCombatLockdown() then return h end -- our keys rest: only B (Blizzard's) is left
+  if InCombatLockdown() and not Pad.Fight:Holds(self.window) then return h end -- our keys rest: only B (Blizzard's) is left
   for key, a in pairs(self:Actions(cur)) do h[key] = a[1] end
   if self.opts.tabs then h.PADLSHOULDER, h.PADRSHOULDER = "", tabs end
   local back, label = nil, nil

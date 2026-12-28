@@ -119,6 +119,9 @@ focus every key but the triggers is ours, bound as `keys` of `ns.Pad:Dress`, and
   true, its footer's words come from `hints(cur, asleep)`. `free`: keys we never take, so Blizzard's own binding
   works (its focus can only be moved by its own secure code).
 - In combat bindings can't change: the walk rests until combat ends.
+- A window of ours opened in a fight is unknown to Blizzard's window manager until it ends. `Core/Pad/Fight.lua` gives it the pad meanwhile:
+  a frame that takes every press, the walk's code, no secure clicks (nothing is used or equipped). The focus button goes to it and back; it
+  takes the pad by itself only with `fight = { take = fn }` (the bags you opened) or when opened from one that has it (menu, question).
 
 How-to and traps: `.claude/skills/shards-gamepad-window/SKILL.md`.
 

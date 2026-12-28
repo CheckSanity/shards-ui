@@ -16,6 +16,7 @@ local addonName, ns = ...
 --   Walk.lua     our own D-pad / stick / A / X / Y / LB / RB / B over our elements
 --   Window.lua   the way in: ns.Pad:Attach(frame, spec)
 --   Combat.lua   a fight starts: every window closes
+--   Fight.lua    one of ours opened during it: the pad without Blizzard's window manager
 --   Panels.lua   the focus button with no window open: the HUD's lists (loot, quests)
 --   Profile.lua  the pad's settings (ns.PadProfile)
 --
@@ -74,8 +75,15 @@ function Pad:Call(method, frame, ...)
   if not ok then ns:LogError("Pad:" .. method, err) end
 end
 
--- the window Blizzard's gamepad UI has in focus right now
+-- Blizzard's own window manager has the pad in one of its windows
+function Pad:BlizzardFocused()
+  local m = fcm()
+  return m ~= nil and m.isUIFocused and true or false
+end
+
+-- the window the pad is in right now: Blizzard's gamepad UI says, or in a fight Fight.lua
 function Pad:HasFocus(frame)
+  if self.Fight.win then return self.Fight.win == frame end
   local m = fcm()
   return m ~= nil and m.focusedFrame == frame and m.isUIFocused and true or false
 end
@@ -90,6 +98,7 @@ end
 
 -- the window that has it (nil: the pad plays the game)
 function Pad:FocusedWindow()
+  if self.Fight.win then return self.Fight.win end
   local m = fcm()
   return m and m.isUIFocused and m.focusedFrame or nil
 end
@@ -129,12 +138,12 @@ end
 
 -- the pad moves in Blizzard's UI rather than in the world
 function Pad:UIFocused()
-  local m = fcm()
-  return m ~= nil and m.isUIFocused and true or false
+  return self.Fight.win ~= nil or self:BlizzardFocused()
 end
 
 -- the frame FCM would give the pad to, UI focus or not
 function Pad:FocusedFrame()
+  if self.Fight.win then return self.Fight.win end
   local m = fcm()
   return m and m.focusedFrame or nil
 end

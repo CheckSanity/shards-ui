@@ -14,6 +14,7 @@ local state = {}
 -- still (the quest text page: A accepts at once) a window can still walk
 -- its own elements with the D-pad. The marker, the hints and the tooltip
 -- (OnEnter / OnLeave) follow it; it wins over SmartNavigation while shown.
+-- (padEnter / padLeave on the element: instead of those, where they are Blizzard's code).
 -- Pad:Hold(widget) / Pad:Hold(nil). It counts only while its own window has
 -- the pad's focus: with LT / RT on another window that one's element leads.
 function Pad:Hold(widget)
@@ -23,11 +24,11 @@ function Pad:Hold(widget)
   self.heldWindow = widget and Pad.Windows.Of(widget) or nil
   if prev then
     if prev.SetKitFocus then pcall(prev.SetKitFocus, prev, false) end
-    local leave = prev:GetScript("OnLeave")
+    local leave = prev.padLeave or prev:GetScript("OnLeave")
     if leave then pcall(leave, prev) end
   end
   if widget then
-    local enter = widget:GetScript("OnEnter")
+    local enter = widget.padEnter or widget:GetScript("OnEnter")
     if enter then pcall(enter, widget) end
   end
 end
@@ -40,7 +41,7 @@ function Pad:Current()
   if held and held:IsVisible() and (not self.heldWindow or not focused or self.heldWindow == focused) then return held end
   -- a window we walk ourselves (Pad:Walk): Blizzard's current button there is
   -- one of its own, unseen under ours. Never an answer.
-  if self:Walked(focused) then return nil end
+  if self:Walked(focused) or self.Fight.win then return nil end
   return self:NavButton()
 end
 

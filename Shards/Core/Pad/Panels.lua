@@ -28,7 +28,8 @@ local BUTTON = "ShardsPadFocusButton1"
 local current          -- the panel that has the pad
 local owner, bound     -- the override bindings' frame; the keys on it now
 
-local function focusKeys()
+-- the keys of Blizzard's focus button
+function Pad:FocusKeys()
   local keys = { GetBindingKey(COMMAND, 1) } -- (1: the gamepad's set)
   if #keys == 0 then keys = { GetBindingKey(COMMAND) } end
   return keys
@@ -104,7 +105,7 @@ local function check()
   end
   if current and current.tick then current.tick() end
   local ours = current ~= nil or (Pad:CountWindows(anythingElse) == 0 and after(nil) ~= nil)
-  local keys = ours and not Pad:IsAside() and focusKeys() or nil
+  local keys = ours and not Pad:IsAside() and Pad:FocusKeys() or nil
   bind(keys and #keys > 0 and keys or nil)
 end
 
@@ -141,7 +142,7 @@ function Pad:AddPanel(p)
     -- (B; a fight; the chat)
     close = function() Panels:Close() end,
     focusHint = function()
-      local key = focusKeys()[1]
+      local key = Pad:FocusKeys()[1]
       local to = after(p)
       return key, to and to.label or "Game"
     end,

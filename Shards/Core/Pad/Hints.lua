@@ -30,6 +30,11 @@ local PAD_ORDER = { "PAD1", "PAD3", "PAD4", "PADDLEFT", "PADDRIGHT", "PADDUP", "
 -- what the pad buttons do right now on `cur` in `frame` (Shards window)
 local function hintsFor(frame, cur)
   local opts = Pad.Windows.Opts(frame)
+  if Pad.Fight:Holds(frame) then -- no secure clicks there
+    local h = Pad.Fight:Walk(frame):Hints(cur)
+    h.PAD2 = h.PAD2 or (GetCursorInfo() and "Cancel" or "Close")
+    return h
+  end
   local h = { PAD1 = not Pad:Walked(frame) and "Select" or nil, PAD2 = GetCursorInfo() and "Cancel" or "Close" }
   for key, action in pairs(opts.actions or {}) do h[key] = action[1] end
   for key, s in pairs(opts.secure or {}) do
@@ -153,10 +158,12 @@ function Hints:Show(frame, cur)
   local h = hintsFor(frame, cur)
   local list = {}
   for _, key in ipairs(PAD_ORDER) do if h[key] then list[#list + 1] = { key, h[key] } end end
-  if Pad:CountWindows() > 1 then list[#list + 1] = { "PADRTRIGGER", "Windows" } end
+  local fight = Pad.Fight:Holds(frame)
+  if (fight and Pad.Fight:Count() or Pad:CountWindows()) > 1 then list[#list + 1] = { "PADRTRIGGER", "Windows" } end
   -- a HUD panel: where the focus button goes from here (Panels.lua)
-  if opts.focusHint then
-    local key, label = opts.focusHint()
+  local focusHint = fight and Pad.Fight.FocusHint or opts.focusHint
+  if focusHint then
+    local key, label = focusHint()
     if key then list[#list + 1] = { key, label } end
   end
   local sig = frame:GetName() or tostring(frame)

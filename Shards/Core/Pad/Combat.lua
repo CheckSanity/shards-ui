@@ -1,7 +1,8 @@
 local addonName, ns = ...
 
 -- With a gamepad every window closes when a fight starts: always, no setting (a window
--- holds the pad, and the player needs it). A window opened during the fight stays.
+-- holds the pad, and the player needs it). A window opened during the fight stays
+-- (Fight.lua gives it the pad).
 --
 -- It happens in the last moment before the game's combat rules hold. After it Blizzard's
 -- navigation refuses calls from addons, and hiding a window it once held prints "action

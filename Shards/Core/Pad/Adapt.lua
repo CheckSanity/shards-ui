@@ -86,6 +86,7 @@ function ns.Pad:Adapt()
   tips(ns.Hint, ns.ItemTile, ns.Tooltip)
   ns.Skin.TAB_X = 34 -- room for the LB glyph before the first tab
   settings(ns.Config, ns.EditMode)
+  self.Fight:Start() -- Fight.lua
   self:AdaptSetup() -- Config/SetupPad.lua
   self:WatchBlizzardEdit() -- BlizzardEdit.lua
 end

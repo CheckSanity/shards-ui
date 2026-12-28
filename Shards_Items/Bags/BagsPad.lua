@@ -41,6 +41,10 @@ function M:ItemMenuRows(items, tile, item, name)
     end })
   end
   rows(self, items, tile, item, name)
+  -- (Blizzard's window for the number can't take the pad in a fight)
+  if ns.Pad:Locked() then
+    for _, row in ipairs(items) do row.disabled = row.disabled or row.text == "Split stack" end
+  end
 end
 
 function M:PadItemMenu()
@@ -78,6 +82,37 @@ local function hints(cur)
   end
 end
 
+-- The bags opened in a fight (Core/Pad/Fight.lua): items can be looked at, moved and
+-- destroyed. Using one is a secure click, which can't be given to a key then.
+local function tileLeave(b)
+  GameTooltip_Hide()
+  ns.ItemTile.HideTooltip(b)
+end
+
+local function tileEnter(b)
+  if not (b.shItem and b.shItem.link) or ns.ItemTile.ShowTooltip(b, b.shItem) then return end
+  ns.ItemTile.TipOwner(b)
+  pcall(GameTooltip.SetHyperlink, GameTooltip, b.shItem.link)
+  GameTooltip:Show()
+end
+
+local live = M.Window.LiveTile
+function M.Window:LiveTile(...)
+  local b = live(self, ...)
+  if b and not b.padEnter then b.padEnter, b.padLeave = tileEnter, tileLeave end
+  return b
+end
+
+local function fightActions(cur)
+  if not cur then return {} end
+  local item, holding = cur.live and cur.shItem, GetCursorInfo() ~= nil
+  if not item then return holding and { PAD1 = { "Place", function() cur:Click("LeftButton") end } } or {} end
+  return {
+    PAD1 = { holding and "Place" or "Pick up", function() pickupItem(item.bag, item.slot) end },
+    PAD4 = not holding and { "More", function() M:PadItemMenu() end } or nil,
+  }
+end
+
 local create = M.CreateWindow
 function M:CreateWindow(kind)
   local f = create(self, kind)
@@ -90,6 +125,11 @@ function M:CreateWindow(kind)
       -- the item's right click, as a secure click
       secure = { PAD3 = { label = "Use", button = "RightButton",
         match = function(cur) return cur.shItem ~= nil and not GetCursorInfo() end } },
+      fight = {
+        take = function() return self.openedBy == "user" end, -- not when the game opened them
+        first = function() return f.shown[1] end,
+        actions = fightActions,
+      },
     })
   else
     ns.Pad:Attach(f, { drive = "blizzard", own = true, close = function(win) win:Hide() end })

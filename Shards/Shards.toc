@@ -52,6 +52,7 @@ Core\Pad\Keys.lua
 Core\Pad\Walk.lua
 Core\Pad\Window.lua
 Core\Pad\Combat.lua
+Core\Pad\Fight.lua
 Core\Pad\Panels.lua
 Core\Pad\BlizzardEdit.lua
 Core\Pad\Adapt.lua

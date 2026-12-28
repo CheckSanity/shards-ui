@@ -5,6 +5,9 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+### Fixed
+- Gamepad: bags opened during a fight take the focus and close with B; before, they stayed on the screen out of reach until the fight ended. Items can be looked at, moved and destroyed there; using or equipping one from the bags has to wait for the end of the fight. The focus button goes between the game and any Shards window opened in a fight, the loot window too
+
 ## 0.2.3 (2026-12-28)
 
 ### Added
