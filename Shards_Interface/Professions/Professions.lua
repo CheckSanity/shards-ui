@@ -955,6 +955,7 @@ function M:FillList()
   local w = Plain(list:GetWidth()) or 0
   if h < LINE then return end
   local visible = math.floor(h / LINE)
+  list.lines = visible
   list.maxOffset = math.max(0, #self.lines - visible)
   list.offset = math.min(list.offset or 0, list.maxOffset)
   for k = 1, visible do

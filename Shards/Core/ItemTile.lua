@@ -22,9 +22,14 @@ ns.ItemTile = ItemTile
 
 local counter = 0
 
--- the marks on a tile: a handheld's tiles are small, so its marks are too
-local MARKS = ns.Input:Layout() == "handheld" and { chip = 7, chipH = 8, corner = 9, arrow = 9 }
-  or { chip = 8, chipH = 10, corner = 10, arrow = 11 }
+-- the marks on a tile, smaller on a handheld (asked with the first tile: this file loads
+-- before ns.Input knows)
+local MARKS
+local function marks()
+  MARKS = MARKS or ns.Input:Layout() == "handheld" and { chip = 7, chipH = 9, corner = 9, arrow = 9 }
+    or { chip = 8, chipH = 10, corner = 10, arrow = 11 }
+  return MARKS
+end
 
 local function setGradient(t, orientation, a1, a2, c)
   c = c or 0
@@ -122,7 +127,7 @@ local function decorate(b)
 
   b.chipBg = over:CreateTexture(nil, "OVERLAY", nil, 3)
   b.chipBg:SetPoint("TOPLEFT", anchor, "TOPLEFT", 1, -1)
-  b.chip = Theme:CreateFontString(over, MARKS.chip, "OVERLAY")
+  b.chip = Theme:CreateFontString(over, marks().chip, "OVERLAY")
   b.chip:SetPoint("TOPLEFT", b.chipBg, "TOPLEFT", 2, -1)
   b.chip:SetShadowOffset(0, 0)
 
@@ -133,11 +138,11 @@ local function decorate(b)
   b.coin:Hide()
 
   -- one corner text for both count and item level (gear never stacks)
-  b.corner = Theme:CreateFontString(over, MARKS.corner, "OVERLAY", "OUTLINE")
+  b.corner = Theme:CreateFontString(over, marks().corner, "OVERLAY", "OUTLINE")
   b.corner:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", -1, 1)
   -- gear verdict (board "Item comparison"): upgrade / sidegrade / not for you
   b.mark = over:CreateTexture(nil, "OVERLAY", nil, 4)
-  b.mark:SetSize(MARKS.arrow, MARKS.arrow)
+  b.mark:SetSize(marks().arrow, marks().arrow)
   b.mark:SetPoint("TOPRIGHT", anchor, "TOPRIGHT", -2, -2)
   b.mark:Hide()
   if b.shCount then b.shCount:SetAlpha(0) end
@@ -262,7 +267,7 @@ function ItemTile.Set(b, item, opts)
   end
   if chip then
     b.chip:SetText(chip)
-    b.chipBg:SetSize((Plain(b.chip:GetStringWidth()) or 10) + 4, MARKS.chipH)
+    b.chipBg:SetSize((Plain(b.chip:GetStringWidth()) or 10) + 4, marks().chipH)
   end
   b.chip:SetShown(chip ~= nil)
   b.chipBg:SetShown(chip ~= nil)

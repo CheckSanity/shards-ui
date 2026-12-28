@@ -61,8 +61,8 @@ local M = ns:NewModule("Bags", {
   },
   presets = {
     desktop = { columns = 10, slotSize = 36 },
-    -- one narrow column: beside the character window, half the screen stays free
-    handheld = { columns = 10, slotSize = 34, sectionColumns = "one", shareRows = true, splitCategories = false },
+    -- one column that still fits beside the character window without its side pane
+    handheld = { columns = 10, slotSize = 42, sectionColumns = "one", shareRows = true, splitCategories = false },
   },
 })
 
@@ -267,6 +267,9 @@ function M:CreateWindow(kind)
   eb.glass:SetVertexColor(0.6, 0.6, 0.6)
   eb.hint = Theme:CreateFontString(eb, 11, "OVERLAY", nil, "medium")
   eb.hint:SetPoint("LEFT", 26, 0)
+  eb.hint:SetPoint("RIGHT", -8, 0) -- never past the field
+  eb.hint:SetJustifyH("LEFT")
+  eb.hint:SetWordWrap(false)
   eb.hint:SetTextColor(Theme:Color("textMuted"))
   eb.hint:SetText(kind == "bags" and "Search · boe, rare+, ilvl>40, type:herb, quest, junk" or "Search the bank")
   eb:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus() end)

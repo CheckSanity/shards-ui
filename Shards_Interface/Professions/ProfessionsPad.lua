@@ -4,13 +4,14 @@ if not ns.Input:IsPad() then return end
 -- The profession window with a gamepad (the base: Professions.lua). Shards moves the
 -- focus itself (ns.Pad:Attach, docs/PAD_FLOW.md 2a). No buttons on it: the keys do it all.
 --
+--   rail     the professions, up / down; A or right goes into one, left from a list comes back
 --   list     the recipes; the one in focus is previewed on the right (nothing to focus there)
 --   recipe   A on a recipe: the whole window for it, its reagents and how many to make
 --            (left / right); B back to the list
---   queue    the last chip: the queue and its shopping list; B back to the list
+--   queue    the last chip: the queue and its shopping list
 --
 --   X creates (held: all you can), Y adds to the queue (in it: takes off, held: clears it);
---   LB / RB the professions. All page: a profession's spells go to the gamepad bar.
+--   LB / RB the chips (All, Can make, Skill-up, Queue). All page: a profession's spells go to the gamepad bar.
 --
 -- The merchant strip and the Auction House panel: ProfessionsDockPad.lua.
 
@@ -21,13 +22,12 @@ local Plain = ns.Compat.Plain
 
 local TITLE_H, TOOL_H, LIST_W = 32, 44, 360 -- as in the base
 
-M.railTop = 34 -- room for LB
 M.words.spells = "Move to the icon to put it on your bar"
 M.words.spell = nil -- the hint bar says it
 M.words.queueEmpty = "Queue is empty. Y on a recipe adds it."
 
 -- the item's own lines (armor, stats, what it does) in the preview, in place of its tooltip
-M.descLines, M.descH = 4, 60
+M.descLines, M.descH = 3, 46
 
 local recipeText = M.RecipeText
 function M:RecipeText(r)
@@ -66,9 +66,9 @@ function M:PadOpen(id)
   if self.padRecipe then self.walk:Focus(self.padCount) end
 end
 
--- back to the list, or to the queue it was opened from; the queue: back to the list
+-- back to the list, or to the queue it was opened from
 function M:PadClose()
-  self.tab = self.padRecipe and self.padFrom or "recipe"
+  self.tab = self.padFrom or "recipe"
   self.padRecipe, self.padFrom, self.count = nil, nil, 1
   self:Refresh()
   self.walk:Focus(self:PadFirst())
@@ -80,10 +80,9 @@ function M:PadLayout()
   if self.padRecipe and not (self.tab == "recipe" and self:Selected()) then self.padRecipe = nil end
   local recipe, queue = self.padRecipe, self.tab == "queue"
   p.toolbar:SetShown(not recipe)
-  p.toolbar:SetWidth(queue and Plain(p:GetWidth()) or LIST_W)
   self.list:SetShown(not (recipe or queue))
   p.line:SetShown(not (recipe or queue))
-  d:SetPoint("TOPLEFT", (recipe or queue) and 0 or LIST_W + 1, queue and -TOOL_H or 0)
+  d:SetPoint("TOPLEFT", (recipe or queue) and 0 or LIST_W + 1, recipe and 0 or -TOOL_H)
   self.padCount:SetShown(recipe or false)
   self.padCount.n:SetText(self.count)
   for _, c in ipairs(p.chips) do
@@ -96,6 +95,9 @@ function M:PadItems()
   local ui, out = self.ui, {}
   local function add(w) if w and w:IsShown() then out[#out + 1] = w end end
   add(ui.banner.buy)
+  if not self.padRecipe then
+    for _, b in ipairs(ui.rail.buttons) do add(b) end
+  end
   if self.view == "all" then
     for _, c in ipairs(self.overview.cards) do
       if c:IsShown() then
@@ -112,7 +114,6 @@ function M:PadItems()
     add(self.padCount)
     return out
   end
-  for _, c in ipairs(self.prof.chips) do add(c) end
   if self.tab == "queue" then
     local q = self.detail.queue
     for _, c in ipairs(q.rows) do add(c) end
@@ -123,7 +124,15 @@ function M:PadItems()
   return out
 end
 
-function M:PadFirst()
+-- the rail's button of the page that is up
+function M:PadRail()
+  for _, b in ipairs(self.ui.rail.buttons) do if b:IsShown() and b.on then return b end end
+end
+
+-- nothing in the page: the rail
+function M:PadFirst() return self:PadInside() or self:PadRail() end
+
+function M:PadInside()
   if self.view == "all" then
     for _, c in ipairs(self.overview.cards) do
       if c:IsShown() then
@@ -134,10 +143,9 @@ function M:PadFirst()
     return nil
   end
   if self.padRecipe then return self.padCount end
-  local chips = self.prof.chips
   if self.tab == "queue" then
     local row = self.detail.queue.rows[1]
-    return row:IsShown() and row or chips[#chips]
+    return row:IsShown() and row or nil
   end
   local first
   for _, r in ipairs(self.list.rows) do
@@ -146,7 +154,7 @@ function M:PadFirst()
       first = first or r
     end
   end
-  return first or chips[1]
+  return first
 end
 
 --------------------------------------------------------------------------
@@ -196,23 +204,41 @@ local function queuedActions(c)
   return a
 end
 
--- LB / RB: the rail's next profession. Opening one takes the game a moment:
--- until it has, the next press counts from the one asked for.
+-- LB / RB: the next chip, round the ends
 function M:PadTab(step)
-  local shown, at = {}, 1
-  local asked = self.padLine and GetTime() - self.padLineAt < 1 and self.padLine or nil
-  for _, b in ipairs(self.ui.rail.buttons) do
-    if b:IsShown() then
-      shown[#shown + 1] = b
-      if asked and b.line == asked or not asked and b.on then at = #shown end
-    end
-  end
-  local to = shown[at + step]
-  if not to then return end
-  self.padLine, self.padLineAt = to.line, GetTime()
-  self.tab, self.padRecipe = "recipe", nil
-  to:Click()
+  if self.view ~= "prof" or self.padRecipe then return end
+  local chips, at = self.prof.chips, 1
+  local key = self.tab == "queue" and "queue" or self.filter
+  for i, c in ipairs(chips) do if c.key == key then at = i end end
+  PlaySound(SOUNDKIT and SOUNDKIT.IG_CHARACTER_INFO_TAB or 841)
+  chips[(at - 1 + step) % #chips + 1]:Click()
 end
+
+-- A or right on the rail: into that profession. Opening one takes the game a moment: the
+-- focus goes in once it is there (Refresh), unless it has moved on by then.
+-- padInto: the line waited for, "all", or true: whatever page comes up (the window opened).
+M.padInto = true
+function M:PadEnter(b)
+  self.tab, self.padRecipe = "recipe", nil
+  self.padInto = b.line
+  b:Click()
+end
+
+local function railStep(b, step)
+  M.padInto = nil
+  local shown, at = {}, 1
+  for _, x in ipairs(M.ui.rail.buttons) do if x:IsShown() then shown[#shown + 1] = x end end
+  for i, x in ipairs(shown) do if x == b then at = i end end
+  return shown[(at - 1 + step) % #shown + 1]
+end
+
+local function railSide(b, step)
+  if step > 0 then M:PadEnter(b) end
+  return true
+end
+
+-- left from the page: its profession on the rail
+local function toRail(_, step) return step < 0 and M:PadRail() or nil end
 
 function M:PadSetup(tf)
   self.walk = ns.Pad:Attach(tf, {
@@ -222,29 +248,44 @@ function M:PadSetup(tf)
     first = function() return self:PadFirst() end,
     actions = function(cur) return self:PadActions(cur) end,
     tabs = function(step) self:PadTab(step) end,
+    tabsLabel = function() return self.view == "prof" and not self.padRecipe and "Tabs" end,
     back = function()
-      if self.view ~= "prof" or not (self.padRecipe or self.tab == "queue") then return nil end
+      if self.view ~= "prof" or not self.padRecipe then return nil end
       return function() self:PadClose() end, "Back"
     end,
     covers = function() return self.covers end,
     closeButton = function() return tf.CloseButton or (tf:GetName() and _G[tf:GetName() .. "CloseButton"]) end,
   })
-  self.ui:HookScript("OnHide", function() self.tab, self.padRecipe = "recipe", nil end) -- opens on the list
-  local rail = self.ui.rail
-  rail.lb, rail.rb = ns.Pad:Glyph(rail, "PADLSHOULDER"), ns.Pad:Glyph(rail, "PADRSHOULDER")
-  rail.lb:SetPoint("CENTER", rail, "TOP", 0, -18)
+  -- opens on the list
+  self.ui:HookScript("OnHide", function() self.tab, self.padRecipe, self.padInto = "recipe", nil, true end)
 end
 
 --------------------------------------------------------------------------
 -- The base, with a pad
 --------------------------------------------------------------------------
 
+local railButton = M.RailButton
+function M:RailButton(i)
+  local b = railButton(self, i)
+  if b.padHome then return b end
+  b.padHome, b.padStep, b.padSide = "rail", railStep, railSide
+  b.padActions = function() return { PAD1 = { "Open", function() self:PadEnter(b) end } } end
+  return b
+end
+
+-- the end of a list: stays there, never over to the rail; over the top the merchant's banner
+local function listEnd(row, step)
+  local buy = M.ui.banner.buy
+  return step < 0 and buy:IsVisible() and buy or row
+end
+
 local newRow = M.Row
 function M:Row(parent)
   local b = newRow(self, parent)
   b.padStep = function(row, step)
-    return ns.Pad:ListStep(self.list, row, step, function() self:FillList() end)
+    return ns.Pad:ListStep(self.list, row, step, function() self:FillList() end) or listEnd(row, step)
   end
+  b.padSide = toRail
   -- the recipe in focus is the one previewed: no tooltip over it
   b.padFocus = function(row) if row.recipe and row.recipe.id ~= self.selected then self:PadSelect(row.recipe) end end
   b.padEnter = function(row) row.hover = true; row:Paint() end
@@ -300,11 +341,27 @@ local function buildCount(pane)
   return b
 end
 
+-- the queue and the shopping list under it, as one list
+local function queueStep(card, step)
+  local shown, at = {}, 1
+  local q = M.detail.queue
+  for _, set in ipairs({ q.rows, q.shop }) do
+    for _, c in ipairs(set) do if c:IsShown() then shown[#shown + 1] = c end end
+  end
+  for i, c in ipairs(shown) do if c == card then at = i end end
+  return shown[at + step] or listEnd(card, step)
+end
+
 local profession = M.BuildProfession
 function M:BuildProfession(body)
   profession(self, body)
   local p, d = self.prof, self.detail
   p.search:Hide() -- nothing to type with
+  -- the chips over the whole page, LB and RB at their ends
+  p.toolbar:SetPoint("TOPRIGHT")
+  p.line:SetPoint("TOPLEFT", LIST_W, -TOOL_H)
+  p.chips[1]:SetPoint("LEFT", 32, 0)
+  ns.Pad:Glyph(p.toolbar, "PADLSHOULDER"):SetPoint("RIGHT", p.chips[1], "LEFT", -2, 0)
   local last = p.chips[#p.chips]
   local c = self.TabButton(last:GetParent(), "Queue", function()
     self.tab = "queue"
@@ -320,9 +377,10 @@ function M:BuildProfession(body)
     end)
   end
   p.chips[#p.chips + 1] = c
+  ns.Pad:Glyph(p.toolbar, "PADRSHOULDER"):SetPoint("LEFT", c, "RIGHT", 2, 0)
   -- no tabs and no buttons: the pages start at the top
   d.tabs:Hide()
-  d.recipe:SetPoint("TOPLEFT", 18, -16)
+  d.recipe:SetPoint("TOPLEFT", 18, -10)
   d.recipe.none:SetPoint("TOP", d, "TOP", 0, -60)
   d.queue:SetPoint("TOPLEFT", 18, -14)
   d.recipe.actions:Hide()
@@ -333,24 +391,15 @@ function M:BuildProfession(body)
     row.note:SetPoint("RIGHT", -10, 0)
     row.padActions = queuedActions
   end
+  for _, set in ipairs({ d.queue.rows, d.queue.shop }) do
+    for _, row in ipairs(set) do row.padStep, row.padSide = queueStep, toRail end
+  end
   self.padCount = buildCount(d.recipe)
   self.padCount:Hide()
   -- what was just made or queued: in the title row, on every page
   d.flash:SetParent(self.ui)
   d.flash:ClearAllPoints()
   d.flash:SetPoint("RIGHT", self.ui, "TOPRIGHT", -14, -TITLE_H / 2)
-end
-
--- RB under the last profession
-local fillRail = M.FillRail
-function M:FillRail(cur)
-  fillRail(self, cur)
-  local rail, n = self.ui.rail, 0
-  if not rail.rb then return end
-  for _, b in ipairs(rail.buttons) do if b:IsShown() then n = n + 1 end end
-  rail.lb:SetShown(n > 1); rail.rb:SetShown(n > 1)
-  rail.rb:ClearAllPoints()
-  rail.rb:SetPoint("CENTER", rail, "TOP", 0, -self.railTop - n * 46 - 8)
 end
 
 -- another page: from its beginning
@@ -361,8 +410,17 @@ function M:Refresh()
   self.detail.flash:SetShown(self.view == "prof")
   if self.view == "prof" then self:PadLayout() end
   local page = self.view .. (self.view == "prof" and tostring(self.line) or "")
-  if page ~= self.padPage then self.walk:Reset() end
+  if page ~= self.padPage then
+    self.walk:Reset()
+    self.padInto = self.padInto or true
+  end
   self.padPage = page
+  -- the page is there now: the focus goes in (its rows may come later than the page)
+  local into = self.padInto
+  if into and (into == true or into == "all" and self.view == "all" or self.view == "prof" and into == self.line) then
+    local to = self:PadInside()
+    if to then self.padInto = nil; self.walk:Focus(to) end
+  end
   -- the rows moved (a craft changed what can be made): the focus stays on its recipe
   local at = self.walk.at
   if at and at.recipe and at:IsVisible() and at.recipe.id ~= self.selected then self.walk:Focus(self:PadFirst()) end

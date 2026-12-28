@@ -27,7 +27,7 @@ local addonName, ns = ...
 --     hints = fn(cur, asleep)             more labels for the hint bar
 --     own = true, close = fn(window)      a window of ours, not one of Blizzard's: B
 --                                         closes it with close (ui: a frame filling it)
---     tabsLabel, hintsInside              LB / RB's word; hints inside a window
+--     tabsLabel, hintsInside              LB / RB's word (a function may say false: none now); hints inside a window
 --                                         that reaches the bottom of the screen
 --   })
 --   walk:Focus(widget) · walk:Reset() (a new page: from its first element) ·
@@ -377,7 +377,7 @@ function WalkMixin:Hints(cur)
   for key, label in pairs(self.opts.hints and self.opts.hints(cur, asleep) or {}) do h[key] = label end
   if asleep then return h end
   local tabs = self.opts.tabsLabel or "Tabs"
-  if type(tabs) == "function" then tabs = tabs() end
+  if type(tabs) == "function" then tabs = tabs() end -- (false: none on this page)
   if not self.opts.ui:IsVisible() then
     if self.opts.tabs then h.PADLSHOULDER, h.PADRSHOULDER = "", tabs end
     return h
@@ -390,7 +390,7 @@ function WalkMixin:Hints(cur)
       h[key] = full and "Release: " .. a.hold[1] or a[1] .. " · hold: " .. a.hold[1]
     end
   end
-  if self.opts.tabs then h.PADLSHOULDER, h.PADRSHOULDER = "", tabs end
+  if self.opts.tabs and tabs then h.PADLSHOULDER, h.PADRSHOULDER = "", tabs end
   local back, label = nil, nil
   if self.opts.back then back, label = self.opts.back() end
   -- (a label without a function: that step back is Blizzard's own B)

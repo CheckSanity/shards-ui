@@ -116,6 +116,7 @@ end
 local create = M.CreateWindow
 function M:CreateWindow(kind)
   local f = create(self, kind)
+  f.search.hint:SetText(kind == "bags" and "Search" or "Search the bank")
   if kind == "bags" then
     ns.Pad:Attach(f, {
       drive = "blizzard", own = true,
