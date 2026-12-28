@@ -1,6 +1,6 @@
 ---
 name: shards-ingame-check
-description: How to check Shards in the game and read what it left behind - error log, probes, taint log. Use after a change that needs an in-game check, when the user reports a bug, an "action blocked" message, taint, or something invisible that eats clicks, and when asked what is left to check.
+description: How to check Shards in the game and read what it left behind - error log, probes, taint log. Use after a change that needs an in-game check, when the user reports a bug, an "action blocked" message, taint, or something invisible that eats clicks.
 ---
 
 # Checking in the game
@@ -23,8 +23,8 @@ reads: a misspelt local shows up there.
 - Give 3 to 6 short steps with the expected result, on Desktop and with a pad when both changed, in and out of a fight.
 - `/reload` is enough for changed Lua. A **new file, a `.toc` change, a new font or texture** needs the game restarted.
 - SavedVariables reach the disk only on `/reload` or logout: ask for one before reading them.
-- Then `/shards errors`, and tick or delete the line in `docs/PLAN.md` "Check in game" once the user says it works. Never tick on
-  your own word.
+- Then `/shards errors`. The steps go in your answer, not in `docs/PLAN.md`: that is open work only. A bug the check finds and
+  nobody fixes now goes there, under "Known bugs". Never call something checked on your own word.
 
 ## Where to read
 

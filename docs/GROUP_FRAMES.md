@@ -1,6 +1,6 @@
 # Group frames, click casting and group mode — design
 
-Built; what is left and what to check in game: `PLAN.md`.
+Built; what is left: `PLAN.md`.
 
 Three modules, one goal: join a group and the UI is ready without touching settings.
 

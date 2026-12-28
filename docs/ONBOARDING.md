@@ -1,6 +1,6 @@
 # Onboarding — design
 
-Built; what is still to check in game is in PLAN.md. Decided with the user on 2026-12-24: current settings start from zero, the
+Built. Decided with the user on 2026-12-24: current settings start from zero, the
 first run asks what matters or takes a profile, and there is a way to delete everything Shards saved.
 
 ## Rules

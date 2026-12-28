@@ -1,6 +1,6 @@
 # Gamepad flow for every window
 
-Status: built; what is still to check in game is in `PLAN.md`. New code enters through `ns.Pad:Attach` (`Core/Pad/Window.lua`,
+Status: built. New code enters through `ns.Pad:Attach` (`Core/Pad/Window.lua`,
 REFACTOR.md 4); `Window`, `Dress` and `Walk` below are what it stands on.
 
 In Gamepad / Handheld mode every Shards window and every window we dress (bags, loot, quests,

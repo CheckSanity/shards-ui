@@ -89,7 +89,7 @@
   `Core/Pad/Adapt.lua`. Never a check in the base file: `node scripts/check-pad.js` fails on it (its exceptions may only shrink: `--update`).
 - Changelog: a change a player notices gets a line under Unreleased in `CHANGELOG.md`, in plain words, with the change itself.
   Releases, store page, logo, screenshots: `store/README.md`. `Shards_Shots/` is a screenshot tool, not a pack; it never ships.
-- What is left: `docs/PLAN.md` (open work and in-game checks only; delete a line when it is done). Packs, settings schema and the
+- What is left: `docs/PLAN.md` (open work only: no built things, no lists of in-game checks; delete a line when it is done). Packs, settings schema and the
   rules between modules: `docs/MODULES.md`.
 - Visual rules (colours, fonts, sizes, shadows, states): `docs/DESIGN.md`. Use `ns.Theme` tokens,
   never hard-coded colours; no borders (use `Theme:CreateShadow`), no blue/purple theme colours.
