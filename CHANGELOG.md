@@ -5,6 +5,8 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+## 0.2.4 (2026-12-28)
+
 ### Added
 - Professions: the All page shows each profession's spells (Fishing, Basic Campfire, Find Minerals...). Drag one to your action bar; with a gamepad, move to it and press X to put it on the gamepad bar. The spellbook lists them too, under Professions
 
