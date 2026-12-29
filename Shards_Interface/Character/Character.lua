@@ -91,31 +91,44 @@ local function short(n)
   return tostring(math.floor(n + 0.5))
 end
 
--- shared with the other tabs
-M.util = { paint = paint, textColor = textColor, qualityColor = qualityColor, setValue = setValue, fs = fs, caps = caps, short = short }
+-- "ilvl 62 · Plate", of what D:Worn gives
+local function itemLine(w)
+  local parts = {}
+  if w.ilvl and w.ilvl > 1 then parts[#parts + 1] = "ilvl " .. w.ilvl end
+  if w.kind then parts[#parts + 1] = w.kind end
+  return table.concat(parts, " · ")
+end
+
+-- shared with the other tabs and the inspect window
+M.util = { itemLine = itemLine, paint = paint, textColor = textColor, qualityColor = qualityColor, setValue = setValue, fs = fs, caps = caps, short = short }
 M.C = { W = W, H = H, DOLL_W = DOLL_W, RAIL_W = RAIL_W, TITLE_H = TITLE_H, HEAD_H = HEAD_H, FOOT_H = FOOT_H }
 
 --------------------------------------------------------------------------
 -- Slots
 --------------------------------------------------------------------------
 
-local function paintSlot(b)
-  -- while a targeting cursor is up: true = it can go here, false = not, nil = we can't tell
-  local fit = M.fits and b.slot and M.fits[b.slot.id]
-  local on = fit == true or (fit == nil and M.selected and b.slot and M.selected == b.slot.id)
+-- on: chosen, or lit for a targeting cursor
+local function paintSlotAs(b, on)
   paint(b.bg, (on or b.hover) and "raised" or "row")
   b.bg:SetAlpha(b.worn and 1 or 0.6)
   if on then paint(b.bar, "focus") end
   b.bar:SetShown(on and true or false)
+end
+M.util.paintSlot = paintSlotAs
+
+local function paintSlot(b)
+  -- while a targeting cursor is up: true = it can go here, false = not, nil = we can't tell
+  local fit = M.fits and b.slot and M.fits[b.slot.id]
+  paintSlotAs(b, fit == true or (fit == nil and M.selected and b.slot and M.selected == b.slot.id))
   b:SetAlpha(fit == false and 0.3 or 1)
 end
 
-function M:SlotButton(parent, side, width)
+-- how a slot looks: icon, name, one line under it (the inspect window's too)
+function M:SlotFrame(parent, side, width)
   local b = CreateFrame("Button", nil, parent)
   b:SetSize(width or SLOT_W, SLOT_H)
   b.side = side
   b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  b:RegisterForDrag("LeftButton")
   b.bg = b:CreateTexture(nil, "BACKGROUND")
   b.bg:SetAllPoints()
   b.bar = b:CreateTexture(nil, "ARTWORK")
@@ -124,6 +137,22 @@ function M:SlotButton(parent, side, width)
   b.bar:SetPoint("TOP" .. edge); b.bar:SetPoint("BOTTOM" .. edge)
   b.icon = Kit:ItemSlot(b, 36)
   b.icon:SetPoint(edge, side == "r" and -2 or 2, 0)
+  local tw = (width or SLOT_W) - 54
+  local j = side == "r" and "RIGHT" or "LEFT"
+  local x = side == "r" and -46 or 46
+  b.name = fs(b, 12, "semibold", j)
+  b.name:SetWidth(tw)
+  b.name:SetPoint("BOTTOM" .. edge, b, edge, x, 1)
+  b.sub = fs(b, 11, "medium", j)
+  b.sub:SetWidth(tw)
+  b.sub:SetPoint("TOP" .. edge, b, edge, x, -2)
+  b.padHome = "doll"
+  return b
+end
+
+function M:SlotButton(parent, side, width)
+  local b = self:SlotFrame(parent, side, width)
+  b:RegisterForDrag("LeftButton")
   -- upgrade mark: a small arrow on the icon's top outer corner
   local up = CreateFrame("Frame", nil, b.icon)
   up:SetSize(14, 14)
@@ -138,17 +167,7 @@ function M:SlotButton(parent, side, width)
   Theme:Paint(up, function(u) paint(u.bg, "void"); u.arrow:SetVertexColor(Theme:Color("success")) end)
   up:Hide()
   b.up = up
-  local tw = (width or SLOT_W) - 54
-  local j = side == "r" and "RIGHT" or "LEFT"
-  local x = side == "r" and -46 or 46
-  b.name = fs(b, 12, "semibold", j)
-  b.name:SetWidth(tw)
-  b.name:SetPoint("BOTTOM" .. edge, b, edge, x, 1)
-  b.sub = fs(b, 11, "medium", j)
-  b.sub:SetWidth(tw)
-  b.sub:SetPoint("TOP" .. edge, b, edge, x, -2)
   Theme:Paint(b, paintSlot)
-  b.padHome = "doll"
   b.padActions = function(self)
     if CursorHasItem and CursorHasItem() then return { PAD1 = { "Put here", function() self:Click("LeftButton") end } } end
     if M:Targeting() then return { PAD1 = { "Apply" } } end -- Blizzard's own slot takes it (secure, CharacterPad.lua)
@@ -456,12 +475,13 @@ function M:SlotTooltip(b)
   GameTooltip:Show()
 end
 
-local function twoHanderWorn()
-  local mh = GetInventoryItemLink("player", 16)
+local function twoHanderWorn(unit)
+  local mh = Plain(GetInventoryItemLink(unit or "player", 16))
   if not mh then return false end
   local getInstant = C_Item.GetItemInfoInstant
   return select(4, getInstant(mh)) == "INVTYPE_2HWEAPON"
 end
+M.util.twoHanderWorn = twoHanderWorn
 
 function M:FillSlot(b)
   local s = b.slot
@@ -482,10 +502,7 @@ function M:FillSlot(b)
     elseif up then sub, subKey = "Better one in your bags", "success"
     elseif w.count then sub, subKey = w.count .. " left", (w.count < 200 and "warning" or "textMuted")
     else
-      local parts = {}
-      if w.ilvl and w.ilvl > 1 then parts[#parts + 1] = "ilvl " .. w.ilvl end
-      if w.kind then parts[#parts + 1] = w.kind end
-      sub, subKey = table.concat(parts, " · "), "textMuted"
+      sub, subKey = itemLine(w), "textMuted"
     end
   else
     b.name:SetText(s.label)
@@ -591,10 +608,17 @@ local function pool(list, make)
 end
 
 function M:BuildPane(pane)
-  -- tabs
+  self:BuildPaneTabs(pane, { { "stats", "Stats" }, { "sets", "Sets" }, { "titles", "Titles" } })
+  self:BuildPaneBody(pane)
+end
+
+-- The pane's parts below serve the inspect window too (Inspect/Inspect.lua): `view` is the
+-- window they are for, with its own ui, pane, selected, Refresh and Help.
+function M:BuildPaneTabs(pane, defs)
+  local view = self
   pane.tabs = {}
   local prev
-  for _, def in ipairs({ { "stats", "Stats" }, { "sets", "Sets" }, { "titles", "Titles" } }) do
+  for _, def in ipairs(defs) do
     local c = CreateFrame("Button", nil, pane)
     c:SetHeight(30)
     c.key = def[1]
@@ -606,9 +630,9 @@ function M:BuildPane(pane)
     c.line:SetHeight(2)
     c.line:SetPoint("BOTTOMLEFT", 8, 0)
     c.line:SetPoint("BOTTOMRIGHT", -8, 0)
-    c:SetScript("OnEnter", function(self) self.hover = true; M:PaintTabs() end)
-    c:SetScript("OnLeave", function(self) self.hover = false; M:PaintTabs() end)
-    c:SetScript("OnClick", function(self) M.pane = self.key; M.selected = nil; M:Refresh() end)
+    c:SetScript("OnEnter", function(self) self.hover = true; view:PaintTabs() end)
+    c:SetScript("OnLeave", function(self) self.hover = false; view:PaintTabs() end)
+    c:SetScript("OnClick", function(self) view.pane = self.key; view.selected = nil; view:Refresh() end)
     if prev then c:SetPoint("LEFT", prev, "RIGHT", 2, 0) else c:SetPoint("TOPLEFT", 8, -5) end
     prev = c
     table.insert(pane.tabs, c)
@@ -616,7 +640,10 @@ function M:BuildPane(pane)
   pane.tabLine = Kit:Divider(pane)
   pane.tabLine:SetPoint("TOPLEFT", 0, -40)
   pane.tabLine:SetPoint("TOPRIGHT", 0, -40)
+end
 
+function M:BuildPaneBody(pane)
+  local view = self
   -- help line (stats): what the hovered stat does
   pane.help = Theme:CreateFontString(pane, 11, "OVERLAY", nil, "medium")
   pane.help:SetJustifyH("LEFT")
@@ -679,8 +706,8 @@ function M:BuildPane(pane)
     Theme:Paint(r, p)
     r.k = fs(r, 12, "medium"); r.k:SetPoint("LEFT", 10, 0); textColor(r.k, "textSecondary")
     r.v = fs(r, 12, "semibold", "RIGHT"); r.v:SetPoint("RIGHT", -10, 0)
-    r:SetScript("OnEnter", function(self) self.hover = true; p(self); M:Help(self.help) end)
-    r:SetScript("OnLeave", function(self) self.hover = false; p(self); M:Help(nil) end)
+    r:SetScript("OnEnter", function(self) self.hover = true; p(self); view:Help(self.help) end)
+    r:SetScript("OnLeave", function(self) self.hover = false; p(self); view:Help(nil) end)
     return r
   end)
   P.chips = {}
@@ -808,8 +835,9 @@ function M:Help(text)
   pane.help:SetText(text or defaultHelp())
 end
 
--- fill the pane: hide every pooled piece, then lay out from the top
-function M:FillPane()
+-- Fill the pane: hide every pooled piece, then fill(take, place, label, note) lays out
+-- from the top. swap: a slot is chosen (no tabs); help: the line at the bottom shows.
+function M:LayPane(swap, help, fill)
   local pane = self.ui.pane
   local P, child = pane.P, pane.child
   for _, key in ipairs({ "labels", "texts", "attrs", "rows", "chips", "cards", "buttons", "checks" }) do
@@ -818,20 +846,18 @@ function M:FillPane()
   for _, key in ipairs({ "roleBtn", "roleText", "swapTitle", "swapCount" }) do
     if pane[key] then pane[key]:Hide() end
   end
-  local swap = self.selected ~= nil
-  local stats = not swap and self.pane == "stats"
   for _, c in ipairs(pane.tabs) do c:SetShown(not swap) end
   -- the same page drawn again (a stat or a bag changed) stays where it was scrolled
   local page = tostring(self.selected or self.pane)
   local scroll = page == pane.page and pane.scroll:GetVerticalScroll() or 0
   pane.page = page
   pane.tabLine:SetShown(not swap)
-  pane.help:SetShown(stats)
-  pane.helpLine:SetShown(stats)
+  pane.help:SetShown(help)
+  pane.helpLine:SetShown(help)
   pane.scroll:ClearAllPoints()
   pane.scroll:SetPoint("TOPLEFT", 14, swap and -12 or -50)
-  pane.scroll:SetPoint("BOTTOMRIGHT", -14, stats and 84 or 8)
-  if stats then self:Help(nil) end
+  pane.scroll:SetPoint("BOTTOMRIGHT", -14, help and 84 or 8)
+  if help then self:Help(nil) end
   self:PaintTabs()
 
   local y = 0
@@ -862,15 +888,22 @@ function M:FillPane()
     y = y + (gap or 0) + (Plain(t:GetStringHeight()) or 14)
   end
 
-  if swap then self:FillSwap(take, place, label, note, function() return y end)
-  elseif self.pane == "stats" then self:FillStats(take, place, label)
-  elseif self.pane == "sets" then self:FillSets(take, place, note)
-  else self:FillTitles(take, place) end
+  fill(take, place, label, note)
 
   -- y as the fills left it: they call place, which moves it
   child:SetHeight(math.max(10, y))
   pane.scroll:SetVerticalScroll(math.max(0, math.min(scroll, y - (Plain(pane.scroll:GetHeight()) or 0))))
   self.paneY = y
+end
+
+function M:FillPane()
+  local swap = self.selected ~= nil
+  self:LayPane(swap, not swap and self.pane == "stats", function(take, place, label, note)
+    if swap then self:FillSwap(take, place, label, note)
+    elseif self.pane == "stats" then self:FillStats(take, place, label)
+    elseif self.pane == "sets" then self:FillSets(take, place, note)
+    else self:FillTitles(take, place) end
+  end)
 end
 
 -- stats ordered by role: the role row, attributes, groups, resistances
@@ -1059,17 +1092,13 @@ function M:FillTitles(take, place)
   end
 end
 
-function M:FillSwap(take, place, label, note)
+-- the chosen slot's page: Back, the slot, a word on the right
+function M:SwapHead(take, place, slot, count)
   local pane = self.ui.pane
-  local id = self.selected
-  local slot
-  for _, b in ipairs(self.ui.slots) do if b.slot.id == id then slot = b.slot end end
-  local list = D:Candidates(id)
-  -- header: back, the slot, how many
   local back = take("buttons")
   back:SetLabel("Back", false)
   back:SetHeight(24)
-  back.run = function() M:Select(nil) end
+  back.run = function() self:Select(nil) end
   place(back, 24, 0, 0, Plain(back:GetWidth()) or 64)
   if not pane.swapTitle then
     pane.swapTitle = fs(pane.child, 13, "semibold")
@@ -1082,27 +1111,40 @@ function M:FillSwap(take, place, label, note)
   pane.swapTitle:Show()
   pane.swapCount:ClearAllPoints()
   pane.swapCount:SetPoint("RIGHT", pane.child, "TOPRIGHT", 0, -12)
-  pane.swapCount:SetText(#list .. " in your bags")
+  pane.swapCount:SetText(count)
   textColor(pane.swapCount, "textMuted")
   pane.swapCount:Show()
+end
 
-  label("Worn", 14)
-  local w = D:Worn(id)
-  local c = take("cards")
+-- a card for what is worn in a slot (w: D:Worn), without a button; note: a text under it
+function M:WornCard(c, place, slot, w, note)
   c.on = false
   c.link, c.title, c.hint, c.menu = w and w.link, nil, nil, nil
   c.slot:SetItem((w and w.icon) or (slot and slot.empty) or QUESTION, w and w.quality)
   c.name:SetText(w and (w.name or (w.link and w.link:match("%[(.-)%]"))) or "Nothing worn")
   if w then c.name:SetTextColor(qualityColor(w.quality)) else textColor(c.name, "textMuted") end
-  local parts = {}
-  if w and w.ilvl and w.ilvl > 1 then parts[#parts + 1] = "ilvl " .. w.ilvl end
-  if w and w.kind then parts[#parts + 1] = w.kind end
-  c.sub:SetText(w and table.concat(parts, " · ") or "Empty slot")
+  c.sub:SetText(w and itemLine(w) or "Empty slot")
   textColor(c.sub, "textMuted")
-  c.note:Hide()
+  local h = 44
+  c.note:SetShown(note ~= nil)
+  if note then
+    c.note:SetText(note)
+    h = 44 + (Plain(c.note:GetStringHeight()) or 14) + 8
+  end
   c.btn:Hide()
   c:Paint()
-  place(c, 44, 4)
+  place(c, h, 4)
+end
+
+function M:FillSwap(take, place, label, note)
+  local id = self.selected
+  local slot
+  for _, b in ipairs(self.ui.slots) do if b.slot.id == id then slot = b.slot end end
+  local list = D:Candidates(id)
+  self:SwapHead(take, place, slot, #list .. " in your bags")
+
+  label("Worn", 14)
+  self:WornCard(take("cards"), place, slot, D:Worn(id))
 
   label("In your bags", 14)
   if #list == 0 then note("Nothing in your bags fits this slot.", 6) end
@@ -1294,9 +1336,8 @@ function M:BuildHeader(ui)
   ui.header = h
 end
 
-function M:FillHeader()
-  local h = self.ui.header
-  local info = D:Header()
+-- name, level, race, class and guild (info: D:Header)
+function M:FillNames(h, info)
   local r, g, b = Theme:Lighten(0.25, Theme:ClassColor(info.class))
   local cls = ("|cff%02x%02x%02x"):format(r * 255, g * 255, b * 255)
   local plainName = Plain(info.name)
@@ -1317,6 +1358,12 @@ function M:FillHeader()
     parts[#parts + 1] = ("|cff%02x%02x%02x<%s>|r %s"):format(gr * 255, gg * 255, gb * 255, info.guild, info.rank or "")
   end
   h.sub:SetText(table.concat(parts, "  ·  "))
+end
+
+function M:FillHeader()
+  local h = self.ui.header
+  local info = D:Header()
+  self:FillNames(h, info)
 
   local xp = h.xp
   if info.xp then
@@ -1408,6 +1455,33 @@ function M:NextUpgrade()
   self:Select(ids[at % #ids + 1])
 end
 
+-- two slot columns around the model, weapons below
+function M:BuildDoll(ui, doll, bottomNames)
+  local colH = 8 * SLOT_H + 7 * SLOT_GAP
+  local top = 14
+  local function column(names, side, x)
+    for i, name in ipairs(names) do
+      local b = self:SlotButton(doll, side)
+      b.slot = D:Slot(name)
+      b:SetPoint("TOPLEFT", doll, "TOPLEFT", x, -(top + (i - 1) * (SLOT_H + SLOT_GAP)))
+      table.insert(ui.slots, b)
+    end
+  end
+  column(D.LEFT, "l", 12)
+  column(D.RIGHT, "r", DOLL_W - 12 - SLOT_W)
+  ui.model = self:BuildModel(doll)
+  ui.model:SetPoint("TOPLEFT", doll, "TOPLEFT", 12 + SLOT_W + 10, -top)
+  ui.model:SetPoint("BOTTOMRIGHT", doll, "TOPRIGHT", -(12 + SLOT_W + 10), -(top + colH))
+  local bw = #bottomNames > 3 and 146 or 194
+  local rowW = #bottomNames * bw + (#bottomNames - 1) * 8
+  for i, name in ipairs(bottomNames) do
+    local b = self:SlotButton(doll, "l", bw)
+    b.slot = D:Slot(name)
+    b:SetPoint("TOPLEFT", doll, "TOPLEFT", (DOLL_W - rowW) / 2 + (i - 1) * (bw + 8), -(top + colH + 12))
+    table.insert(ui.slots, b)
+  end
+end
+
 function M:Build(cf)
   local ui = CreateFrame("Frame", nil, cf)
   ui:SetPoint("TOPLEFT")
@@ -1444,30 +1518,7 @@ function M:Build(cf)
   doll:SetWidth(DOLL_W)
   ui.doll = doll
   ui.slots = {}
-  local colH = 8 * SLOT_H + 7 * SLOT_GAP
-  local top = 14
-  local function column(names, side, x)
-    for i, name in ipairs(names) do
-      local b = self:SlotButton(doll, side)
-      b.slot = D:Slot(name)
-      b:SetPoint("TOPLEFT", doll, "TOPLEFT", x, -(top + (i - 1) * (SLOT_H + SLOT_GAP)))
-      table.insert(ui.slots, b)
-    end
-  end
-  column(D.LEFT, "l", 12)
-  column(D.RIGHT, "r", DOLL_W - 12 - SLOT_W)
-  ui.model = self:BuildModel(doll)
-  ui.model:SetPoint("TOPLEFT", doll, "TOPLEFT", 12 + SLOT_W + 10, -top)
-  ui.model:SetPoint("BOTTOMRIGHT", doll, "TOPRIGHT", -(12 + SLOT_W + 10), -(top + colH))
-  local bottomNames = D:BottomSlots()
-  local bw = #bottomNames > 3 and 146 or 194
-  local rowW = #bottomNames * bw + (#bottomNames - 1) * 8
-  for i, name in ipairs(bottomNames) do
-    local b = self:SlotButton(doll, "l", bw)
-    b.slot = D:Slot(name)
-    b:SetPoint("TOPLEFT", doll, "TOPLEFT", (DOLL_W - rowW) / 2 + (i - 1) * (bw + 8), -(top + colH + 12))
-    table.insert(ui.slots, b)
-  end
+  self:BuildDoll(ui, doll, D:BottomSlots())
 
   -- side pane
   local pane = CreateFrame("Frame", nil, body)
@@ -1633,7 +1684,7 @@ end
 function M:Cover()
   if self.covered then return end
   local alphas, deaf = {}, {}
-  for _, f in ipairs(coverTargets()) do
+  for _, f in ipairs(self:CoverTargets()) do
     alphas[f] = Plain(f:GetAlpha()) or 1
     f:SetAlpha(0)
     if f.GetChildren then deafen(f, deaf) end

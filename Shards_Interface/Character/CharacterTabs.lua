@@ -25,6 +25,7 @@ local function group(n)
   local s = tostring(math.abs(n)):reverse():gsub("(%d%d%d)", "%1 "):reverse():gsub("^ ", "")
   return (n < 0 and "-" or "") .. s
 end
+U.group = group
 
 local function ago(t)
   t = Plain(t)
@@ -56,6 +57,7 @@ local function newBody(ui)
   body.foot = foot
   return body
 end
+U.newBody = newBody
 
 -- the detail side: a column on the right, on the window's own background
 local function sideFrame(body)
@@ -976,41 +978,47 @@ local function dayStats(fn)
   return call(fn)
 end
 
+-- A page with one big line in the middle and two cards under it (the inspect window's honor
+-- and guild pages too). labels: the cards'; body.col has the pieces.
+function M:BuildBigPage(ui, icon, caption, labels)
+  local body = newBody(ui)
+  local col = CreateFrame("Frame", nil, body)
+  col:SetSize(520, 330)
+  col:SetPoint("CENTER", body, "CENTER", 0, C.FOOT_H / 2)
+  col.icon = col:CreateTexture(nil, "ARTWORK")
+  col.icon:SetSize(36, 36); col.icon:SetPoint("TOP", 0, 0)
+  col.icon:SetTexture(ICONS .. icon)
+  Theme:Paint(col.icon, function(t) t:SetVertexColor(Theme:Color("textMuted")) end)
+  col.total = fs(col, 48, "semibold", "CENTER"); col.total:SetPoint("TOP", col.icon, "BOTTOM", 0, -14)
+  col.caption = U.caps(col); col.caption:SetPoint("TOP", col.total, "BOTTOM", 0, -8)
+  col.caption:SetText(caption)
+  col.dishonor = fs(col, 11, "medium", "CENTER"); col.dishonor:SetPoint("TOP", col.caption, "BOTTOM", 0, -6)
+  textColor(col.dishonor, "textMuted")
+  col.days = {}
+  local w = (520 - 12) / 2
+  for i, label in ipairs(labels) do
+    local d = CreateFrame("Frame", nil, col)
+    d:SetSize(w, 96)
+    d:SetPoint("BOTTOMLEFT", (i - 1) * (w + 12), 0)
+    d.bg = d:CreateTexture(nil, "BACKGROUND"); d.bg:SetAllPoints()
+    Theme:Paint(d.bg, function(t) paint(t, "row") end)
+    d.label = U.caps(d); d.label:SetPoint("TOPLEFT", 18, -16); d.label:SetText(label)
+    d.kills = fs(d, 26, "semibold"); d.kills:SetPoint("BOTTOMLEFT", 18, 16)
+    d.unit = fs(d, 12, "medium"); d.unit:SetPoint("BOTTOMLEFT", d.kills, "BOTTOMRIGHT", 6, 3)
+    textColor(d.unit, "textSecondary")
+    d.honor = fs(d, 13, "semibold", "RIGHT"); d.honor:SetPoint("BOTTOMRIGHT", -18, 19)
+    textColor(d.honor, "coinGold")
+    col.days[i] = d
+  end
+  body.col = col
+  return body
+end
+
 M.tabs.honor = {
   Supported = function() return type(GetPVPLifetimeStats) == "function" end,
-  Build = function(_, ui)
-    local body = newBody(ui)
-    local col = CreateFrame("Frame", nil, body)
-    col:SetSize(520, 330)
-    col:SetPoint("CENTER", body, "CENTER", 0, C.FOOT_H / 2)
-    -- the lifetime count
-    col.icon = col:CreateTexture(nil, "ARTWORK")
-    col.icon:SetSize(36, 36); col.icon:SetPoint("TOP", 0, 0)
-    col.icon:SetTexture(ICONS .. "mi-pvp")
-    Theme:Paint(col.icon, function(t) t:SetVertexColor(Theme:Color("textMuted")) end)
-    col.total = fs(col, 48, "semibold", "CENTER"); col.total:SetPoint("TOP", col.icon, "BOTTOM", 0, -14)
-    col.caption = U.caps(col); col.caption:SetPoint("TOP", col.total, "BOTTOM", 0, -8)
-    col.caption:SetText("HONORABLE KILLS")
-    col.dishonor = fs(col, 11, "medium", "CENTER"); col.dishonor:SetPoint("TOP", col.caption, "BOTTOM", 0, -6)
-    textColor(col.dishonor, "textMuted")
-    -- today and yesterday
-    col.days = {}
-    local w = (520 - 12) / 2
-    for i, label in ipairs({ "TODAY", "YESTERDAY" }) do
-      local d = CreateFrame("Frame", nil, col)
-      d:SetSize(w, 96)
-      d:SetPoint("BOTTOMLEFT", (i - 1) * (w + 12), 0)
-      d.bg = d:CreateTexture(nil, "BACKGROUND"); d.bg:SetAllPoints()
-      Theme:Paint(d.bg, function(t) paint(t, "row") end)
-      d.label = U.caps(d); d.label:SetPoint("TOPLEFT", 18, -16); d.label:SetText(label)
-      d.kills = fs(d, 26, "semibold"); d.kills:SetPoint("BOTTOMLEFT", 18, 16)
-      d.unit = fs(d, 12, "medium"); d.unit:SetPoint("BOTTOMLEFT", d.kills, "BOTTOMRIGHT", 6, 3)
-      textColor(d.unit, "textSecondary"); d.unit:SetText("kills")
-      d.honor = fs(d, 13, "semibold", "RIGHT"); d.honor:SetPoint("BOTTOMRIGHT", -18, 19)
-      textColor(d.honor, "coinGold")
-      col.days[i] = d
-    end
-    body.col = col
+  Build = function(self, ui)
+    local body = self:BuildBigPage(ui, "mi-pvp", "HONORABLE KILLS", { "TODAY", "YESTERDAY" })
+    for _, d in ipairs(body.col.days) do d.unit:SetText("kills") end
     return body
   end,
   Fill = function(self)

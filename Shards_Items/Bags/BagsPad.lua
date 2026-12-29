@@ -8,16 +8,21 @@ if not ns.Input:IsPad() then return end
 --   X   uses, equips or opens it; attaches it while a letter is being written
 --   Y   its menu: put it on the action bar, split, destroy
 --   B   puts back what is held, then closes
+-- On a bag slot of the bank: A shows only that bag, or puts the held one in; Y takes the bag out.
 
 local M = ns:GetModule("Bags")
 local pickupItem = C_Container.PickupContainerItem
 
--- items came or went: Blizzard's navigation collects the tiles again
+M.SlotText.equip = "Pick a bag up, then place it here."
+M.SlotText.bankOwn = "Comes with the bank."
+
+-- items came or went, or the bag slots opened: Blizzard's navigation collects the tiles again
 local refresh = M.Window.Refresh
 function M.Window:Refresh(...)
   refresh(self, ...)
-  if self.shown and #self.shown ~= self.padCount then
-    self.padCount = #self.shown
+  local slots = self.slotsOpen == true
+  if self.shown and (#self.shown ~= self.padCount or slots ~= self.padSlots) then
+    self.padCount, self.padSlots = #self.shown, slots
     ns.Pad:Refresh(self)
   end
 end
@@ -82,6 +87,14 @@ local function hints(cur)
   end
 end
 
+-- a bank bag slot in focus
+local function bankHints(cur)
+  if GetCursorInfo() then return { PAD1 = "Place" } end
+  if not (cur and cur.container) then return end
+  local filled = ns.Inventory.NumSlots(cur.bag) > 0
+  return { PAD1 = filled and "Show only this" or nil, PAD4 = cur.link and not cur.locked and "Take out" or nil }
+end
+
 -- The bags opened in a fight (Core/Pad/Fight.lua): items can be looked at, moved and
 -- destroyed. Using one is a secure click, which can't be given to a key then.
 local function tileLeave(b)
@@ -133,7 +146,15 @@ function M:CreateWindow(kind)
       },
     })
   else
-    ns.Pad:Attach(f, { drive = "blizzard", own = true, close = function(win) win:Hide() end })
+    ns.Pad:Attach(f, {
+      drive = "blizzard", own = true,
+      close = function(win) win:Hide() end,
+      hints = bankHints,
+      actions = { PAD4 = { nil, function(win)
+        local cur = ns.Pad:Current()
+        if cur and cur.container then win:TakeBag(cur) end
+      end } },
+    })
   end
   return f
 end

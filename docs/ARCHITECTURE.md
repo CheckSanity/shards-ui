@@ -57,7 +57,7 @@ Shards_<Pack>/          load-on-demand packs (## Dependencies: Shards, ## LoadOn
   Shards_Combat         Combat Text, Damage Meter, Buff Reminders
   Shards_Items          Bags, Vendor, Loot, Merchant, Mailbox
   Shards_Interface      Top Strip, Minimap, Tooltips, Item Tooltips, Group Mode, Graphics Tweaks, Blizzard Windows (skins),
-                        Character, Spellbook, Professions, Trainer
+                        Character, Inspect, Spellbook, Professions, Trainer
   Shards_Social         Chat (+ link window, on-screen keyboard), Chat Bubbles, Emotes
   Shards_Quests         Quest Windows, Quest Tracker, World Map
   Shards_Hunter         Hawk Tracker (hunters only)

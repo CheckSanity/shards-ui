@@ -44,15 +44,17 @@ function D:BottomSlots()
 end
 
 local slotCache = {}
--- slot name -> id, empty-slot texture, label
-function D:Slot(name)
-  local s = slotCache[name]
+-- slot name -> id, empty-slot texture, label (class: whose, for the relic; yours when left out)
+function D:Slot(name, class)
+  class = class or classFile()
+  local key = name == "RangedSlot" and RELIC_CLASSES[class] and "Relic" or name
+  local s = slotCache[key]
   if s then return s end
   local id, empty = call(GetInventorySlotInfo, name)
   local label = _G[name:upper()]
-  if name == "RangedSlot" and RELIC_CLASSES[classFile()] then label = _G.INVTYPE_RELIC or label end
+  if key == "Relic" then label = _G.INVTYPE_RELIC or label end
   s = { name = name, id = id, empty = empty, label = (type(label) == "string" and label ~= "") and label or name:gsub("Slot$", "") }
-  slotCache[name] = s
+  slotCache[key] = s
   return s
 end
 
@@ -64,14 +66,16 @@ local function itemLevel(link)
 end
 
 -- what's in a slot: { link, icon, quality, ilvl, kind, dur, durMax, count }
--- or nil when it's empty
-function D:Worn(id)
+-- or nil when it's empty. unit: somebody inspected (no durability, no count)
+function D:Worn(id, unit)
   if not id then return end
-  local link = GetInventoryItemLink("player", id)
-  local icon = GetInventoryItemTexture("player", id)
+  local mine = not unit
+  unit = unit or "player"
+  local link = GetInventoryItemLink(unit, id)
+  local icon = GetInventoryItemTexture(unit, id)
   if not link and not icon then return end
   local w = { id = id, link = Plain(link), icon = icon }
-  w.quality = Plain(call(GetInventoryItemQuality, "player", id))
+  w.quality = Plain(call(GetInventoryItemQuality, unit, id))
   if w.link then
     local name, _, q, _, _, kind, subKind, _, equipLoc = getInfo(w.link)
     w.name = name
@@ -80,6 +84,7 @@ function D:Worn(id)
     w.equipLoc = equipLoc
     w.kind = (subKind and subKind ~= "" and subKind) or (equipLoc and _G[equipLoc]) or kind
   end
+  if not mine then return w end
   local cur, max = call(GetInventoryItemDurability, id)
   cur, max = Plain(cur), Plain(max)
   if cur and max and max > 0 then w.dur, w.durMax = cur, max end
@@ -182,17 +187,19 @@ end
 
 local AVG_SLOTS = { 1, 2, 3, 15, 5, 9, 10, 6, 7, 8, 11, 12, 13, 14, 16, 17, 18 }
 
-function D:AverageItemLevel()
-  local _, equipped = call(GetAverageItemLevel)
-  equipped = Plain(equipped)
+function D:AverageItemLevel(unit)
+  local equipped
+  if unit then equipped = Plain((call(C_PaperDollInfo.GetInspectItemLevel, unit)))
+  else equipped = Plain((select(2, call(GetAverageItemLevel)))) end
   if equipped and equipped > 0 then return equipped end
+  unit = unit or "player"
   local sum = 0
   for _, id in ipairs(AVG_SLOTS) do
-    local link = GetInventoryItemLink("player", id)
+    local link = GetInventoryItemLink(unit, id)
     local lvl = link and itemLevel(Plain(link) or "") or 0
     -- a two-hander counts for the empty off hand too (as Blizzard does)
     if id == 17 and not link then
-      local mh = GetInventoryItemLink("player", 16)
+      local mh = Plain(GetInventoryItemLink(unit, 16))
       local loc = mh and select(4, getInstant(mh))
       if loc == "INVTYPE_2HWEAPON" then lvl = itemLevel(mh) or 0 end
     end
@@ -408,14 +415,18 @@ end
 -- Header
 --------------------------------------------------------------------------
 
-function D:Header()
+function D:Header(unit)
   local h = {}
-  h.name, h.surname = ns.Compat.UnitNames("player")
-  h.level = Plain(UnitLevel("player"))
-  h.race = UnitRace("player")
-  h.className, h.class = UnitClass("player")
-  local guild, rank = GetGuildInfo("player")
+  local mine = not unit
+  unit = unit or "player"
+  h.name, h.surname = ns.Compat.UnitNames(unit)
+  h.level = Plain(UnitLevel(unit))
+  h.race = Plain((UnitRace(unit)))
+  h.className, h.class = UnitClass(unit)
+  h.className, h.class = Plain(h.className), Plain(h.class)
+  local guild, rank = GetGuildInfo(unit)
   h.guild, h.rank = Plain(guild), Plain(rank)
+  if not mine then return h end
   local id = Plain(call(GetCurrentTitle))
   if id and id > 0 then h.title = self:TitleName(id) end
   local maxLevel = Plain(call(GetMaxPlayerLevel)) or 60

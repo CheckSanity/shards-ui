@@ -254,10 +254,10 @@ end
 -- next to the slot, never on the pane.
 local TIP_ROOM = 320
 
-local function besideSlot(b)
-  local cf = _G.CharacterFrame
+-- (the inspect window's too: cf and pane are the window and its side pane)
+local function besideSlot(b, cf, pane)
   local right = cf:GetRight()
-  if not right or not M.ui.pane:IsShown() then return false end
+  if not right or not pane:IsShown() then return false end
   local scale = cf:GetEffectiveScale() / UIParent:GetEffectiveScale()
   if right * scale + TIP_ROOM <= UIParent:GetRight() then return false end
   GameTooltip:SetOwner(b, "ANCHOR_NONE")
@@ -266,6 +266,7 @@ local function besideSlot(b)
   else GameTooltip:SetPoint("TOPLEFT", b, "TOPRIGHT", 10, 0) end
   return true
 end
+M.util.besideSlot = besideSlot
 
 -- the window got wider or narrower: the slot's tooltip goes to its new place
 local fitWidth = M.FitWidth
@@ -281,7 +282,7 @@ end
 
 local tipOwner = M.TipOwner
 function M:TipOwner(b)
-  if COMPACT and ns.Pad:Live() and besideSlot(b) then return end
+  if COMPACT and ns.Pad:Live() and besideSlot(b, _G.CharacterFrame, self.ui.pane) then return end
   if not ns.Pad:AnchorTooltip(GameTooltip, b) then tipOwner(self, b) end
 end
 

@@ -49,3 +49,5 @@ Character\CharacterData.lua
 Character\Character.lua
 Character\CharacterTabs.lua
 Character\CharacterPad.lua
+Inspect\Inspect.lua
+Inspect\InspectPad.lua

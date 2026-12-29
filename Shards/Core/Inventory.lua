@@ -52,6 +52,11 @@ end
 
 Inventory.BANK_IDS = Inventory.BankIds("character")
 
+-- true: a bank "tab" is a bought slot that a bag goes in, as in Classic; false: a tab of a fixed size
+function Inventory.BankTakesBags()
+  return C_Bank.ShouldUsePlayerBagsInBank() and true or false
+end
+
 -- can this client show the account (shared) bank right now?
 function Inventory.CanViewAccountBank()
   local ok, can = pcall(C_Bank.CanViewBank, Inventory.BankType("account"))

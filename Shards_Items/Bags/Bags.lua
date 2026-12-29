@@ -226,10 +226,15 @@ function M:CreateWindow(kind)
   f.charBtn.icon:SetVertexColor(1, 1, 1)
   f.charBtn:SetPoint("RIGHT", f.close, "LEFT", -4, 0)
 
-  f.slotsBtn = iconButton(f, ICONS.slots, kind == "bank" and "Bank tabs" or "Bag slots",
-    kind == "bank" and "Your bank tabs: hover to light up a tab, click to show only it, right-click for its settings."
-    or "See and swap bags. Hover a bag to light up its items.",
+  f.slotsBtn = iconButton(f, ICONS.slots, "Bag slots", "See and swap bags. Hover a bag to light up its items.",
     function() f:ToggleSlots() end)
+  if kind == "bank" and Inventory.BankTakesBags() then
+    f.slotsBtn.hintTitle = "Bank bag slots"
+    f.slotsBtn.hintText = "See, swap and take out the bags in your bank. Hover a bag to light up its items, click it to show only them."
+  elseif kind == "bank" then
+    f.slotsBtn.hintTitle = "Bank tabs"
+    f.slotsBtn.hintText = "Your bank tabs: hover to light up a tab, click to show only it, right-click for its settings."
+  end
   f.slotsBtn:SetPoint("RIGHT", f.charBtn, "LEFT", -4, 0)
 
   local leftOf = f.slotsBtn
@@ -354,13 +359,31 @@ end
 
 --------------------------------------------------------------------------
 -- Bag slots strip: equipped bags (swap by dragging a bag onto a slot, or
--- pick one up). The bank has tabs instead (LayoutTabs).
+-- pick one up). The bank's are the same, bought one by one (LayoutBankBags);
+-- where the game's bank has tabs without bags: LayoutTabs.
 --------------------------------------------------------------------------
 
 local function invSlotFor(bag)
   if bag == 0 then return nil end
   local ok, inv = pcall(C_Container.ContainerIDToInventoryID, bag)
   return ok and inv or nil
+end
+
+-- the hints of a slot (BagsPad.lua has its own words)
+M.SlotText = {
+  equip = "Drag a bag here to equip it.",
+  bankOwn = "Comes with the bank. Click: show only these slots.",
+}
+
+-- A bag slot's own click: what the cursor holds goes in, else its bag comes out.
+-- A bank bag slot is a slot of a container of its own (Blizzard's BankFrame.lua).
+local function bagSlotClick(b, put)
+  local inv, container, index = b.inv, b.container, b.index
+  return function()
+    if container then C_Container.PickupContainerItem(container, index)
+    elseif put then PutItemInBag(inv)
+    else PickupBagFromSlot(inv) end
+  end
 end
 
 -- Swapping a bag that still holds items: the game refuses, and the window
@@ -393,24 +416,25 @@ local function isBagItem(itemID)
   return equipLoc == "INVTYPE_BAG" or equipLoc == "INVTYPE_QUIVER"
 end
 
-function M:PutBag(win, bag, inv)
+function M:PutBag(win, b)
   local kind, newID = GetCursorInfo()
-  if kind ~= "item" or not PutItemInBag then return end
+  if kind ~= "item" then return end
   newID = Plain(newID)
-  local ids = win.kind == "bags" and Inventory.BAG_IDS or Inventory.BANK_IDS
+  local bag, put, inBank = b.bag, bagSlotClick(b, true), win.kind == "bank"
+  local ids = inBank and Inventory.BankIds(win.bankType) or Inventory.BAG_IDS
   local held = {}
   for slot = 1, Inventory.NumSlots(bag) do
     if slotState(bag, slot) then table.insert(held, slot) end
   end
   if #held == 0 or not isBagItem(newID) or not pickupItem or self.swap
-    or (win.kind == "bank" and not self.bankLive) then
-    PutItemInBag(inv) -- empty slot, empty bag or not a bag: the game handles it
+    or (inBank and not self.bankLive) then
+    put() -- empty slot, empty bag or not a bag: the game handles it
     return
   end
 
   -- where the new bag came from: the slot it left stays locked while held
   local fromBag, fromSlot
-  for _, list in ipairs({ Inventory.BAG_IDS, Inventory.BANK_IDS }) do
+  for _, list in ipairs({ Inventory.BAG_IDS, Inventory.BankIds("character"), Inventory.BankIds("account") }) do
     for _, b in ipairs(list) do
       for s = 1, Inventory.NumSlots(b) do
         local id, locked = slotState(b, s)
@@ -418,7 +442,7 @@ function M:PutBag(win, bag, inv)
       end
     end
   end
-  if not fromBag then PutItemInBag(inv) return end -- not from a bag: let the game answer
+  if not fromBag then put() return end -- not from a bag: let the game answer
 
   -- free slots in the other bags, special bags first
   local free = {}
@@ -450,8 +474,8 @@ function M:PutBag(win, bag, inv)
     end
   end
   if #moves < #held then
-    ns:Print(string.format("To swap this bag, its %d item%s need room in your other bags: %d free.",
-      #held, #held == 1 and "" or "s", #moves))
+    ns:Print(string.format("To swap this bag, its %d item%s need room in %s: %d free.",
+      #held, #held == 1 and "" or "s", inBank and "the rest of the bank" or "your other bags", #moves))
     return -- the new bag stays on the cursor
   end
 
@@ -467,6 +491,7 @@ function M:PutBag(win, bag, inv)
   -- equip the new bag once the old one is empty and nothing is locked
   local deadline = GetTime() + 3
   self.swap = C_Timer.NewTicker(0.1, function(t)
+    if inBank and not self.bankLive then t:Cancel(); self.swap = nil return end -- walked away
     local busy = false
     for slot = 1, Inventory.NumSlots(bag) do
       if slotState(bag, slot) then busy = true break end
@@ -475,7 +500,7 @@ function M:PutBag(win, bag, inv)
     if not busy and id == newID and not locked and not GetCursorInfo() then
       t:Cancel(); self.swap = nil
       pickupItem(newAt.bag, newAt.slot)
-      PutItemInBag(inv)
+      put()
     elseif GetTime() > deadline then
       t:Cancel(); self.swap = nil
       ns:Print("The bag swap did not finish: the old bag's items moved, drag the new bag onto the slot again.")
@@ -488,6 +513,21 @@ function Window:ToggleSlots()
   self.slotsOpen = not self.slotsOpen
   setActive(self.slotsBtn, self.slotsOpen)
   self.highlightBag = nil
+  M:QueueRefresh(0)
+end
+
+-- a light edge round the slot whose items are the only ones shown
+local function selectionEdge(b)
+  local sel = b:CreateTexture(nil, "BACKGROUND", nil, -1)
+  sel:SetPoint("TOPLEFT", -1, 1)
+  sel:SetPoint("BOTTOMRIGHT", 1, -1)
+  sel:SetColorTexture(1, 1, 1, 0.9)
+  sel:Hide()
+  return sel
+end
+
+function Window:ShowOnlyBag(bag)
+  self.onlyBag = (self.onlyBag ~= bag) and bag or nil
   M:QueueRefresh(0)
 end
 
@@ -504,6 +544,12 @@ function Window:SlotButton(i)
   b.icon:SetPoint("TOPLEFT", 1, -1)
   b.icon:SetPoint("BOTTOMRIGHT", -1, 1)
   b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  b.sel = selectionEdge(b)
+  b.lock = b:CreateTexture(nil, "OVERLAY") -- a bank slot not bought yet
+  b.lock:SetSize(16, 16)
+  b.lock:SetPoint("CENTER")
+  b.lock:SetAtlas("bankslot-icon-lock")
+  b.lock:Hide()
   b.size = Theme:CreateFontString(b, 10, "OVERLAY", "OUTLINE")
   b.size:SetPoint("BOTTOMRIGHT", -1, 1)
   local hl = b:CreateTexture(nil, "HIGHLIGHT")
@@ -511,31 +557,35 @@ function Window:SlotButton(i)
   hl:SetColorTexture(1, 1, 1, 0.1)
   b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
   b:RegisterForDrag("LeftButton")
-  local function put(self)
-    if self.inv and GetCursorInfo() == "item" then M:PutBag(self:GetParent():GetParent(), self.bag, self.inv) end
+  local function put(btn)
+    if not btn.locked and GetCursorInfo() == "item" then M:PutBag(self, btn) end
   end
   b:SetScript("OnReceiveDrag", put)
-  b:SetScript("OnDragStart", function(self)
-    if self.inv and PickupBagFromSlot and not self.locked then PickupBagFromSlot(self.inv) end
-  end)
-  b:SetScript("OnClick", function(self)
+  b:SetScript("OnDragStart", function(btn) self:TakeBag(btn) end)
+  b:SetScript("OnClick", function(btn)
     if GetCursorInfo() == "item" then
-      put(self)
-    elseif self.inv and PickupBagFromSlot and not self.locked then
-      PickupBagFromSlot(self.inv)
+      put(btn)
+    elseif btn.container then
+      if Inventory.NumSlots(btn.bag) > 0 then self:ShowOnlyBag(btn.bag) end
+    else
+      self:TakeBag(btn)
     end
   end)
-  b:SetScript("OnEnter", function(self)
-    self:GetParent():GetParent().highlightBag = self.bag
-    self:GetParent():GetParent():ApplySearch()
-    if self.link then
-      if not ItemTile.ShowTooltip(self, Inventory.Fill({ link = self.link, icon = self.icon:GetTexture(), invSlot = self.inv, count = 1 })) then
-        ItemTile.TipOwner(self, "ANCHOR_TOP")
-        GameTooltip:SetInventoryItem("player", self.inv)
+  b:SetScript("OnEnter", function(btn)
+    self.highlightBag = Inventory.NumSlots(btn.bag) > 0 and btn.bag or nil
+    self:ApplySearch()
+    if btn.link then
+      local item = { link = btn.link, icon = btn.icon:GetTexture(), invSlot = btn.inv, bag = btn.container, slot = btn.index, count = 1 }
+      if not ItemTile.ShowTooltip(btn, Inventory.Fill(item)) then
+        ItemTile.TipOwner(btn, "ANCHOR_TOP")
+        if btn.container then GameTooltip:SetBagItem(btn.container, btn.index)
+        else GameTooltip:SetInventoryItem("player", btn.inv) end
         GameTooltip:Show()
       end
+    elseif btn.title then
+      showHint(btn, btn.title, btn.text)
     else
-      showHint(self, self.bag == 0 and "Backpack" or "Empty bag slot", self.bag ~= 0 and "Drag a bag here to equip it." or nil)
+      showHint(btn, btn.bag == 0 and "Backpack" or "Empty bag slot", btn.bag ~= 0 and M.SlotText.equip or nil)
     end
   end)
   b:SetScript("OnLeave", function(self)
@@ -550,8 +600,17 @@ function Window:SlotButton(i)
   return b
 end
 
+-- the bag of a slot onto the cursor
+function Window:TakeBag(b)
+  if b.locked or not b.link or GetCursorInfo() then return end
+  bagSlotClick(b)()
+end
+
 function Window:LayoutSlots()
-  if self.kind == "bank" then return self:LayoutTabs() end
+  if self.kind == "bank" then
+    if Inventory.BankTakesBags() then return self:LayoutBankBags() end
+    return self:LayoutTabs()
+  end
   local bags = Inventory.BAG_IDS
   local x = 0
   for i, bag in ipairs(bags) do
@@ -574,6 +633,46 @@ function Window:LayoutSlots()
     x = x + 34
   end
   for i = #bags + 1, #self.slotButtons do self.slotButtons[i]:Hide() end
+end
+
+-- The bank's slots: the first is the bank itself, the others take a bag each once
+-- they are bought.
+function Window:LayoutBankBags()
+  local account = self.bankType == "account"
+  local container = account and Enum.BagIndex.Accountbanktab or Enum.BagIndex.Characterbanktab
+  local bought = M:BoughtBankSlots(self.bankType)
+  local ids = Inventory.BankIds(self.bankType)
+  if self.onlyBag and Inventory.NumSlots(self.onlyBag) == 0 then self.onlyBag = nil end -- taken out
+  for i, bag in ipairs(ids) do
+    local b = self:SlotButton(i)
+    local own, open = i == 1, i <= bought
+    b.bag, b.container, b.index = bag, container, i
+    b.locked = own or not open -- no bag goes in or out
+    b.link, b.title, b.text = nil, nil, nil
+    local texture = [[Interface\PaperDoll\UI-PaperDoll-Slot-Bag]]
+    if own then
+      texture = ICONS.bank
+      b.title, b.text = account and "Account bank" or "Bank", open and M.SlotText.bankOwn or "Not bought yet."
+    elseif open then
+      local info = ns.Compat.GetContainerItemInfo(container, i)
+      if info then
+        b.link, texture = info.hyperlink, info.iconFileID or texture
+      end
+      b.title, b.text = "Empty bag slot", M.SlotText.equip
+    else
+      b.title, b.text = "Bag slot not bought yet", M:BankSlotPrice(self.bankType, i == bought + 1)
+    end
+    b.icon:SetTexture(texture)
+    b.icon:SetAlpha(open and 1 or 0.35)
+    b.lock:SetShown(not open)
+    b.sel:SetShown(self.onlyBag == bag)
+    local n = open and Inventory.NumSlots(bag) or 0
+    b.size:SetText(n > 0 and n or "")
+    b:ClearAllPoints()
+    b:SetPoint("LEFT", (i - 1) * 34, 0)
+    b:Show()
+  end
+  for i = #ids + 1, #self.slotButtons do self.slotButtons[i]:Hide() end
 end
 
 -- holder for a bag: Blizzard's item button reads its bag id from the parent
@@ -800,9 +899,10 @@ function Window:Refresh()
     return
   end
 
-  -- bag slots strip pushes the items down while open (your own bags only)
-  if self.viewChar and self.slotsOpen then self.slotsOpen = false; setActive(self.slotsBtn, false) end
-  self.slotsBtn:SetShown(not self.viewChar)
+  -- bag slots strip pushes the items down while open (your own bags only, the bank's at the banker)
+  local noSlots = self:IsOffline()
+  if noSlots and self.slotsOpen then self.slotsOpen, self.onlyBag = false, nil; setActive(self.slotsBtn, false) end
+  self.slotsBtn:SetShown(not noSlots)
   self.headerH = HEADER_H + (self.slotsOpen and SLOTBAR_H or 0)
   self.scroll:ClearAllPoints()
   self.scroll:SetPoint("TOPLEFT", PAD - EDGE, -self.headerH + EDGE)
@@ -819,7 +919,7 @@ function Window:Refresh()
   local groups = {}
   for _, item in ipairs(items) do
     item.isNew = (not offline) and self.kind == "bags" and db.markNew and Inventory.IsNew(item) or false
-    -- a bank tab picked in the tabs strip: only its items
+    -- a bank bag (or tab) picked in the strip: only its items
     if not (self.onlyBag and item.bag ~= self.onlyBag) then
       local cat = Inventory.Category(item)
       groups[cat] = groups[cat] or {}
@@ -1000,7 +1100,8 @@ function Window:Refresh()
       local canBuy = M:CanPurchaseTab(self.bankType)
       local ready = canBuy and M:PrepareTabPurchase(self)
       if not InCombatLockdown() and not ready then self.buyBtn:SetAttribute("clickbutton", nil) end
-      setButtonText(self.buyBtn, canBuy and "Buy bank tab" or "All bank tabs bought")
+      local what = Inventory.BankTakesBags() and "bag slot" or "bank tab"
+      setButtonText(self.buyBtn, canBuy and ("Buy " .. what) or ("All " .. what .. "s bought"))
     end
     self.buyBtn:SetShown(atBank and true or false)
     local account = atBank and Inventory.CanViewAccountBank()
@@ -1453,7 +1554,7 @@ function M:OnEvent(event, arg1)
     end
     return
   end
-  if event == "BAG_UPDATE_DELAYED" or event == "ITEM_LOCK_CHANGED"
+  if event == "BAG_UPDATE_DELAYED" or event == "ITEM_LOCK_CHANGED" or event == "BAG_CONTAINER_UPDATE"
       or event == "PLAYERBANKSLOTS_CHANGED"
       or event == "BANK_TABS_CHANGED" or event == "BANK_TAB_SETTINGS_UPDATED"
       or event == "PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED" then
@@ -1500,7 +1601,8 @@ local EVENTS = { "BAG_UPDATE_DELAYED", "ITEM_LOCK_CHANGED", "BAG_UPDATE_COOLDOWN
   "GET_ITEM_INFO_RECEIVED", "PLAYER_MONEY", "MERCHANT_SHOW", "MERCHANT_CLOSED",
   "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYER_ENTERING_WORLD", "PLAYER_LEAVING_WORLD", "PLAYER_LOGOUT",
   "CURRENCY_DISPLAY_UPDATE",
-  "BANK_TABS_CHANGED", "BANK_TAB_SETTINGS_UPDATED", "PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED" }
+  "BANK_TABS_CHANGED", "BANK_TAB_SETTINGS_UPDATED", "PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED",
+  "BAG_CONTAINER_UPDATE" }
 
 function M:OnEnable()
   self.db.collapsed = self.db.collapsed or {}
@@ -1581,7 +1683,7 @@ function M:Diagnose()
 end
 
 --------------------------------------------------------------------------
--- Bank tab purchase: Blizzard's purchase button does the
+-- Buying a bank slot (a "tab" in the game's code): Blizzard's purchase button does the
 -- protected buy and shows its own confirmation with the price. Our button
 -- is a click-through to it (an action button of type "click").
 --------------------------------------------------------------------------
@@ -1623,8 +1725,22 @@ function M:CanPurchaseTab(kind)
   return ok and Plain(can) and true or false
 end
 
+-- how many bank slots are bought, the bank's own included
+function M:BoughtBankSlots(kind)
+  local ok, n = pcall(C_Bank.FetchNumPurchasedBankTabs, Inventory.BankType(kind))
+  return ok and Plain(n) or 0
+end
+
+-- the hint of a slot not bought yet; only the next one has a price
+function M:BankSlotPrice(kind, isNext)
+  local ok, data = pcall(C_Bank.FetchNextPurchasableBankTabData, Inventory.BankType(kind))
+  local cost = isNext and ok and data and Plain(data.tabCost)
+  if not cost then return "Slots are bought in order." end
+  return "Price: " .. Inventory.FormatMoney(cost, true) .. ". \"Buy bag slot\" is at the bottom of the window."
+end
+
 --------------------------------------------------------------------------
--- Bank tabs strip: one button per bought tab.
+-- Bank tabs strip, where the bank takes no bags: one button per bought tab.
 --   hover: light up that tab's items, name and deposit settings
 --   left-click: show only that tab (again: all)
 --   right-click: Blizzard's tab settings (name, icon, deposit rules)
@@ -1684,12 +1800,7 @@ function Window:TabButton(i)
   b.icon:SetPoint("TOPLEFT", 1, -1)
   b.icon:SetPoint("BOTTOMRIGHT", -1, 1)
   b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-  b.sel = b:CreateTexture(nil, "OVERLAY")
-  b.sel:SetPoint("TOPLEFT", -1, 1)
-  b.sel:SetPoint("BOTTOMRIGHT", 1, -1)
-  b.sel:SetColorTexture(1, 1, 1, 0.9)
-  b.sel:SetDrawLayer("BACKGROUND", -1)
-  b.sel:Hide()
+  b.sel = selectionEdge(b)
   local hl = b:CreateTexture(nil, "HIGHLIGHT")
   hl:SetAllPoints()
   hl:SetColorTexture(1, 1, 1, 0.1)
@@ -1698,8 +1809,7 @@ function Window:TabButton(i)
     if mouse == "RightButton" then
       M:OpenTabSettings(self, btn.bagID)
     else
-      self.onlyBag = (self.onlyBag ~= btn.bagID) and btn.bagID or nil
-      M:QueueRefresh(0)
+      self:ShowOnlyBag(btn.bagID)
     end
   end)
   b:SetScript("OnEnter", function(btn)

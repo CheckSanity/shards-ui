@@ -9,7 +9,7 @@ window, so any combination behaves the same way. Code: `Shards/Core/Windows.lua`
 | Kind | Windows | How many at once |
 |---|---|---|
 | **Menu** (yours, opened from the top menu, a key or a link) | Character, Spellbook, Talents, Professions, Legacy / Achievements, Friends, Guild, Group finder, PvP, Collections, Journal | One. Opening another closes it (Top strip setting "One window at a time"). |
-| **NPC** (opened by talking to someone or using something in the world) | Vendor, Trainer, Mailbox, Bank, NPC dialogue (gossip), Quest window, Books and letters | One. The game's own panel manager does this: each one replaces the last. |
+| **NPC** (opened by talking to someone or using something in the world) | Vendor, Trainer, Mailbox, Bank, NPC dialogue (gossip), Quest window, Books and letters; Inspect (another player) | One. The game's own panel manager does this: each one replaces the last. |
 | **Bags** | Bags | Own spot, bottom right. Not in the row. |
 | **Left alone** | World map and quest log, game menu, Blizzard settings, Shards settings, shop, Help, loot window, Auction House | Blizzard's (or their own) placement. |
 
@@ -60,6 +60,7 @@ dragged and keep no saved spot. The gap between them is 12 px.
 | Trainer + Professions, talk to the vendor next to them | [Vendor] in the trainer's place, [Professions] stays |
 | NPC dialogue, pick "Let me browse your goods" | [Vendor] in the dialogue's place |
 | Vendor open, open the bags | [Vendor] in the row; bags at their own spot |
+| Inspect a player, open Character | [Inspect] [Character], side by side where the screen is wide enough (rule 5) |
 | Mailbox, read a letter as a book | [Book] in the mailbox's place (the game closes the mailbox) |
 | Professions open, Create an enchant | [Professions] [Character], slots it fits lit |
 | In combat: Character open, open Spellbook | [Character] [Spellbook] (nothing closes in combat) |

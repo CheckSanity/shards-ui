@@ -287,6 +287,18 @@ local function score(st, w)
   return s
 end
 
+-- the stats of several items added up, by our short names (KEYS' right side)
+function Gear:Totals(links)
+  local out = {}
+  for _, link in ipairs(links) do
+    for k, v in pairs(stats(link)) do
+      local short = KEYS[k]
+      if short then out[short] = (out[short] or 0) + v end
+    end
+  end
+  return out
+end
+
 -- the stat's name as the game writes it ("Stamina", "Armor"...)
 function Gear.StatName(key)
   if key == "ITEM_MOD_DAMAGE_PER_SECOND_SHORT" then return "DPS" end -- short, every language
