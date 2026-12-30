@@ -32,7 +32,7 @@ local ICONS = {
   Strip = "INV_Misc_PocketWatch_02", Tooltips = "INV_Misc_Note_03", Chat = "Spell_Holy_Silence",
   ChatBubbles = "Spell_Holy_PrayerOfHealing02", Emotes = "Spell_Shadow_Charm", Skins = "INV_Misc_Gear_01",
   Bags = "INV_Misc_Bag_08", Vendor = "INV_Misc_Coin_01", Loot = "INV_Box_01", Merchant = "INV_Misc_Coin_02", Trainer = "INV_Misc_Book_11",
-  Mail = "INV_Letter_01", ItemTips = "INV_Misc_Note_01", Quests = "INV_Misc_Book_07", QuestTracker = "INV_Misc_Note_06",
+  Mail = "INV_Letter_01", Fishing = "Trade_Fishing", ItemTips = "INV_Misc_Note_01", Quests = "INV_Misc_Book_07", QuestTracker = "INV_Misc_Note_06",
   Hawks = "Spell_Nature_RavenForm", Graphics = "INV_Misc_Spyglass_03",
 }
 local function iconOf(id) return "Interface\\Icons\\" .. (ICONS[id] or "INV_Misc_QuestionMark") end

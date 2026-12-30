@@ -472,3 +472,4 @@ BINDING_NAME_SHARDS_EMOTES = "Open emote picker"
 BINDING_NAME_SHARDS_QUICK = "Settings"
 -- Missing Buffs: clicks the first icon of the strip (urgent ones come first)
 _G["BINDING_NAME_CLICK ShardsMissingBuffsButton1:LeftButton"] = "Cast next missing buff"
+_G["BINDING_NAME_CLICK ShardsFishingButton1:LeftButton"] = "Weapons back after fishing"

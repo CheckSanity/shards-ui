@@ -54,7 +54,7 @@ Shards_<Pack>/          load-on-demand packs (## Dependencies: Shards, ## LoadOn
   Shards_ActionBars     Action Bars, and the button both kinds of bars are made of
   Shards_Nameplates     Nameplates
   Shards_Combat         Combat Text, Damage Meter, Buff Reminders
-  Shards_Items          Bags, Vendor, Loot, Merchant, Mailbox
+  Shards_Items          Bags, Vendor, Loot, Merchant, Mailbox, Fishing
   Shards_Interface      Top Strip, Minimap, Tooltips, Item Tooltips, Group Mode, Graphics Tweaks, Blizzard Windows (skins),
                         Character, Inspect, Spellbook, Professions, Trainer
   Shards_Social         Chat (+ link window, on-screen keyboard), Chat Bubbles, Emotes

@@ -3,6 +3,7 @@
     ReloadUI()
   </Binding>
   <Binding name="CLICK ShardsMissingBuffsButton1:LeftButton" category="ADDONS"/>
+  <Binding name="CLICK ShardsFishingButton1:LeftButton" category="ADDONS"/>
   <Binding name="SHARDS_EMOTES" category="ADDONS">
     Shards:ToggleEmotes()
   </Binding>
