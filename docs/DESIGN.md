@@ -342,6 +342,10 @@ input, always shown; a black shade behind the text area at 25% (50% while hoveri
 news dot in `warning` amber; links in sand #E6D3A6. Tabs and the channel pill use the pill
 texture (Media/Textures/pill.tga, three-slice).
 
+Top right, seen while hovering or typing: copy (right-click: channels), the eye, and the smile. The smile opens the emote
+picker (`Emotes/Picker.lua`), which holds what Blizzard's chat menu button did: tabs Emotes and Voice, below them Macros
+and, when the character knows more than one, the language. The button beside the action bars opens the same panel.
+
 On Desktop the window sizes are the most it takes: it stops 8 short of the player and pet frames (`Chat:Room`), so it is
 narrower on a 16:10 laptop or at a larger UI scale, and the loot feed on top of it too. Not once it was moved or given an exact size.
 

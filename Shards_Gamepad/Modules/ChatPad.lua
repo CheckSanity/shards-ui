@@ -7,7 +7,8 @@ if not ns.Input:IsPad() or not ns:GetModule("Chat") then return end
 --              or where that is narrow, the tabs go too: a few lines at the bottom
 --              left, and a count of unread whispers in the corner
 --   writing    the whole chat moves to the top centre of the screen, solid, with
---              its tabs and input, and an on-screen keyboard right under it
+--              its tabs and input, and an on-screen keyboard right under it, with pages
+--              for the channels and the emotes (the lists of Emotes/Picker.lua)
 -- Blizzard opens and closes the chat, moves between tabs (LB / RB) and sends:
 -- our keys are bindings (ns.Pad:Attach) that exist only while the keyboard is
 -- up. RT (and A on Send) press Blizzard's own A button, so no code of ours is
@@ -22,6 +23,7 @@ if not ns.Input:IsPad() or not ns:GetModule("Chat") then return end
 
 local M = ns:GetModule("Chat")
 local Theme = ns.Theme
+local Picker = ns.EmotePicker
 local IsSecret = ns.Compat.IsSecret
 
 -- text: the text area while writing; top: panel to the screen's top edge; key: key
@@ -32,6 +34,7 @@ local OPEN = {
 }
 local GAP, PAD, LEGEND = 4, 8, 32
 local STRIP, QUICK = 44, 6 -- the channels over the letters: the keys' height, how many
+local EMOTE_COLS, VOICE_COLS = 7, 5 -- the page of emotes: five rows, as many as the letters have
 local HOME = 3 -- the row the focus starts on: the channels, the digits, then the letters
 local FIRST, REPEAT = 0.35, 0.07 -- a held key: the first repeat, the next ones
 
@@ -142,6 +145,7 @@ local function paintKey(k)
     if k.color then k.text:SetTextColor(k.color[1], k.color[2], k.color[3])
     else k.text:SetTextColor(Theme:Color(k.quiet and "textSecondary" or "text")) end
   end
+  k.icon:SetVertexColor(k.text:GetTextColor())
 end
 
 local function makeKey(row, col)
@@ -150,21 +154,37 @@ local function makeKey(row, col)
   k.bg = k:CreateTexture(nil, "BACKGROUND")
   k.bg:SetAllPoints()
   k.text = Theme:CreateFontString(k, 14, "OVERLAY", nil, "medium")
-  k.text:SetPoint("LEFT", 4, 0)
-  k.text:SetPoint("RIGHT", -4, 0)
   k.text:SetWordWrap(false)
+  k.icon = k:CreateTexture(nil, "ARTWORK")
   k:SetScript("OnMouseDown", function(self, button) if button == "LeftButton" then M:PadTouchKey(self) end end)
   -- ns.Pad: it draws its own focus
   function k:SetKitFocus(on) self.focused = on; paintKey(self) end
   return k
 end
 
--- a row of keys: { { text, press, w = weight, lit, quiet, color, send }, ... }
+-- a key's picture: alone in the middle, or before its word
+local function layKey(k, icon, text)
+  k.icon:SetShown(icon ~= nil)
+  k.text:ClearAllPoints()
+  k.text:SetPoint("RIGHT", -4, 0)
+  k.text:SetPoint("LEFT", icon and 36 or 4, 0)
+  k.text:SetJustifyH(icon and "LEFT" or "CENTER")
+  if not icon then return end
+  k.icon:SetTexture(icon)
+  k.icon:SetSize(22, 22)
+  k.icon:ClearAllPoints()
+  if text == "" then k.icon:SetPoint("CENTER") else k.icon:SetPoint("LEFT", 9, 0) end
+end
+
+-- a row of keys: { { text, press, w = weight, lit, quiet, color, icon, send, macros }, ... }; slots: as
+-- wide as with that many keys
 local function fillRow(r, y, height, list)
   local sizes = openSizes()
   local total = 0
   for _, def in ipairs(list) do total = total + (def.w or 1) end
-  local room = sizes.width - PAD * 2 - GAP * (#list - 1)
+  local slots = math.max(#list, list.slots or 0)
+  total = total + slots - #list
+  local room = sizes.width - PAD * 2 - GAP * (slots - 1)
   local x = PAD
   kb.rows[r] = kb.rows[r] or {}
   local row = kb.rows[r]
@@ -177,9 +197,10 @@ local function fillRow(r, y, height, list)
     k:SetSize(w, height)
     k.mid = x + w / 2
     k.press, k.lit, k.quiet, k.color, k.send = def[2], def.lit, def.quiet, def.color, def.send
-    k.again = def.again
+    k.again, k.macros = def.again, def.macros
     k.text:SetFont(Theme:Font("medium"), def.small and sizes.font - 4 or sizes.font, "")
     k.text:SetText(def[1])
+    layKey(k, def.icon, def[1])
     k:Show()
     paintKey(k)
     x = x + w + GAP
@@ -223,7 +244,8 @@ local fill
 local function setView(view)
   kb.view = view
   fill()
-  if view == "channels" then focusKey(1, 1) else focusKey(kb.row, kb.col) end
+  -- (under the emotes' own row: the emotes)
+  if view == "channels" then focusKey(1, 1) elseif view == "emotes" then focusKey(2, 1) else focusKey(kb.row, kb.col) end
 end
 
 local function type_(letter)
@@ -312,12 +334,66 @@ local function channelRows()
   return rows
 end
 
+-- The page of emotes: its own row (Emotes, Voice, Macros), then the lists of the picker. It stays
+-- open after one, so you see what you did in the chat and can go on. No language here: writing it
+-- to the input box from our code would taint the pad's bindings (Picker.lua "Language").
+local function emoteRows()
+  local list, cols = {}, EMOTE_COLS
+  if kb.voice then
+    list, cols = Picker:Voice(), VOICE_COLS
+  else
+    for _, from in ipairs({ Picker.COMMON, Picker:More() }) do
+      for _, e in ipairs(from) do list[#list + 1] = e end
+    end
+  end
+  local rows = {}
+  for i = 1, math.min(#list, cols * 5) do
+    local e = list[i]
+    if (i - 1) % cols == 0 then rows[#rows + 1] = { slots = cols } end
+    table.insert(rows[#rows], { e[1], function() Picker:Play(e) end, small = true, icon = e[4], quiet = e[4] == nil })
+  end
+  return rows
+end
+
+local function showEmotes(voice)
+  kb.voice = voice
+  setView("emotes")
+end
+
+local function emoteTabs()
+  local row = {
+    { "Emotes", function() showEmotes(false) end, small = true, quiet = true, lit = not kb.voice },
+    { "Voice", function() showEmotes(true) end, small = true, quiet = true, lit = kb.voice },
+  }
+  -- pressed by a secure button (PAD_OPTS), with a finger by the one laid over it (coverMacros)
+  if Picker:MacrosAllowed() then row[3] = { "Macros", nil, small = true, quiet = true, macros = true } end
+  return row
+end
+
+-- the secure button for a finger, over the Macros key while it shows
+local function coverMacros()
+  local over
+  if kb.on and kb.view == "emotes" and kb:IsVisible() then
+    for i = 1, kb.rows[1].count do if kb.rows[1][i].macros then over = kb.rows[1][i] end end
+  end
+  Picker:CoverMacros(over)
+end
+
 function fill()
   local sizes = openSizes()
   local y = PAD
   local r = 0
   if kb.view == "channels" then
     for _, list in ipairs(channelRows()) do
+      r = r + 1
+      fillRow(r, y, sizes.key, list)
+      y = y + sizes.key + GAP
+    end
+  elseif kb.view == "emotes" then
+    r = r + 1
+    fillRow(r, y, STRIP, emoteTabs())
+    y = y + STRIP + GAP
+    for _, list in ipairs(emoteRows()) do
       r = r + 1
       fillRow(r, y, sizes.key, list)
       y = y + sizes.key + GAP
@@ -348,7 +424,8 @@ function fill()
         setView("keys")
       end, w = 1.2, small = true, quiet = true },
       { "/", function() type_("/") end }, -- commands, in every layout
-      { "Space", function() type_(" ") end, w = 3.9, small = true, quiet = true },
+      { "", function() showEmotes(false) end, quiet = true, icon = Picker.ICON },
+      { "Space", function() type_(" ") end, w = 2.9, small = true, quiet = true },
       { "Delete", function() backspace(eb()) end, w = 1.5, small = true, quiet = true, again = true },
       { "Send", nil, w = 1.7, small = true, lit = true, send = true },
     })
@@ -359,6 +436,7 @@ function fill()
   end
   kb.row = math.min(kb.row, r)
   kb.col = math.min(kb.col, kb.rows[kb.row].count)
+  coverMacros()
 end
 
 --------------------------------------------------------------------------
@@ -384,8 +462,11 @@ local ACTIONS = {
     local k = live() and currentKey()
     if k and k.press then k.press() end
   end,
-  PAD3 = function() if live() then backspace(eb()) end end,
-  PAD4 = function() if live() then type_(" ") end end,
+  PAD3 = function()
+    if not live() then return end
+    if kb.view == "emotes" then showEmotes(not kb.voice) else backspace(eb()) end
+  end,
+  PAD4 = function() if live() and kb.view ~= "emotes" then type_(" ") end end,
   PADLTRIGGER = M.PadShift,
   PADLSTICK = function()
     if live() and suggesting() then
@@ -406,12 +487,12 @@ for key, fn in pairs(ACTIONS) do
     if again then kb.held, kb.wait = key, FIRST end
   end
 end
--- B in the list of channels: back to the letters. Bound until it is let go, or
+-- B in the list of channels or emotes: back to the letters. Bound until it is let go, or
 -- Blizzard's Back would take the rest of the press and close the chat
 local keysBack = {}
 for key, fn in pairs(keys) do keysBack[key] = fn end
 keysBack.PAD2 = function()
-  if kb.view == "channels" then kb.backHeld = true; setView("keys") end
+  if kb.view ~= "keys" then kb.backHeld = true; setView("keys") end
 end
 
 -- other windows are open: LT / RT go to them, as everywhere (Shift and Send are keys too)
@@ -431,13 +512,14 @@ local PAD_OPTS = {
   keys = function()
     if not live() then return nil end
     if kb.backHeld and not IsKeyDown("PAD2") then kb.backHeld = nil end
-    local back = kb.view == "channels" or kb.backHeld
+    local back = kb.view ~= "keys" or kb.backHeld
     if kb.paged then return back and keysBackPaged or keysPaged end
     return back and keysBack or keys
   end,
   secure = {
     PADRTRIGGER = { label = "Send", always = true, match = function() return live() and not kb.paged end, target = sendButton },
-    PAD1 = { label = "Send", match = function(cur) return live() and cur.send end, target = sendButton },
+    PAD1 = { label = "Send", match = function(cur) return live() and (cur.send or cur.macros) end,
+      target = function(cur) if cur.macros then return Picker.macros end return sendButton() end },
   },
 }
 
@@ -452,6 +534,7 @@ local function legend()
     return { { "PAD1", "Send" }, { "PAD3", "Channels" }, { "PAD4", "Tab menu" }, { "PAD2", "Close" } }
   end
   if kb.view == "channels" then return { { "PAD1", "Choose" }, { "PAD2", "Back" } } end
+  if kb.view == "emotes" then return { { "PAD1", "Choose" }, { "PAD3", kb.voice and "Emotes" or "Voice" }, { "PAD2", "Back" } } end
   local list = { { "PAD1", "Type" }, { "PAD3", "Delete" }, { "PAD4", "Space" },
     { "PADLTRIGGER", kb.shift == 2 and "CAPS" or "Shift" }, { "PADRTRIGGER", "Send" }, { "PAD2", "Close" } }
   if kb.paged then list[4] = { "PADLTRIGGER", "" }; list[5] = { "PADRTRIGGER", "Windows" } end
@@ -503,6 +586,7 @@ local function setKeyboard(on)
   else
     for _, row in ipairs(kb.rows) do for _, k in ipairs(row) do k:Hide() end end
     layoutKeyboard()
+    coverMacros()
     local held = ns.Pad.held -- another window may hold its own by now
     if held and held:GetParent() == kb then ns.Pad:Hold(nil) end
   end
@@ -718,7 +802,10 @@ local function raise(up, behind)
       lift(_G[frame:GetName() .. "Tab"], up, strata)
     end
   end
-  if kb then kb:SetFrameStrata(strata) end
+  if kb then
+    kb:SetFrameStrata(strata)
+    coverMacros() -- (it goes under with the keyboard)
+  end
 end
 
 -- the panel and the tabs for the state the chat is in (also on load)
@@ -804,6 +891,7 @@ local function setOpen(frame)
       setKeyboard(false)
       kb.shift, kb.row, kb.col = 0, HOME, 1
       kb:Hide()
+      coverMacros()
       M.typedByHand, M.touchHold, M.touchAt, M.draft, M.closeAsked = nil, nil, nil, nil, nil
       -- closed without the focus: empty, as when Blizzard closes it
       local box = was.editBox
@@ -856,7 +944,7 @@ end
 
 local function drawLegend()
   local mine = M.posed ~= nil or ns.Pad:HasFocus(M.padOpen) and true or false
-  if differs(legendShown, mine, kb.on, kb.view, kb.shift == 2, kb.paged, suggesting() and true or false) then
+  if differs(legendShown, mine, kb.on, kb.view, kb.voice, kb.shift == 2, kb.paged, suggesting() and true or false) then
     kb.legend:Set(legend())
   end
 end
@@ -1027,6 +1115,12 @@ local tick = M.Tick
 function M:Tick(elapsed)
   self:PadTick()
   return tick(self, elapsed) or self.padOpen ~= nil or self.posed ~= nil
+end
+
+-- the emotes are a page of the keyboard (the key binding and /shards emotes have no panel here)
+function M:CreateEmoteButton() Picker:Prepare() end
+function Picker:Toggle()
+  ns:Print("Emotes: open the chat and pick the smile beside Space.")
 end
 
 -- copy and the eye are for the mouse: they'd sit on the tabs' row for nothing

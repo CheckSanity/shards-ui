@@ -80,6 +80,8 @@ local SETTINGS = {
     desc = "On the Guild tab Enter opens Guild, on Group your group, on Whisp a reply. Other tabs keep what you used last." },
   { key = "arrowHistory", type = "toggle", label = "Up / Down without Alt", default = true,
     desc = "Up and Down in the input box step through the lines you sent (kept across reloads). Off: Alt+Up / Alt+Down." },
+  { key = "emoteButton", type = "toggle", label = "Emotes button", default = true, only = "desktop",
+    desc = "The smile at the chat's top right, seen while you point at the chat or type: emotes, voice emotes, macros and the language you speak." },
 
   { section = "Gamepad", only = "pad" },
   { key = "padKeyboard", pad = "own", type = "toggle", label = "On-screen keyboard", default = true,
@@ -1128,7 +1130,8 @@ function M:OnEnable()
   if FCF_StartAlertFlash then hooksecurefunc("FCF_StartAlertFlash", function(f) self:SetTabAlert(f, true) end) end
   if FCF_StopAlertFlash then hooksecurefunc("FCF_StopAlertFlash", function(f) self:SetTabAlert(f, false) end) end
 
-  -- Blizzard's extra chat buttons: the copy button (right-click: channels) replaces them
+  -- Blizzard's extra chat buttons: the copy button (right-click: channels), the input's channel
+  -- menu and the emote picker (emotes, voice, macros, language) replace them
   hideForever(_G.ChatFrameMenuButton)
   hideForever(_G.QuickJoinToastButton)
   hideForever(_G.ChatFrameToggleVoiceDeafenButton)
@@ -1186,7 +1189,7 @@ local APPLY = {
   size = "ApplySize", width = "ApplySize", height = "ApplySize", opacity = "ApplyOpacity", fontSize = "ApplyText",
   groupBlue = "ApplyGroupColors", timestamps = "ApplyLines", classColors = "ApplyLines",
   mentions = "ApplyLines", keywords = "ApplyLines", playerTips = "ApplyPlayers",
-  arrowHistory = "ApplyArrowKeys", tabChannel = "ApplyTabChannelAll",
+  arrowHistory = "ApplyArrowKeys", emoteButton = "ApplyEmoteButton", tabChannel = "ApplyTabChannelAll",
   shortChannels = false, itemLevels = false, webLinks = false, foldRepeats = false,
   sound = false, keepHistory = false, groupRoster = false, groupRosterSound = false,
   whisperSound = false, padKeyboard = false,

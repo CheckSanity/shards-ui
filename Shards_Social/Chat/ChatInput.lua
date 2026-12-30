@@ -355,6 +355,25 @@ local COMMANDS = {
 }
 local MAX_SUGGEST = 6
 
+-- the picker's emotes, after the commands: "/da" offers /dance
+local emotes
+local function emoteCommands()
+  if emotes then return emotes end
+  emotes = {}
+  local seen = {}
+  for _, c in ipairs(COMMANDS) do seen[c[1]] = true end
+  local picker = ns.EmotePicker
+  for _, list in ipairs({ picker.COMMON, picker:More(), picker:Voice() }) do
+    for _, e in ipairs(list) do
+      if not seen[e[2]] then
+        seen[e[2]] = true
+        table.insert(emotes, { e[2], "emote" })
+      end
+    end
+  end
+  return emotes
+end
+
 function M:NoteName(name)
   if IsSecret(name) or type(name) ~= "string" or name == "" then return end
   local recent = self.db.recentNames
@@ -415,10 +434,12 @@ end
 function M:CommandMatches(prefix)
   local out = {}
   prefix = prefix:lower()
-  for _, c in ipairs(COMMANDS) do
-    if c[1]:sub(1, #prefix) == prefix and c[1] ~= prefix then
-      table.insert(out, { value = c[1], label = c[1], hint = c[2], command = true })
-      if #out >= MAX_SUGGEST then break end
+  for _, list in ipairs({ COMMANDS, #prefix > 1 and emoteCommands() or nil }) do
+    for _, c in ipairs(list) do
+      if #out >= MAX_SUGGEST then return out end
+      if c[1]:sub(1, #prefix) == prefix and c[1] ~= prefix then
+        table.insert(out, { value = c[1], label = c[1], hint = c[2], command = true })
+      end
     end
   end
   return out
@@ -482,7 +503,7 @@ function M:UpdateSuggestions(eb)
     if cmd == "/w" or cmd == "/whisper" or cmd == "/t" or cmd == "/tell" or cmd == "/inv" or cmd == "/invite" then
       list = self:NameMatches(partial)
     end
-  elseif text:match("^/%a*$") then
+  elseif text:match("^/%S*$") then -- (any letters: a Russian client's commands)
     list = self:CommandMatches(text)
   end
   if not list or #list == 0 then self:HideSuggestions() return end

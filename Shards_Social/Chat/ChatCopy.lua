@@ -154,7 +154,45 @@ end
 
 function M:UpdateButtons(elapsed)
   local copy = follow(self.copyButton, self.dockActive, elapsed)
-  return follow(self.pinButton, self.dockActive, elapsed) or copy
+  local emotes = follow(self.emoteButton, self.dockActive or ns.EmotePicker:IsOpen(self.emoteButton), elapsed)
+  return follow(self.pinButton, self.dockActive, elapsed) or copy or emotes
+end
+
+-- the smile: emotes, voice, macros and language (Emotes/Picker.lua)
+function M:CreateEmoteButton()
+  local b = CreateFrame("Button", nil, UIParent)
+  b:SetSize(20, 20)
+  b:SetPoint("RIGHT", self.pinButton, "LEFT", -2, 0)
+  b:SetFrameStrata("MEDIUM")
+  b.icon = b:CreateTexture(nil, "ARTWORK")
+  b.icon:SetTexture(ns.EmotePicker.ICON)
+  b.icon:SetSize(16, 16)
+  b.icon:SetPoint("CENTER")
+  b.icon:SetVertexColor(Theme:Color("textSecondary"))
+  b:SetScript("OnClick", function()
+    ns.Hint:Hide(b)
+    ns.EmotePicker:Toggle(b)
+  end)
+  b:SetScript("OnEnter", function()
+    b.icon:SetVertexColor(Theme:Color("text"))
+    ns.Hint:Show(b, "Emotes", "Voice, macros and language too")
+  end)
+  b:SetScript("OnLeave", function()
+    b.icon:SetVertexColor(Theme:Color("textSecondary"))
+    ns.Hint:Hide(b)
+  end)
+  b:SetAlpha(0)
+  self.emoteButton = b
+  ns.EmotePicker:Prepare()
+  self:ApplyEmoteButton()
+end
+
+function M:ApplyEmoteButton()
+  local b = self.emoteButton
+  if not b then return end
+  local on = self.db.emoteButton ~= false
+  b:SetShown(on)
+  ns.EmotePicker.chatButton = on and b or nil
 end
 
 -- the eye: chat always shown, or fading when idle (shared, Core/Fade.lua);
@@ -219,4 +257,5 @@ function M:SetupCopy()
   self:CreateCopyWindow()
   self:CreateCopyButton()
   self:CreatePinButton()
+  self:CreateEmoteButton()
 end

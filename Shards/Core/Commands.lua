@@ -86,10 +86,12 @@ add("pad", "[watch] - report the gamepad, its glyphs, Blizzard's gamepad UI and 
   if not ns.Packs:Load("Gamepad") then ns:Print("Shards_Gamepad is", ns.Packs:Status("Gamepad") .. ".") return end
   ns.Gamepad:Probe((arg or ""):lower() == "watch")
 end)
-add("emotes", "- open the emote picker", function()
-  local m = ns:GetModule("Emotes")
-  if m and m.enabled then m:Toggle() else ns:Print("Emotes are off.") end
-end)
+-- the picker comes with the Social pack (also a key binding: Bindings.xml)
+function ns:ToggleEmotes()
+  local picker = self.EmotePicker
+  if picker and picker:Available() then picker:Toggle() else self:Print("Emotes and Chat are off.") end
+end
+add("emotes", "- open the emote picker", function() ns:ToggleEmotes() end)
 add("move", "- edit the layout (grid, snapping, save/cancel)", function() ns.EditMode:Enter() end)
 add("lock", "- save the layout and leave edit mode", function() ns.EditMode:Exit(true) end)
 add("preview", "- toggle sample data on unit frames and cast bars", function() ns:SetPreview(not ns.previewActive) end)

@@ -80,6 +80,7 @@ function rrect(x0, y0, x1, y1, r, w) { // rounded-rectangle outline
     return Math.abs(d) - w / 2;
   };
 }
+const capsule = (ax, ay, bx, by, r) => (x, y) => Math.abs(seg(ax, ay, bx, by, 2 * r)(x, y)) - W / 2;
 const face = ring(32, 32, 24, W);
 const dots = union(disc(24, 27, 2.6), disc(40, 27, 2.6));
 const smile = arc(32, 33, 10, 30, 150, W);
@@ -109,6 +110,32 @@ const icons = {
   sleep: union(z(10, 34, 16), z(32, 20, 12), z(48, 8, 9)),
   shrug: union(face, dots, arc(27, 41, 5, 200, 340, W), arc(37, 39, 5, 20, 160, W)),
   gasp: union(face, dots, ring(32, 41, 5.5, W)),
+  // a hen from the side: comb, beak, tail, legs
+  chicken: union(arc(30, 34, 16, 0, 150, W), seg(46, 34, 46, 18, W), arc(39, 18, 7, 180, 360, W), seg(32, 18, 30, 26, W),
+    seg(30, 26, 20, 27, W), seg(20, 27, 9, 18, W), seg(9, 18, 16.1, 42, W), seg(47, 19, 56, 22, W), seg(56, 22, 47, 26, W),
+    disc(40, 19, 2.2), seg(36, 10, 35, 5, W), seg(42, 10, 44, 5, W), seg(26, 50, 26, 59, W), seg(35, 50, 35, 59, W)),
+  // a wink and a small heart by the lips
+  kiss: union(face, disc(24, 27, 2.6), seg(36, 27, 44, 27, W), arc(30, 37, 3.2, 270, 450, W * 0.85),
+    arc(30, 43.4, 3.2, 270, 450, W * 0.85), heart(43, 41, 4.6)),
+  // two hands and the sound between them
+  applaud: union(capsule(14, 48, 23, 29, 7.5), capsule(50, 48, 41, 29, 7.5), seg(32, 5, 32, 14, W), seg(17, 8, 21, 15, W),
+    seg(47, 8, 43, 15, W)),
+  // a bent arm
+  flex: union(seg(14, 12, 24, 12, W), seg(24, 12, 25, 22, W), seg(25, 22, 21, 25, W), seg(21, 25, 24, 37, W), seg(14, 12, 9, 40, W),
+    arc(37, 36, 13, 180, 330, W), arc(33, 37, 24, 5, 170, W), seg(48.3, 29.5, 57, 39, W)),
+  // an open mouth with fangs
+  roar: union(face, seg(19, 19, 27, 23, W), seg(45, 19, 37, 23, W), rrect(20, 30, 44, 47, 7, W),
+    seg(27, 31, 29, 37, W * 0.85), seg(37, 31, 35, 37, W * 0.85)),
+  // a hand to the brow
+  salute: union(ring(28, 35, 19, W), disc(22, 34, 2.6), disc(34, 34, 2.6), arc(28, 38, 7, 30, 150, W),
+    capsule(40, 24, 55, 14, 4.5)),
+  // someone bent at the waist
+  bow: union(ring(15, 27, 7, W), seg(24, 22, 40, 18, W), arc(40, 26, 8, 270, 360, W), seg(48, 26, 48, 56, W),
+    seg(30, 22, 27, 40, W), seg(40, 56, 48, 56, W)),
+  // a steam engine
+  train: union(seg(10, 28, 38, 28, W), seg(10, 28, 10, 46, W), seg(10, 46, 54, 46, W), seg(38, 14, 38, 46, W),
+    seg(35, 14, 57, 14, W), seg(54, 14, 54, 46, W), seg(18, 28, 18, 18, W), seg(14, 18, 22, 18, W), seg(43, 24, 49, 24, W),
+    ring(19, 51, 5, W), ring(33, 51, 5, W), ring(47, 51, 5, W), disc(20, 9, 2.6), disc(28, 6, 2.2)),
   launcher: union(face, dots, smile),
 };
 for (const [name, shape] of Object.entries(icons)) writeIcon(name, shape);
