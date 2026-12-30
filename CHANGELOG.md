@@ -11,6 +11,7 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ### Fixed
 - The first setup reloads the UI again when you finish it with the mouse ("Reload and play", "Arrange frames"); the game refused it and asked you to type /reload
+- Opening professions, the character window or another menu window while the spellbook is open works: the spellbook closes and the new window stays. Before, the new window could close at once
 
 ## 0.2.4 (2026-12-28)
 

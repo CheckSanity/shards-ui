@@ -45,6 +45,8 @@ dragged and keep no saved spot. The gap between them is 12 px.
 9. **A spell waiting for its target** (an enchant made in Professions opens
    Character to pick the item): "One window at a time" closes nothing, since
    closing Professions would cancel the enchant. Character opens to its right.
+10. **Hidden and shown in the same frame** is not an opening: Blizzard does it to the
+   spellbook to minimize it when another panel opens. It closes nothing.
 
 ## Scenarios
 

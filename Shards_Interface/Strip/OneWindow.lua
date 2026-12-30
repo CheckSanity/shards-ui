@@ -83,8 +83,15 @@ local function watch(self, name)
   local w = _G[name]
   if type(w) ~= "table" or w.shardsOneWindow or not w.HookScript then return end
   w.shardsOneWindow = true
+  -- hidden and shown again within one frame: Blizzard changing its area, not
+  -- the player opening it. The spellbook does so when another panel opens
+  -- beside it (PlayerSpellsFrameMixin:SetMinimized), before that panel shows:
+  -- taken for an opening, it closed the window the player had just opened.
+  -- (GetTime stays the same for the whole frame)
+  local hidAt
+  w:HookScript("OnHide", function() hidAt = GetTime() end)
   w:HookScript("OnShow", function(frame)
-    if self.db.oneWindow == false then return end
+    if self.db.oneWindow == false or hidAt == GetTime() then return end
     C_Timer.After(0, function() ns:SafeCall("Strip:oneWindow", self.CloseOtherWindows, self, frame) end)
   end)
 end
