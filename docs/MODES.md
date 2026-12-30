@@ -28,7 +28,7 @@ Desktop has no sizes to pick: what doesn't fit a laptop measures the room itself
 ## What is saved
 
 A profile on disk always holds **Desktop's** values and positions. The gamepad's own are a small tree beside them,
-`profile.pad`. With a pad `ns.db.profile` is a working copy put together from the two (`Core/Pad/Profile.lua`: `Compose`)
+`profile.pad`. With a pad `ns.db.profile` is a working copy put together from the two (`Shards_Gamepad/Core/Profile.lua`: `Compose`)
 and taken apart again (`Save`) at logout and before a profile is switched, copied or exported. Module code reads and
 writes `self.db` as always.
 
@@ -48,7 +48,7 @@ A settings row (or its section, for all its rows) says what the gamepad does wit
 - Keys without a row are shared; a module can say otherwise with `pad = { collapsed = "own", overrides = false }` in
   `ns:NewModule`. Module switches (`enabled`) are shared.
 - Frame positions with a pad come from the code and aren't saved. Edit Mode is Desktop only; in Blizzard's own, what Shards draws has no
-  box to drag (`Core/Pad/BlizzardEdit.lua`).
+  box to drag (`Shards_Gamepad/Core/BlizzardEdit.lua`).
 - UI scale: one per screen size. Laptop starts at 80%, Handheld at 96% (`scale` in `ns.Input.sizes`), Monitor follows
   Desktop. On Handheld the screen is then 800 units tall at any resolution, and on a Steam Deck a unit is exactly a pixel.
   The game's own scale is kept for the device (`ShardsDB.global.gameScale`) and put back (`Scale:RestoreGame`).

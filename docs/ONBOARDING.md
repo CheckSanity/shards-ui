@@ -94,7 +94,7 @@ after the last reload).
 
 One module, `Shards/Config/Setup.lua`: the steps and their order, a `Kit:Window` with progress, content, Back / Skip / Next.
 The content is built by `ConfigPage:Build` from the rows, so controls, defaults and live updates are the settings' own; the
-profile cards, roles and bar pictures are the only parts made for it. Closing it by hand (the cross, Escape, B on the first step) asks first (`Setup:AskClose`); the next login goes on. Opening it closes every other window (`ns.Windows:CloseAll`, with a pad `ns.Pad:CloseAll`). The gamepad has its own file, `Shards/Config/SetupPad.lua`: `ns.Pad:Attach`, A picks, B back, X skip, Y next.
+profile cards, roles and bar pictures are the only parts made for it. Closing it by hand (the cross, Escape, B on the first step) asks first (`Setup:AskClose`); the next login goes on. Opening it closes every other window (`ns.Windows:CloseAll`, with a pad `ns.Pad:CloseAll`). The gamepad has its own file, `Shards_Gamepad/Config/SetupPad.lua`: `ns.Pad:Attach`, A picks, B back, X skip, Y next.
 Its hint bar shows them. On Handheld the window is up to 960 wide and a row's control stands under its text; a step taller
 than the window scrolls: the wheel, with a pad the focus or the right stick. Cards are as tall as the longest text among them needs.
 

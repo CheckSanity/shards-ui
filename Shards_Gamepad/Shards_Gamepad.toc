@@ -1,0 +1,57 @@
+## Interface: 16001
+## Title: |cffe6b450Shards|r UI · Gamepad
+## Notes: Everything Shards does with a gamepad. Loaded by Shards UI when the game's Gamepad UI is on.
+## Version: 0.2.4
+## IconTexture: Interface\AddOns\Shards\Media\Textures\logo
+## Dependencies: Shards
+## LoadOnDemand: 1
+## X-Shards-Pack: Gamepad
+
+# The pad's core (order matters)
+Core\Probe.lua
+Core\Profile.lua
+Core\Bridge.lua
+Core\Sticks.lua
+Core\Focus.lua
+Core\Hints.lua
+Core\Keys.lua
+Core\Walk.lua
+Core\Window.lua
+Core\Combat.lua
+Core\Fight.lua
+Core\Panels.lua
+Core\BlizzardEdit.lua
+Core\PopupPad.lua
+Core\Adapt.lua
+
+# The settings window and the onboarding
+Config\Quick.lua
+Config\SetupPad.lua
+
+# The bars and the button hints
+Bars\GamepadBars.lua
+Bars\GamepadRings.lua
+Bars\GamepadHints.lua
+
+# What a module does differently with a pad (its pack is loaded before this one)
+Modules\MeterPad.lua
+Modules\UnitFramesPad.lua
+Modules\StripPad.lua
+Modules\ItemTipPad.lua
+Modules\GameMenuPad.lua
+Modules\TalentsPad.lua
+Modules\LegacyPad.lua
+Modules\SpellbookPad.lua
+Modules\TrainerPad.lua
+Modules\ProfessionsPad.lua
+Modules\ProfessionsDockPad.lua
+Modules\CharacterPad.lua
+Modules\InspectPad.lua
+Modules\BagsPad.lua
+Modules\LootPad.lua
+Modules\MerchantPad.lua
+Modules\MailPad.lua
+Modules\QuestWindowPad.lua
+Modules\QuestTrackerPad.lua
+Modules\WorldMapPad.lua
+Modules\ChatPad.lua

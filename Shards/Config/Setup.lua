@@ -122,7 +122,7 @@ local function rowsOf(list)
         local row = it.row
         if row.key == spec[2] and Setup:Allows(row, it.section) and ns.Input:Fits(row.only) and not (it.section and not ns.Input:Fits(it.section.only))
           and not (row.show and row.show(owner) == false) and not (list.live and row.enable and row.enable(owner) == false) then
-          local words = ns.Quick.Words[spec[1] .. "." .. spec[2]] or {}
+          local words = ns.Words[spec[1] .. "." .. spec[2]] or {}
           owners[#owners + 1] = { owner = owner, row = setmetatable({ advanced = false, label = spec[3] or words[1],
             desc = spec[3] and "" or words[2] }, { __index = row }) }
         end
@@ -712,7 +712,7 @@ local EDGE = 4
 Setup.EDGE = EDGE
 function Setup:NewContent()
   if not self.scroll then
-    local sf = ns.Quick:ScrollArea(self.frame.body)
+    local sf = ns.Widgets:ScrollArea(self.frame.body)
     sf:SetPoint("TOPLEFT", -EDGE, -(74 - EDGE))
     sf:SetPoint("BOTTOMRIGHT", EDGE, 0)
     self.scroll, self.page = sf, CreateFrame("Frame", nil, sf)

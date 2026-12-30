@@ -20,7 +20,6 @@ Core\Catalogue.lua
 Core\Settings.lua
 Core\Input.lua
 Core\Database.lua
-Core\Pad\Profile.lua
 Core\Fade.lua
 Core\Packs.lua
 Core\Profiles.lua
@@ -44,31 +43,18 @@ Core\Windows.lua
 Core\EditMode.lua
 Core\Gamepad.lua
 Core\Screen.lua
-Core\Pad\Bridge.lua
-Core\Pad\Sticks.lua
-Core\Pad\Focus.lua
-Core\Pad\Hints.lua
-Core\Pad\Keys.lua
-Core\Pad\Walk.lua
-Core\Pad\Window.lua
-Core\Pad\Combat.lua
-Core\Pad\Fight.lua
-Core\Pad\Panels.lua
-Core\Pad\BlizzardEdit.lua
-Core\Pad\Adapt.lua
 Core\Popup.lua
 Core\Reset.lua
 Core\Commands.lua
 
 # Settings window
 Config\Widgets.lua
+Config\Words.lua
 Config\Page.lua
 Config\Config.lua
-Config\Quick.lua
 Config\PanelPreview.lua
 Config\Tour.lua
 Config\Setup.lua
-Config\SetupPad.lua
 
 # Startup wiring (must be last)
 Core\Bootstrap.lua

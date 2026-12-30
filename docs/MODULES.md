@@ -9,7 +9,8 @@ What a module may rely on and what it must not touch. Lifecycle and startup: `AR
 A pack is a load-on-demand addon beside `Shards/` (`## Dependencies: Shards`, `## LoadOnDemand: 1`, `## X-Shards-Pack`). The
 core loads it only when a module in it is on, and a class pack only for its class; otherwise none of its code runs. A player
 may also untick a pack in Blizzard's AddOns list; its modules then say so. Nine packs instead of an addon per module: they
-group what shares code or sits together on the screen.
+group what shares code or sits together on the screen. The tenth, `Shards_Gamepad`, is loaded by the input and not by a module:
+last, and only while the game's Gamepad UI is on (REFACTOR.md 4). `uses` in the catalogue: another pack a module's code needs.
 
 `Shards/Core/Catalogue.lua` lists every module (label, summary, category, pack, what it replaces, class), so the settings
 window can show modules whose pack isn't loaded. Category (where it shows) and pack (where its code is) are independent.
@@ -49,7 +50,7 @@ onboarding.
 | What | Who owns it |
 |---|---|
 | Blizzard's menu row, XP / reputation bar | hidden only when **Top Strip** is on; the bag bar only when **Bags** is on |
-| `BuffFrame`, which here also holds your debuffs | **Auras**; the debuffs only when Unit Frames shows them |
+| `BuffFrame` | **Auras**; your debuffs are a frame of their own, `DebuffFrame`: Unit Frames |
 | Mail icon | Minimap; Top Strip when Minimap is off |
 | Zone name | Top Strip; Minimap when Top Strip is off or doesn't show it |
 | Spots next to another module's frame | anchored to its mover when it exists, else a spot of its own |

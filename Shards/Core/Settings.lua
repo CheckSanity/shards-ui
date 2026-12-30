@@ -34,7 +34,7 @@ local addonName, ns = ...
 --   only      only with this input or size ("desktop" | "pad" | "handheld", ns.Input:Fits); also on sections
 --   pad       with a gamepad: "own" shown, its own value; "shared" shown, the same value as
 --             Desktop; "follow" not shown, Desktop's value; none: not shown, the pad default
---             (Core/Pad/Profile.lua). On a section: for its rows
+--             (Shards_Gamepad/Core/Profile.lua). On a section: for its rows
 --   padDefault  the default with a gamepad, where it differs
 --   enable(module)  greyed out while this returns false
 --   func(module)    button: what it does; button = its label

@@ -29,6 +29,7 @@ local M = ns:NewModule("Emotes", {
       func = function(m) m:Toggle() end },
   },
 })
+if not ns.Input:Fits("desktop") then return end -- with a pad only its settings are kept, so they are saved right
 
 local MEDIA = [[Interface\AddOns\Shards\Media\Textures\Emotes\]]
 

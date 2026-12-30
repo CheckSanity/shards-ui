@@ -13,6 +13,5 @@ Chat\ChatInput.lua
 Chat\ChatCopy.lua
 Chat\ChatPlayers.lua
 Chat\LinkWindow.lua
-Chat\ChatPad.lua
 Emotes\Emotes.lua
 ChatBubbles\ChatBubbles.lua

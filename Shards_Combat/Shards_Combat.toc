@@ -10,7 +10,6 @@
 CombatText\CombatText.lua
 Meter\Meter.lua
 Meter\MeterSim.lua
-Meter\MeterPad.lua
 MissingBuffs\Catalogue.lua
 MissingBuffs\MissingBuffs.lua
 MissingBuffs\MissingBuffsConfig.lua

@@ -38,7 +38,7 @@ The full list is in [CLAUDE.md](CLAUDE.md), with the reasons in `docs/`. In shor
 - **No libraries** (no Ace3, LibStub, oUF)
 - **Secret values:** health, power, aura times and more can be shown, not compared or calculated with
 - **Never touch protected frames in a fight;** no `Hide()` on Blizzard's Edit Mode frames
-- **Desktop code and gamepad code are in separate files** (`<Module>Pad.lua`)
+- **Desktop code and gamepad code are in separate files** (`Shards_Gamepad/`)
 - **Colours, sizes and fonts** come from [docs/DESIGN.md](docs/DESIGN.md): no borders, no blue or purple theme colours
 - **Every setting** has a label and a description in plain English
 

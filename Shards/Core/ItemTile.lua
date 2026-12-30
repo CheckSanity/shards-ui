@@ -63,7 +63,7 @@ end
 -- Blizzard template extras we replace with our own marks
 local EXTRAS = { "IconBorder", "IconOverlay", "IconOverlay2", "NewItemTexture", "BattlepayItemTexture",
   "flash", "JunkIcon", "UpgradeIcon", "searchOverlay", "ItemContextOverlay", "ExtendedSlot", "BagIndicator",
-  -- the Gamepad UI's gold slot focus (ItemSlotState_Focused): Shards' pad marker shows focus (Core/Pad/Focus.lua)
+  -- the Gamepad UI's gold slot focus (ItemSlotState_Focused): Shards' pad marker shows focus (Shards_Gamepad/Core/Focus.lua)
   "Highlight" }
 
 -- Our look on top of any button that has an icon texture.
@@ -186,7 +186,7 @@ function ItemTile.CreateLive(holder, slot)
   return b
 end
 
--- Where Blizzard's tooltip goes for a tile (with a gamepad: Core/Pad/Adapt.lua)
+-- Where Blizzard's tooltip goes for a tile (with a gamepad: Shards_Gamepad/Core/Adapt.lua)
 function ItemTile.TipOwner(b, anchor) GameTooltip:SetOwner(b, anchor or "ANCHOR_RIGHT") end
 
 -- Read-only tile (offline bank, other characters).

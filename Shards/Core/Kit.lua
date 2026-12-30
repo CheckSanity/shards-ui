@@ -169,7 +169,7 @@ local function buttonScripts(b)
   hooksecurefunc(b, "SetEnabled", paintButton)
 end
 
--- gamepad / keyboard focus ring (ns.Gamepad calls SetKitFocus)
+-- gamepad / keyboard focus ring (Shards_Gamepad/Core/Focus.lua calls SetKitFocus)
 -- DESIGN.md "Focus": 1 px white ring + soft glow fading outward, on the
 -- button's own edge (no gap, no hard double line)
 local function addFocus(b)
@@ -307,12 +307,16 @@ function Kit:CloseButton(parent, onClick, opts)
 end
 
 -- b closes a whole window; theirs: it is Blizzard's own button. With a pad there is
--- none to see (Core/Pad/Adapt.lua).
+-- none to see (Shards_Gamepad/Core/Adapt.lua).
 function Kit:WindowClose(b) return b end
 
 -- A small button on a panel of the HUD (eye, fold, sort): for a mouse. With a pad it
--- is gone (Core/Pad/Adapt.lua).
+-- is gone (Shards_Gamepad/Core/Adapt.lua).
 function Kit:MouseOnly(b) return b end
+
+-- the dropdown menu was made, was opened (Shards_Gamepad/Core/Adapt.lua)
+function Kit:MenuBuilt() end
+function Kit:MenuOpened() end
 
 --------------------------------------------------------------------------
 -- Item slot: square icon, 2 px quality line, count
@@ -571,7 +575,7 @@ local function menuRow(parent)
   r.hint:SetJustifyH("RIGHT")
   r.hint:SetPoint("RIGHT", -12, 0)
   r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  r.padShape = "row" -- with a pad: the gold row marker (Core/Pad/Focus.lua)
+  r.padShape = "row" -- with a pad: the gold row marker (Shards_Gamepad/Core/Focus.lua)
   r.line = r:CreateTexture(nil, "ARTWORK")
   r.line:SetHeight(1)
   r.line:SetPoint("LEFT", 10, 0)
@@ -671,8 +675,7 @@ function Kit:Menu(owner, items, opts)
       end
     end)
     table.insert(UISpecialFrames, "ShardsMenuFrame")
-    -- Gamepad / Handheld: a pad window of its own (focus moves in, A picks, B closes)
-    ns.Pad:Attach(menu, { drive = "blizzard", own = true, close = function() Kit:CloseMenu() end })
+    self:MenuBuilt(menu)
   end
   if menu:IsShown() and menu.owner == owner then return self:CloseMenu() end
   menu.owner = owner
@@ -683,10 +686,7 @@ function Kit:Menu(owner, items, opts)
   menu:Show()
   menu:Raise() -- above whatever opened it (the Edit Mode panel sits high in the same strata)
   self:RefreshMenu()
-  if menu.shardsPad then
-    -- the pad starts on the first row (after FCM has taken the menu in)
-    C_Timer.After(0, function() ns.Pad:Refresh(menu); ns.Pad:FocusFirst(menu) end)
-  end
+  self:MenuOpened(menu)
   return menu
 end
 

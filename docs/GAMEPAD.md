@@ -148,7 +148,7 @@ blocked"), so a tab Shards draws changes only our page (PAD_FLOW.md 2a); the gam
 gamepad mode, so our row there binds A to the game's own `TOGGLEGAMEMENU` and the settings open once it has closed.
 Never `Hide()` from our code in combat a window Blizzard's navigation has held: its `OnHide` hook calls the wrapped
 `RemovePanelInfo`, which refuses addons there ("action blocked" on the screen, no event; read in Blizzard's code
-2026-12-24). So a fight closes the windows just before (`Core/Pad/Combat.lua`): Blizzard's by `Hide` in a secure
+2026-12-24). So a fight closes the windows just before (`Shards_Gamepad/Core/Combat.lua`): Blizzard's by `Hide` in a secure
 snippet (`SecureHandlerExecute`, out of combat works on any frame), so its `OnHide` runs untainted.
 The chat (2026-12-24): a screenshot scene that opened it with `FrameShown` from a timer of ours and closed it with
 `FrameHidden` was refused in `SmartNavigation:DeactivateBinding`; from then on our bags and settings were refused in

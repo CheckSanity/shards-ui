@@ -6,6 +6,10 @@ local addonName, ns = ...
 -- (class packs only for their class). A pack nobody needs is never loaded:
 -- its code doesn't run and the game's own frames stay as they are.
 --
+-- Shards_Gamepad is one too: all that Shards does with a gamepad, for every pack. It is
+-- loaded last, when the game's Gamepad UI is on (Input:LoadPad), because it changes the modules
+-- the others made.
+--
 -- Pack files use the core's namespace: `local ns = Shards`.
 
 local Catalogue = ns.Catalogue
@@ -30,6 +34,35 @@ local function savedEnabled(profile, id)
   return Catalogue:DefaultEnabled(id)
 end
 
+-- Load one pack; true: it is there (also when it was already). One try each.
+function Packs:Load(key)
+  local was = self:Status(key)
+  if was ~= "off" then return was == "loaded" end
+  local pack = Catalogue.packs[key]
+  local ok, loaded, reason = pcall(ns.Compat.LoadAddOn, pack.addon)
+  local status
+  if ok and loaded then
+    status = "loaded"
+  elseif ok and reason == "DISABLED" then
+    status = "disabled"
+  elseif ok and reason == "MISSING" then
+    status = "missing"
+  else
+    status = "failed"
+    ns.packErrors = ns.packErrors or {}
+    table.insert(ns.packErrors, pack.addon .. ": " .. tostring(ok and reason or loaded))
+  end
+  self.status[key] = status
+  return status == "loaded"
+end
+
+-- Why this pack can't be loaded, asked before anything is: "missing", "disabled" or nil
+function Packs:Obstacle(key)
+  local addon = Catalogue.packs[key].addon
+  if not C_AddOns.DoesAddOnExist(addon) then return "missing" end
+  if C_AddOns.GetAddOnEnableState(addon, UnitName("player")) == Enum.AddOnEnableState.None then return "disabled" end
+end
+
 -- Load the packs this character needs. Called once, from Bootstrap.
 function Packs:LoadEnabled()
   local profile = self:RawProfile()
@@ -37,31 +70,18 @@ function Packs:LoadEnabled()
   for key, pack in pairs(Catalogue.packs) do
     local wanted = false
     for _, m in ipairs(Catalogue.modules) do
-      if m.pack == key and Catalogue:IsOffered(m.id) and savedEnabled(profile, m.id) then
+      if (m.pack == key or m.uses == key) and Catalogue:IsOffered(m.id) and savedEnabled(profile, m.id) then
         wanted = true
         break
       end
     end
-    local status
     if pack.class and class and pack.class ~= class then -- class unknown this early: load it, the module checks again
-      status = "class"
-    elseif not wanted then
-      status = "off"
+      self.status[key] = "class"
+    elseif not wanted or pack.only then
+      self.status[key] = "off"
     else
-      local ok, loaded, reason = pcall(ns.Compat.LoadAddOn, pack.addon)
-      if ok and loaded then
-        status = "loaded"
-      elseif ok and reason == "DISABLED" then
-        status = "disabled"
-      elseif ok and reason == "MISSING" then
-        status = "missing"
-      else
-        status = "failed"
-        ns.packErrors = ns.packErrors or {}
-        table.insert(ns.packErrors, pack.addon .. ": " .. tostring(ok and reason or loaded))
-      end
+      self:Load(key)
     end
-    self.status[key] = status
   end
 end
 

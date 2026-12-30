@@ -133,7 +133,7 @@ Theme.presets = {
     textSecondary = hex("A3A3A3"),
     text          = hex("F2F2F2"),
     focus         = hex("FFFFFF"),
-    windowFocus   = hex("E6B84A"), -- the window the pad is in: a soft gold glow (Core/Pad/Focus.lua)
+    windowFocus   = hex("E6B84A"), -- the window the pad is in: a soft gold glow (Shards_Gamepad/Core/Focus.lua)
     -- reaction
     hostile  = hex("C4473A"),
     neutral  = hex("D9B44A"),

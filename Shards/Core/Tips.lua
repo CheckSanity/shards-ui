@@ -132,15 +132,9 @@ function Tips:DelayFor(kind)
   return delay
 end
 
--- the pad's dot points, not a cursor (Blizzard shows the dot while the cursor is hidden)
-function Tips:Aiming()
-  return ns.Gamepad:IsBlizzardPadUI() and not (IsCursorVisible and IsCursorVisible()) and true or false
-end
-
--- a window has the pad: what the dot is on lies behind it
-function Tips:AimBlocked()
-  return self:Aiming() and ns.Pad:FocusedWindow() ~= nil
-end
+-- the pad's dot points, not a cursor; and it does, but behind a window (Shards_Gamepad/Core/Adapt.lua)
+function Tips:Aiming() return false end
+function Tips:AimBlocked() return false end
 
 -- the mouse turns the camera (the cursor is hidden and points at nothing)
 function Tips:Mouselook()

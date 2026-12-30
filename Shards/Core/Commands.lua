@@ -83,6 +83,7 @@ add("minimap", "buttons - list the addon buttons in the minimap tray", function(
   if module and module.ReportButtons and module.tray then module:ReportButtons() end
 end)
 add("pad", "[watch] - report the gamepad, its glyphs, Blizzard's gamepad UI and tainted gamepad state; watch: log pad buttons for 15 s", function(arg)
+  if not ns.Packs:Load("Gamepad") then ns:Print("Shards_Gamepad is", ns.Packs:Status("Gamepad") .. ".") return end
   ns.Gamepad:Probe((arg or ""):lower() == "watch")
 end)
 add("emotes", "- open the emote picker", function()

@@ -71,7 +71,7 @@ function ns:NewModule(name, info)
   module.presets = info.presets
   -- defaults that differ with a gamepad, e.g. { fadeIdle = false } (a row can say padDefault itself)
   module.padDefaults = info.padDefaults
-  -- keys without a settings row that the gamepad keeps apart (Core/Pad/Profile.lua)
+  -- keys without a settings row that the gamepad keeps apart (Shards_Gamepad/Core/Profile.lua)
   module.padKeys = info.pad
 
   modules[name] = module

@@ -63,28 +63,32 @@ window-position rows are Desktop only. `/shards move` says so.
 
 ```
 Shards/Core/Input.lua          input and size
-Shards/Core/Pad/Bridge.lua     the only file that touches FrameControlsManager and SmartNavigation
-Shards/Core/Pad/Sticks.lua     takes the sticks while a window has focus
-Shards/Core/Pad/Keys.lua       bindings, secure clicks
-Shards/Core/Pad/Focus.lua      marker, window glow, tooltip place
-Shards/Core/Pad/Hints.lua      glyphs, legend, hint bar
-Shards/Core/Pad/Walk.lua       focus over our elements
-Shards/Core/Pad/Window.lua     the one entry point: ns.Pad:Attach(frame, spec)
-Shards/Core/Pad/Combat.lua     a fight starts: every window closes
-Shards/Core/Pad/Panels.lua     the focus button with no window open: loot feed, quest list
-Shards/Core/Pad/Profile.lua    the pad's settings
-Shards/Core/Pad/Adapt.lua      what the core does differently with a pad
+Shards_Gamepad/Core/Bridge.lua  the only file that touches FrameControlsManager and SmartNavigation
+Shards_Gamepad/Core/Sticks.lua  takes the sticks while a window has focus
+Shards_Gamepad/Core/Keys.lua  bindings, secure clicks
+Shards_Gamepad/Core/Focus.lua  marker, window glow, tooltip place
+Shards_Gamepad/Core/Hints.lua  glyphs, legend, hint bar
+Shards_Gamepad/Core/Walk.lua  focus over our elements
+Shards_Gamepad/Core/Window.lua  the one entry point: ns.Pad:Attach(frame, spec)
+Shards_Gamepad/Core/Combat.lua  a fight starts: every window closes
+Shards_Gamepad/Core/Panels.lua  the focus button with no window open: loot feed, quest list
+Shards_Gamepad/Core/Profile.lua  the pad's settings
+Shards_Gamepad/Core/Adapt.lua  what the core does differently with a pad
+Shards_Gamepad/Config/*.lua        the pad's settings window and its steps of the first run
+Shards_Gamepad/Bars/*.lua          Gamepad Bars, Rings, Hints
+Shards_Gamepad/Modules/<Module>Pad.lua   the pad's part of a module
 Shards_<Pack>/<Module>/<Module>.lua      base: desktop, complete on its own
-Shards_<Pack>/<Module>/<Module>Pad.lua   the pad's part
 ```
 
 ### How a pad file changes its module
 
-It loads after the base and does nothing on Desktop. Packs load after the input is known, so this is safe:
+All of it is one pack, `Shards_Gamepad`, loaded after the others and only while the game's Gamepad UI is on, so Desktop never
+reads it. A module's pack may be off: the guard covers that too. (Turned on in play, the pack is loaded for the "reload"
+question only, `Input:PadLive`: the guard keeps the modules as they are.)
 
 ```lua
 local ns = Shards
-if not ns.Input:IsPad() then return end
+if not ns.Input:IsPad() or not ns:GetModule("Merchant") then return end
 local M = ns:GetModule("Merchant")
 
 local build = M.BuildRow
@@ -98,6 +102,11 @@ function M:BuildSearch() end        -- take a step away
 
 The base is cut into small named steps (`BuildHeader`, `BuildSearch`, `BuildRow`, `RowHint`, `ShowTooltip`...)
 so the pad file has something to hold. No plugin system, just methods.
+
+### The other way round
+
+What is Desktop's only is small: Action Bars and Emotes. Their files stop after `ns:NewModule` with
+`if not ns.Input:Fits("desktop") then return end`: with a pad only the settings stay in memory, so they are saved right.
 
 ### Rules, checked by a script
 
@@ -128,7 +137,7 @@ the map, the bags' secure item buttons). The chat keyboard keeps its own keys.
 The same for all: gold marker, hint bar, no cross, no search box, tooltip beside the window, no mouse words.
 A window gives its lists and actions; it doesn't draw or bind any of this itself.
 
-**Sticks** (`Core/Pad/Sticks.lua`). One frame of ours takes both while a Shards window has focus. A stick changes hands
+**Sticks** (`Shards_Gamepad/Core/Sticks.lua`). One frame of ours takes both while a Shards window has focus. A stick changes hands
 only in the middle: one already pushed when a window opens stays the game's until it is let go, one still pushed
 when it closes stays ours until then. It lets go when the player goes back to walking (`isUIFocused` off), when a Blizzard window has focus, and when
 combat starts: bindings can't change then, and the player must be able to move.
@@ -138,7 +147,7 @@ combat starts: bindings can't change then, and the player must be able to move.
 window has the focus. The hint bar and the keys follow at once after a change, else four times a second: code that changes
 what a key does or says without moving the focus calls `ns.Pad:Changed()` if that is too slow.
 
-**A fight closes every window** (`Core/Pad/Combat.lua`, user's call 2026-12-24: always, no setting). In the last moment
+**A fight closes every window** (`Shards_Gamepad/Core/Combat.lua`, user's call 2026-12-24: always, no setting). In the last moment
 before the combat rules hold; Shards windows as B closes them, Blizzard's through a secure snippet.
 
 ## 5. On the screen with a pad

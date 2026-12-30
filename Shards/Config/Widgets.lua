@@ -505,3 +505,31 @@ function Widgets:TextArea(parent, width, height, placeholder)
   function holder:Click() eb:SetFocus() end
   return holder
 end
+
+-- A scroll frame with a thin thumb on its right while there is more than fits
+-- (the onboarding, the gamepad's settings). UpdateThumb: after its content's height changed.
+function Widgets:ScrollArea(parent)
+  local sf = CreateFrame("ScrollFrame", nil, parent)
+  local thumb = Widgets.Tex(parent, "OVERLAY", "raisedHover")
+  thumb:SetWidth(4)
+  thumb:Hide()
+  local function range()
+    local child = sf:GetScrollChild()
+    return math.max(0, (child and child:GetHeight() or 0) - sf:GetHeight())
+  end
+  function sf:UpdateThumb()
+    local view, more = self:GetHeight(), range()
+    thumb:SetShown(more > 1)
+    if more <= 1 then return end
+    local h = math.max(24, view * view / (view + more))
+    thumb:SetHeight(h)
+    thumb:SetPoint("TOPLEFT", self, "TOPRIGHT", 4, -(view - h) * math.min(1, self:GetVerticalScroll() / more))
+  end
+  sf:EnableMouseWheel(true)
+  sf:SetScript("OnMouseWheel", function(_, delta)
+    sf:SetVerticalScroll(math.max(0, math.min(range(), sf:GetVerticalScroll() - delta * 60)))
+  end)
+  sf:HookScript("OnVerticalScroll", function() sf:UpdateThumb() end)
+  sf:HookScript("OnSizeChanged", function() sf:UpdateThumb() end)
+  return sf
+end

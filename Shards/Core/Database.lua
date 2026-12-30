@@ -7,7 +7,7 @@ ns.Database = Database
 local DEFAULT_PROFILE = "Default"
 
 -- A profile holds Desktop's settings, and beside them the gamepad's few own ones
--- (profile.pad, Core/Pad/Profile.lua). Sizes and positions come from the layout
+-- (profile.pad, Shards_Gamepad/Core/Profile.lua). Sizes and positions come from the layout
 -- (ns.Input:Layout(): "desktop" or "handheld"): a module gives its values with
 -- ns:NewModule(..., { presets = { desktop = ..., handheld = ... } }), they act as
 -- defaults, and what the user changes on top is stored.
@@ -32,7 +32,7 @@ Database.profileDefaults = {
   theme = {
     preset = "shards",
   },
-  -- (`pad`: the gamepad's own values, Core/Pad/Profile.lua)
+  -- (`pad`: the gamepad's own values, Shards_Gamepad/Core/Profile.lua)
   positions = {},       -- [moverKey] = { point, relPoint, x, y }
   modules = {},         -- filled from module defaults
 }
@@ -110,7 +110,7 @@ function Database:ModuleDefaults(name)
 end
 
 -- What is saved is always Desktop's. With a gamepad ns.db.profile is a working copy
--- laid over it (Core/Pad/Profile.lua).
+-- laid over it (Shards_Gamepad/Core/Profile.lua).
 local function activate(self, name, raw)
   self.sv.profiles[name] = raw
   if ns.Input:IsPad() then

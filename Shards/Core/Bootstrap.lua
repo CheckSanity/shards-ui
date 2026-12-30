@@ -167,7 +167,7 @@ end)
 
 -- Startup. Our own ADDON_LOADED runs on a frame of its own (not the shared
 -- event dispatcher): loading packs fires ADDON_LOADED again from inside it.
---   1. the input and screen size   2. load the packs this character needs
+--   1. the input and screen size   2. load the packs this character needs, the pad's last
 --   3. build the database (every loaded module's defaults)   4. OnInitialize
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("ADDON_LOADED")
@@ -177,6 +177,7 @@ loader:SetScript("OnEvent", function(self, _, loaded)
   -- before the packs: the input and the screen size pick modules
   ns:SafeCall("Input:Resolve", ns.Input.Resolve, ns.Input)
   ns:SafeCall("Packs:LoadEnabled", ns.Packs.LoadEnabled, ns.Packs)
+  ns.Input:LoadPad()
   ns.Database:Init()
   ns.CVars:RememberDisk() -- what is safely saved, before anything adds to it (CVars.lua "Kept settings")
   ns:InitializeModules()
@@ -190,6 +191,7 @@ ns:RegisterEvent("PLAYER_LOGIN", Boot, function()
   ns:EnableModules()
   ns.Movers:RestoreAll()
   ns:Print("v" .. ns.version, ns.L["ADDON_LOADED_MSG"])
+  ns.Input:SayMissing()
   for _, e in ipairs(ns.packErrors or {}) do ns:LogError("pack", e) end
   ns:SafeCall("Setup:Start", ns.Setup.Start, ns.Setup)
 end)

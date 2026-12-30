@@ -40,7 +40,7 @@ dragged and keep no saved spot. The gap between them is 12 px.
    row is a protected frame, the row only moves once combat ends. "One window at
    a time" doesn't close anything in combat either, so two menu windows can share
    the row then: the second one opens to the right. With a gamepad every open
-   window closes when a fight starts (`Core/Pad/Combat.lua`).
+   window closes when a fight starts (`Shards_Gamepad/Core/Combat.lua`).
 8. **Escape**: closes them all (Blizzard's).
 9. **A spell waiting for its target** (an enchant made in Professions opens
    Character to pick the item): "One window at a time" closes nothing, since

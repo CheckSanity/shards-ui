@@ -185,6 +185,7 @@ local M = ns:NewModule("ActionBars", {
     } },
   },
 })
+if not ns.Input:Fits("desktop") then return end -- with a pad only its settings are kept, so they are saved right
 
 -- Standard template positions (x from the screen centre, y from the bottom)
 local POINTS = {
@@ -458,16 +459,6 @@ function Bar:ApplyVisibility()
   end
   -- turned off: hidden, keys unbound (see M:UpdateBindings), mover hidden
   if not self.db.enabled then
-    RegisterStateDriver(self, "visibility", "hide")
-    if self.launcher then self.launcher:Hide() end
-    ns.Movers:SetDisabled("actionbar:" .. self.key, true)
-    return
-  end
-  -- Blizzard's gamepad UI with our Gamepad Bars: Action Bar 1-8 step aside (they
-  -- keep their key bindings), and so do the class and pet bars - stances and the
-  -- pet live on the gamepad bars and their class-action buttons. Totems stay.
-  local pad = ns:IsModuleActive("GamepadBars") and ns:GetModule("GamepadBars")
-  if (self.isActionBar or self.key == "class" or self.key == "pet") and pad and pad:ReplacesDesktopBars() then
     RegisterStateDriver(self, "visibility", "hide")
     if self.launcher then self.launcher:Hide() end
     ns.Movers:SetDisabled("actionbar:" .. self.key, true)

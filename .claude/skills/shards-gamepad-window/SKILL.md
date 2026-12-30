@@ -6,7 +6,7 @@ description: How to give a Shards window (or a Blizzard window Shards draws over
 # Gamepad support for a window
 
 Read first: `docs/PAD_FLOW.md` (§2 the common flow, §2a walking a window ourselves, §3 the window table) and
-`docs/GAMEPAD.md` "Taint". The API is documented at the top of `Shards/Core/Pad/Bridge.lua` (what is where), `Walk.lua` and
+`docs/GAMEPAD.md` "Taint". The API is documented at the top of `Shards_Gamepad/Core/Bridge.lua` (what is where), `Walk.lua` and
 above `Pad:Attach` in `Window.lua`: the one way in. It picks `Pad:Walk`, `Pad:Dress` or `Pad:Window` (the names the docs use for
 what happens inside). Run `node scripts/check-pad.js` after.
 
@@ -17,7 +17,7 @@ what happens inside). Run `node scripts/check-pad.js` after.
 | Ours (Kit window, bags, loot, settings) | `drive = "blizzard", own = true` (Window) | `BagsPad.lua` |
 | Blizzard's, its own widgets still drive it | `drive = "blizzard"` (Dress) | `QuestWindowPad.lua` |
 | Blizzard's, but Shards draws all of its content | `drive = "ours"` (Walk) | `MerchantPad.lua`, `TrainerPad.lua` (the pattern to copy), `MailPad.lua` |
-| Ours, with pages, values to change or a step back on B | `drive = "ours", own = true` | `Config/Quick.lua` |
+| Ours, with pages, values to change or a step back on B | `drive = "ours", own = true` | `Shards_Gamepad/Config/Quick.lua` |
 | A small panel of ours inside a Blizzard window | plain Buttons, `ns.Pad:Ignore` what is no target, `ns.Pad:Refresh(window)` after rows change | `ProfessionsDock.lua` |
 
 "The pad selects nothing" means SmartNavigation landed on a Blizzard button that is unseen under ours: it
@@ -26,7 +26,7 @@ ignored. Marking frames ignored is not enough there: use `Pad:Walk`.
 
 ## Steps for `drive = "ours"`
 
-1. Everything goes in `<Module>Pad.lua` (guard first, `local M = ns:GetModule(...)`), wrapping or replacing steps of the base.
+1. Everything goes in `Shards_Gamepad/Modules/<Module>Pad.lua` (and its `.toc`; guard first, `local M = ns:GetModule(...)`), wrapping or replacing steps of the base.
    No step to hold: cut one in the base (`RowEnter`, `BuildSearch`...), never a pad check there.
 2. After the base has built our UI: `M.walk = ns.Pad:Attach(blizzardFrame, { drive = "ours", ui, items, first, actions, tabs, back, covers, closeButton })`.
 3. Give the widgets their fields: `padHome`, `padShape = "row"`, `padClip` (inside a ScrollFrame), `padInfo` (nothing for
@@ -64,9 +64,9 @@ Y more / next filter, LB / RB tabs, LT / RT other windows.
   `ns.Pad:Quiet` + `covers` instead.
 - **Never** `HideUIPanel` / `ShowUIPanel` / `ToggleGameMenu` from our code. Press Blizzard's button (`Skin:SecureCloser`,
   `closeButton`), or bind the key to the game's own command (`SetOverrideBinding(..., "TOGGLEGAMEMENU")`, as
-  `Skins/GameMenuPad.lua`). In gamepad mode the game menu has no "Return to Game" button at all.
+  `Shards_Gamepad/Modules/GameMenuPad.lua`). In gamepad mode the game menu has no "Return to Game" button at all.
 - Blizzard's close buttons are hidden in gamepad mode; clicking them through a secure button is still the way.
-- Blizzard re-applies its bindings on focus changes and the latest wins: `Core/Pad/Keys.lua` claims ours again every tick.
+- Blizzard re-applies its bindings on focus changes and the latest wins: `Shards_Gamepad/Core/Keys.lua` claims ours again every tick.
 - The world map keeps its own focus (`WorldMapFrame.currentFocus`: Map / Quest / Details). `FocusMap` and friends from our
   code are refused: leave that key to Blizzard (`free`) and let the walk sleep (`asleep`) while Blizzard's half has the
   pad. A page Blizzard opened is closed by Blizzard's B: `back` returns `nil, "Back"` and `closeWait` true.
@@ -78,7 +78,7 @@ Y more / next filter, LB / RB tabs, LT / RT other windows.
 - Settings rows: a new control type in `Config/Page.lua` needs its case in `padRow`; a module's own block (`custom`) isn't
   shown with a pad.
 - Text to read with the D-pad: one unmarked "reader" element with `padStep` that scrolls (`WorldMapPad.lua`).
-- A fight closes every window (`Core/Pad/Combat.lua`); one opened during it stays. Bindings can't change in combat: the walk rests until combat ends.
+- A fight closes every window (`Shards_Gamepad/Core/Combat.lua`); one opened during it stays. Bindings can't change in combat: the walk rests until combat ends.
 - A secure button for a binding registers `"AnyUp", "AnyDown"`.
 - `Pad:Ignore` / `Unignore` do nothing in combat.
 

@@ -13,6 +13,7 @@ local addonName, ns = ...
 --   default   on for new profiles (default true)
 --   experimental  a badge in the settings; use it with default = false, and leave the
 --             module out of the onboarding (Config/Setup.lua)
+--   uses      another pack its code needs: loaded with it
 --   only      only with this input ("desktop" | "pad", ns.Input:Fits; default both):
 --             elsewhere the module is not loaded and not listed (docs/MODES.md)
 
@@ -29,6 +30,7 @@ Catalogue.packs = {
   Social     = { addon = "Shards_Social", label = "Social" },
   Quests     = { addon = "Shards_Quests", label = "Quests" },
   Hunter     = { addon = "Shards_Hunter", label = "Hunter", class = "HUNTER" },
+  Gamepad    = { addon = "Shards_Gamepad", label = "Gamepad", only = "pad" }, -- loaded by the input, not by a module (Input:LoadPad)
 }
 
 Catalogue.categories = {
@@ -76,14 +78,14 @@ Catalogue.modules = {
     summary = "Bars by role, drawers, stance, pet and totem bars. Your spells and key bindings carry over.",
     replaces = "action, stance and pet bars",
     does = { "Five layout templates", "Drawers that open on click", "Fade on hover or out of combat" } },
-  { id = "GamepadBars", label = "Gamepad Bars", category = "combat", pack = "ActionBars", icon = "actionbars",
-    only = "pad",
+  { id = "GamepadBars", label = "Gamepad Bars", category = "combat", pack = "Gamepad", icon = "actionbars",
+    only = "pad", uses = "ActionBars", -- its buttons (ActionButton.lua)
     summary = "With the game's Gamepad UI on: the game's gamepad bars in Shards style, laid out as the game lays them out.",
     replaces = "the look of the gamepad action bars",
     does = { "Same spells and layers as the game's gamepad bars", "LB / RB targeting stays the game's",
       "Forms, stances, pet commands and spell flyouts as small rings for the right stick",
       "Keyboard bars step aside while it is on" } },
-  { id = "GamepadHints", label = "Gamepad Hints", category = "combat", pack = "ActionBars", icon = "actionbars",
+  { id = "GamepadHints", label = "Gamepad Hints", category = "combat", pack = "Gamepad", icon = "actionbars",
     only = "pad",
     summary = "What the buttons do while you hold LB, RB or both: a small card in place of the game's input legend.",
     replaces = "the input legend in the top left corner",

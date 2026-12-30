@@ -171,7 +171,7 @@ end
 Windows.SLOTS = { "left", "center", "right", "doublewide", "fullscreen" } -- of Blizzard's panel manager
 
 -- Every open window: Blizzard's panels and bags, and what Escape closes (ours are there).
--- The gamepad has its own (Core/Pad/Combat.lua).
+-- The gamepad has its own (Shards_Gamepad/Core/Combat.lua).
 function Windows:CloseAll()
   if InCombatLockdown() then return end
   local list = {}

@@ -34,25 +34,24 @@ Shards/                 the core addon: always loaded, changes nothing in Blizza
     Movers.lua          mover registry, saved positions, smart anchors
     Windows.lua         the window row (docs/WINDOWS.md); closing every open window
     EditMode.lua        layout editor: grid, snapping, guides, save/cancel/undo (Desktop)
-    Gamepad.lua         gamepad state, names and glyphs of its buttons, /shards pad
+    Gamepad.lua         short names of the pad's buttons, is Blizzard's gamepad UI live (the rest: Shards_Gamepad)
     Screen.lua          play in a window the size of a handheld's screen
-    Pad/*.lua           windows with a pad (what is where: top of Bridge.lua)
-    Popup.lua           questions: Blizzard's dialog, or a pad window of ours
+    Popup.lua           questions: Blizzard's dialog, or with a pad a window of ours
     Reset.lua           reset a profile or a character, delete everything
     Commands.lua        /shards
     Bootstrap.lua       startup wiring, UI scale linked to the game (ns.Scale)
   Config/
     Widgets.lua         controls: switch, segments, range, chips, input, badge
+    Words.lua           shorter words for rows shown away from their own page
     Page.lua            renders a settings schema into rows
     Config.lua          the settings window: Home, General, module pages, Profiles, Advanced, search
-    Quick.lua           the settings with a pad: one short window
     PanelPreview.lua    small pictures of panels for the onboarding
-    Tour.lua, Setup.lua, SetupPad.lua   the first run (docs/ONBOARDING.md)
+    Tour.lua, Setup.lua   the first run (docs/ONBOARDING.md)
   Media/                textures and fonts shipped with the addon
 
 Shards_<Pack>/          load-on-demand packs (## Dependencies: Shards, ## LoadOnDemand: 1)
   Shards_Frames         Unit Frames, Group Frames, Click Casting, Cast Bars, Breath Bar, Auras (+ BarFX)
-  Shards_ActionBars     Action Bars; Gamepad Bars (with rings), Gamepad Hints
+  Shards_ActionBars     Action Bars, and the button both kinds of bars are made of
   Shards_Nameplates     Nameplates
   Shards_Combat         Combat Text, Damage Meter, Buff Reminders
   Shards_Items          Bags, Vendor, Loot, Merchant, Mailbox
@@ -62,7 +61,11 @@ Shards_<Pack>/          load-on-demand packs (## Dependencies: Shards, ## LoadOn
   Shards_Quests         Quest Windows, Quest Tracker, World Map
   Shards_Hunter         Hawk Tracker (hunters only)
     <Module>.lua        the base: Desktop, complete on its own
-    <Module>Pad.lua     what a gamepad adds or takes away (docs/REFACTOR.md)
+  Shards_Gamepad        everything with a gamepad; loaded only while the game's Gamepad UI is on, after the other packs
+    Core/*.lua          windows with a pad (what is where: top of Bridge.lua), questions, /shards pad
+    Config/             the settings with a pad (one short window), the pad's steps of the first run
+    Bars/               Gamepad Bars (with rings), Gamepad Hints
+    Modules/<Module>Pad.lua   what a gamepad adds to a module or takes away (docs/REFACTOR.md)
 ```
 
 Core files start with `local addonName, ns = ...`; pack files start with
@@ -76,13 +79,16 @@ under Items but lives in the Interface pack.
 1. Core files load in TOC order. Nothing touches Blizzard's UI.
 2. `ADDON_LOADED` (ours, on a frame of its own because loading packs fires
    ADDON_LOADED again):
-   1. `Input:Resolve()` — gamepad or not, and the screen size.
+   1. `Input:Resolve()` — gamepad or not, and the screen size. With Shards_Gamepad missing or
+      off in the AddOns list: Desktop, and a line in the chat says why (`Input.missing`).
    2. `Packs:LoadEnabled()` — for every pack with a module switched on in the
       active profile (and the right class), `C_AddOns.LoadAddOn`. Pack files run
       now; modules register with `ns:NewModule`. Status per pack: loaded, off,
       class, disabled (AddOns list), missing, failed.
-   3. `Database:Init()` — defaults from every registered module are merged in.
-   4. `module:OnInitialize()` for every registered module.
+   3. With a gamepad `Input:LoadPad()` — the pack Shards_Gamepad (its files change the modules
+      that are there), then `ns.Pad:Adapt()`, the core's own steps.
+   4. `Database:Init()` — defaults from every registered module are merged in.
+   5. `module:OnInitialize()` for every registered module.
 3. `PLAYER_LOGIN` → UI scale → `CVars:RestoreDisabled()` (game settings changed
    by modules that are now off go back) → `module:OnEnable()` for enabled modules
    (catalogue order) → movers restored.
@@ -191,7 +197,7 @@ and bindings. Shards adds:
 
 - `ns.Gamepad:IsEnabled()` and a `GAMEPAD_CHANGED` callback for layout tweaks.
 - **Focus navigation** for windows: `ns.Pad:Attach(frame, spec)` from the module's pad file
-  (`Core/Pad/Window.lua`, docs/REFACTOR.md).
+  (`Shards_Gamepad/Core/Window.lua`, docs/REFACTOR.md).
 - Keybind text abbreviation for pad buttons (`ns.Gamepad:FormatBinding`).
 - `IsBlizzardPadUI()` (Blizzard's console UI is on), `GlyphAtlas(key)` (button art for the active
   controller), `/shards pad [watch]` probe. What the client has: `docs/GAMEPAD.md`.

@@ -1,4 +1,5 @@
 local ns = Shards
+if not ns.Input:Fits("desktop") then return end
 
 -- Pictures of the action bar layouts (ActionBars.TEMPLATES), to scale: the small ones on
 -- the settings page and the large one in the onboarding (Config/Setup.lua).

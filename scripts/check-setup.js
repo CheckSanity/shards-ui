@@ -1,6 +1,6 @@
 // The onboarding asks only what exists and can be set (docs/ONBOARDING.md "Rules").
 //   node scripts/check-setup.js
-// Every { "Module", "key" } in Config/Setup.lua and SetupPad.lua is a row of that module's schema, fits the input it
+// Every { "Module", "key" } in Shards/Config/Setup.lua and Shards_Gamepad/Config/SetupPad.lua is a row of that module's schema, fits the input it
 // is asked with, and with a pad is one its settings show (pad = "own" or "shared"). The roles it maps exist too.
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
@@ -57,7 +57,7 @@ function rowOf(id, key) {
   return { pad: field(row, 'pad') || field(section, 'pad'), only: [field(row, 'only'), field(section, 'only')].filter(Boolean) };
 }
 
-const base = lua['Shards/Config/Setup.lua'], pad = lua['Shards/Config/SetupPad.lua'];
+const base = lua['Shards/Config/Setup.lua'], pad = lua['Shards_Gamepad/Config/SetupPad.lua'];
 const modules = new Set([...Object.values(lua).join('\n').matchAll(/NewModule\("(\w+)"/g)].map(m => m[1]).concat('General'));
 const specs = s => [...s.matchAll(/\{ "(\w+)", "(\w+)"/g)].filter(m => modules.has(m[1])).map(m => [m[1], m[2]]);
 const list = name => specs(braces(base, base.indexOf('{', base.indexOf(`local ${name} = {`))));

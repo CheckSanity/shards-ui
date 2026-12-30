@@ -86,7 +86,7 @@ Weights 500 and 600 only (700 for keybind glyphs). Floor: 9px desktop, 11px hand
   fades in on the window taking the focus (0.25s) and out on the one losing it (0.3s); nothing travels
   across the screen; when the window closes the glow goes at once (no fade left behind). It replaces Blizzard's
   gold `FrameGlow` on windows Shards draws (`ns.Pad:Dress`).
-- Pad element focus (Gamepad / Handheld, `Core/Pad/Focus.lua`), on anything that doesn't draw its own focus: gold. Each element has its own marker (halo + wash + edge; list rows: fill +
+- Pad element focus (Gamepad / Handheld, `Shards_Gamepad/Core/Focus.lua`), on anything that doesn't draw its own focus: gold. Each element has its own marker (halo + wash + edge; list rows: fill +
   2px bar), fading in on the element taking the focus (0.15s) and out on the one losing it (0.2s), gone at once
   when the element itself hides (its window closed); white
   while the cursor holds an item, `textMuted` on a disabled button. Our rows carry theirs (clipped by
@@ -292,7 +292,7 @@ Weights 500 and 600 only (700 for keybind glyphs). Floor: 9px desktop, 11px hand
     With a pad your buffs are always shown, with no row for it: only the mouse would bring them back.
   - Eye button: open = always shown, closed = fades when idle; same icon and hint everywhere. A change shows at once, without the wait. The eye only fades; it never opens or folds a panel.
     Gamepad / Handheld: no eye, fold or sort buttons on the panels (`Kit:MouseOnly`); they are rows of
-    the pad's settings (`Config/Quick.lua`), opened from the game menu.
+    the pad's settings (`Shards_Gamepad/Config/Quick.lua`), opened from the game menu.
   - Fading: faded opacity (General, or the panel's own) after General "Fade after" (5 s) with no hover, typing or news;
     back at once on hover or news. Fade in fast (6/s), out slowly (1.2/s).
   - "How it shows", one row per panel, says what it does by itself, and is the only way with a pad: meter Only in combat / Opens in combat /

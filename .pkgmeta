@@ -11,6 +11,7 @@ move-folders:
   Shards/Shards_ActionBars: Shards_ActionBars
   Shards/Shards_Combat: Shards_Combat
   Shards/Shards_Frames: Shards_Frames
+  Shards/Shards_Gamepad: Shards_Gamepad
   Shards/Shards_Hunter: Shards_Hunter
   Shards/Shards_Interface: Shards_Interface
   Shards/Shards_Items: Shards_Items

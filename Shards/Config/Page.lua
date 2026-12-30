@@ -72,7 +72,7 @@ end
 
 -- one setting row ---------------------------------------------------------
 
--- With a pad the whole row is one stop (Config/Quick.lua): A does what the
+-- With a pad the whole row is one stop (Shards_Gamepad/Config/Quick.lua): A does what the
 -- control is for, left / right change a number or a choice, X resets. Several
 -- switches in one row (chips) stay stops of their own.
 local function padRow(page, f, owner, row)

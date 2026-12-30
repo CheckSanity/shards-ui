@@ -8,14 +8,10 @@
 ## X-Shards-Pack: Items
 
 Bags\Bags.lua
-Bags\BagsPad.lua
 Vendor\Vendor.lua
 Loot\Loot.lua
 Loot\LootRolls.lua
 Loot\LootToasts.lua
 Loot\LootWindow.lua
-Loot\LootPad.lua
 Merchant\Merchant.lua
-Merchant\MerchantPad.lua
 Mail\Mail.lua
-Mail\MailPad.lua

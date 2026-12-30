@@ -12,7 +12,8 @@ local addonName, ns = ...
 -- The size belongs to this device: ShardsDB.global.padSize, one for all profiles. The
 -- game can tell a handheld (PlatformIsHandheld), but not a laptop from a monitor.
 --
--- Known from ADDON_LOADED on, before the packs load (Input:Resolve, Bootstrap).
+-- Known from ADDON_LOADED on, before the packs load (Input:Resolve, Bootstrap). The gamepad's
+-- code is a pack of its own, Shards_Gamepad: without the option it isn't loaded.
 
 local Input = { pad = false, size = "desktop" }
 ns.Input = Input
@@ -62,12 +63,43 @@ function Input:Guess()
   return PlatformIsHandheld and PlatformIsHandheld() and "handheld" or "monitor"
 end
 
+-- Before the packs load. With Shards_Gamepad off in the AddOns list, or not there yet (the game
+-- finds a new folder only when it starts), Shards is built for Desktop: Input.missing says why.
 function Input:Resolve()
   local global = type(ShardsDB) == "table" and type(ShardsDB.global) == "table" and ShardsDB.global or {}
   local size = sizeInfo(global.padSize) and global.padSize
   self.pad = optionOn()
   self.size = self.pad and (size or self:Guess()) or "desktop"
-  if self.pad then ns:SafeCall("Pad:Adapt", ns.Pad.Adapt, ns.Pad) end -- the core's steps, before anything is built
+  local obstacle = self.pad and ns.Packs:Obstacle("Gamepad")
+  if obstacle then self:WithoutPad(obstacle) end
+end
+
+-- why: "disabled", "missing" or "failed" (Packs:Status)
+function Input:WithoutPad(why)
+  self.pad, self.size, self.missing = false, "desktop", why
+end
+
+-- After the packs, before anything is built: the pad's pack, and the core's steps with a gamepad
+function Input:LoadPad()
+  if not self.pad then return end
+  if not ns.Packs:Load("Gamepad") then return self:WithoutPad(ns.Packs:Status("Gamepad")) end
+  if not (ns.Pad and ns.Pad.Adapt) then return self:WithoutPad("failed") end -- an error while it loaded
+  ns:SafeCall("Pad:Adapt", ns.Pad.Adapt, ns.Pad)
+end
+
+-- Blizzard's gamepad UI has the screen right now, and our side of it is there. Also true for a UI
+-- built for Desktop when the option was only just turned on: the pack is loaded then, for the questions.
+function Input:PadLive()
+  if self.missing or not ns.Gamepad:IsBlizzardPadUI() then return false end
+  return ns.Packs:Load("Gamepad") and ns.Pad ~= nil and ns.Pad:Live()
+end
+
+function Input:SayMissing()
+  if not self.missing then return end
+  ns:Print(self.missing == "disabled"
+    and "The game's Gamepad UI is on, but \"Shards UI · Gamepad\" is off in the game's AddOns list. Until you turn it on, Shards looks as it does without a gamepad."
+    or self.missing == "failed" and "The game's Gamepad UI is on, but Shards_Gamepad could not be loaded: /shards errors. Shards looks as it does without a gamepad."
+    or "The game's Gamepad UI is on, but the folder Shards_Gamepad wasn't found. After an update, close the game and start it again. Until then Shards looks as it does without a gamepad.")
 end
 
 -- Another screen size. Reloads at once: frames are built at login.
@@ -82,7 +114,7 @@ end
 
 -- The option changed in play: we were built for the other input.
 local function check()
-  if Input.asked then return end
+  if Input.asked or Input.missing then return end -- (missing: a reload changes nothing)
   Input.asked = true
   -- after Blizzard's own switch-over is through
   C_Timer.After(0.5, function()

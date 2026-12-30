@@ -17,7 +17,6 @@ Compat.isClassicLike = not Compat.isRetail
 
 -- Feature flags (verify in game; adjust as we learn the 16001 client)
 Compat.hasFocus = FocusFrame ~= nil
-Compat.hasGamePad = C_GamePad ~= nil
 Compat.hasSettingsAPI = Settings ~= nil and Settings.RegisterCanvasLayoutCategory ~= nil
 Compat.hasContainerAPI = C_Container ~= nil
 -- Instance difficulties (normal/heroic...): Classic-era content has one per instance

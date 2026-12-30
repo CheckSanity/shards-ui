@@ -2,7 +2,7 @@
 
 - WoW addon in Lua 5.1 (WoW flavor). The core addon is `Shards/`; features ship as load-on-demand
   packs `Shards_<Pack>/` (Frames, ActionBars, Nameplates, Combat, Items, Interface, Social, Quests,
-  Hunter). Repo root holds docs and scripts; `scripts/link.ps1` links every folder into the game.
+  Hunter, Gamepad). Repo root holds docs and scripts; `scripts/link.ps1` links every folder into the game.
 - Primary client: `_forever_` (interface 16001, Classic-era content on the modern engine). Check `ns.Compat` flags rather than
   assuming retail APIs exist. Retail (Midnight, 120100) is a later phase.
 - **Secret values:** this client returns "secret" numbers (health, power, aura timers, cast times,
@@ -27,15 +27,15 @@
   build frames in `OnEnable`. Settings live in `self.db`; live changes arrive in `OnSettingChanged(key, value)`.
 - Settings pages are a schema (`Shards/Core/Settings.lua`): every row has a label and a plain-English
   description; `reload = true` for what only applies after /reload. Don't hand-build config pages.
-- With a gamepad there is one short settings window (`Config/Quick.lua`) and no Edit Mode. A row is in it only when tagged
+- With a gamepad there is one short settings window (`Shards_Gamepad/Config/Quick.lua`) and no Edit Mode. A row is in it only when tagged
   `pad = "own"` (its own value) or `"shared"` (Desktop's); `"follow"`: hidden, Desktop's value; no tag: hidden, the pad
-  default. The save holds Desktop's values, the pad's live in `profile.pad` (`Core/Pad/Profile.lua`, docs/MODES.md "What is
+  default. The save holds Desktop's values, the pad's live in `profile.pad` (`Shards_Gamepad/Core/Profile.lua`, docs/MODES.md "What is
   saved"): never write to `ns.db.profile` expecting it to be the saved table.
 - A frame's size and look are edited on the frame: tag those rows or sections `layout = "<moverKey>"`
   (or a prefix like `"unit:"`); they leave the module page and open in the Edit Mode panel when the
   frame is clicked (`module:OnLayoutSelect(moverKey)` for per-frame rows). No separate preview buttons.
 - Onboarding (`Config/Setup.lua`, docs/ONBOARDING.md): a step only names rows that exist in a module's schema and fit the input; no
-  settings or defaults of its own. The gamepad's steps are in `Config/SetupPad.lua`; `node scripts/check-setup.js` checks the rows.
+  settings or defaults of its own. The gamepad's steps are in `Shards_Gamepad/Config/SetupPad.lua`; `node scripts/check-setup.js` checks the rows.
 - Game settings (CVars): only through `module:SetCVar(name, value)` / `ns.CVars` so they are restored
   when the module is turned off. Chat message groups: `ns.CVars:RemoveChatGroup`; chat colours:
   `ns.CVars:SetChatColor`.
@@ -63,7 +63,7 @@
   NPC windows (character, spellbook, professions, vendor, trainer, mail, quest...) use `Skin:InRow(frame,
   "menu"|"npc")` instead: the window row (`Core/Windows.lua`, rules in `docs/WINDOWS.md`), fixed, no drag, no
   reset row.
-- With a gamepad a fight closes every window, always (`Core/Pad/Combat.lua`): no setting for it. A window that must stay
+- With a gamepad a fight closes every window, always (`Shards_Gamepad/Core/Combat.lua`): no setting for it. A window that must stay
   passes `stays = true`. Blizzard's are closed from our code only this way: a secure snippet, before lockdown.
 - Tooltips: only `ns.Tips` (`Core/Tips.lua`) shows, hides or fades a tooltip. Shards panels are surfaces
   (`ns.Tips:Show(owner, surface)` / `ns.Tips:Leave(owner)`); cards in place of Blizzard's tooltip are
@@ -79,14 +79,15 @@
   swallows the next (B never reached Blizzard's Back). Secure clicks (cast, use) are `secure` entries.
 - A Blizzard window whose content Shards draws (character, professions): `ns.Pad:Walk` (our own focus and keys; docs/PAD_FLOW.md
   2a), and its tabs change only our page. Doing pad work on any window: the skill `shards-gamepad-window`.
-- Sticks in a window: only `ns.Pad:StickWalk` (`Core/Pad/Sticks.lua`; `Pad:Walk` does it for you). It keeps them from the
+- Sticks in a window: only `ns.Pad:StickWalk` (`Shards_Gamepad/Core/Sticks.lua`; `Pad:Walk` does it for you). It keeps them from the
   game and hands them over only in the middle, so the character never runs on. Don't read or take a stick elsewhere.
-- The pad core is `Core/Pad/*.lua` (what is where: top of `Bridge.lua`, the only file that touches `FrameControlsManager` /
+- The pad core is `Shards_Gamepad/Core/*.lua` (what is where: top of `Bridge.lua`, the only file that touches `FrameControlsManager` /
   `SmartNavigation`). A window gets its pad side with `ns.Pad:Attach(frame, { drive = "ours" | "blizzard", own = true, ... })`
   (`Window.lua`); `Walk`, `Window` and `Dress` under it are for code not moved yet.
-- Desktop is the base, the gamepad is in files of its own (`docs/REFACTOR.md`): pad code goes in `<Module>Pad.lua`, which starts
-  with `if not ns.Input:IsPad() then return end` and wraps the base's small steps; what the core does differently is in
-  `Core/Pad/Adapt.lua`. Never a check in the base file: `node scripts/check-pad.js` fails on it (its exceptions may only shrink: `--update`).
+- Desktop is the base, the gamepad is in files of its own (`docs/REFACTOR.md`): all pad code is the pack `Shards_Gamepad/`, loaded
+  last and only while Gamepad UI is on. A module's part is `Modules/<Module>Pad.lua`, which starts with
+  `if not ns.Input:IsPad() or not ns:GetModule("<Module>") then return end` and wraps the base's small steps; what the core does differently is in
+  `Shards_Gamepad/Core/Adapt.lua`. Never a check in the base file: `node scripts/check-pad.js` fails on it (its exceptions may only shrink: `--update`).
 - Changelog: a change a player notices gets a line under Unreleased in `CHANGELOG.md`, in plain words, with the change itself.
   Releases, store page, logo, screenshots: `store/README.md`. `Shards_Shots/` is a screenshot tool, not a pack; it never ships.
 - What is left: `docs/PLAN.md` (open work only: no built things, no lists of in-game checks; delete a line when it is done). Packs, settings schema and the

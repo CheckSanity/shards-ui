@@ -10,6 +10,3 @@
 ActionButton.lua
 ActionBars.lua
 LayoutPreview.lua
-GamepadBars.lua
-GamepadRings.lua
-GamepadHints.lua
