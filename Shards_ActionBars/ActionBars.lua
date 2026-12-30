@@ -1119,7 +1119,7 @@ function M:OnEnable()
   self:RegisterEvent("ACTIONBAR_HIDEGRID", "OnDragGrid")
   if self.bars.pet then
     self:RegisterEvent("PET_BAR_UPDATE", "UpdatePetAutocast")
-    self:RegisterEvent("UNIT_PET", "UpdatePetAutocast")
+    self:RegisterUnitEvent("UNIT_PET", "player", "UpdatePetAutocast")
   end
   self:RegisterEvent("PLAYER_REGEN_DISABLED", "UpdateFades")
   self:RegisterEvent("PLAYER_REGEN_ENABLED", "UpdateFades")

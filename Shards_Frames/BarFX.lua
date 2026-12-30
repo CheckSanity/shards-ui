@@ -31,8 +31,18 @@ BarFX.POWER = { MANA = "water", RAGE = "fire", ENERGY = "wind", FOCUS = "wind", 
 BarFX.on = { health = true, power = true }
 local function groupOf(kind) return kind == "sheen" and "health" or "power" end
 local function isOn(kind) return BarFX.on[groupOf(kind)] end
-local bars = {}
+local bars = {}  -- the ones with pieces built
+local kinds = setmetatable({}, { __mode = "k" }) -- [bar] = its kind, also while that is switched off
 local ticker
+
+-- the motion runs only while some bar has any
+local function wake()
+  if not ticker then return end
+  for _, bar in ipairs(bars) do
+    if bar.fx.live then ticker:Show() return end
+  end
+  ticker:Hide()
+end
 
 --------------------------------------------------------------------------
 -- Kinds: how many pieces, how each is rolled and moved
@@ -171,7 +181,7 @@ local function tick(_, elapsed)
   local now = GetTime()
   for _, bar in ipairs(bars) do
     local fx = bar.fx
-    local k = fx.kind and KINDS[fx.kind]
+    local k = fx.live and KINDS[fx.kind]
     if k and fx.clip:IsVisible() then
       local w, h = bar:GetWidth(), bar:GetHeight()
       if w and h and w > 0 and h > 0 then
@@ -234,6 +244,8 @@ function BarFX.Attach(bar)
 
   -- pieces follow the bar colour: a lighter shade of it, never white
   local function retint(r, g, b)
+    -- a bar that shows a secret value may hide its colour too: the last tint stays
+    if ns.Compat.IsSecret(r, g, b) then return end
     local fx = bar.fx
     local t = fx.tint
     t[1], t[2], t[3] = r * 0.7 + 0.18, g * 0.7 + 0.18, b * 0.7 + 0.18
@@ -247,7 +259,7 @@ function BarFX.Attach(bar)
   -- no edge glow on an empty bar (only when the value is readable)
   hooksecurefunc(bar, "SetValue", function(self, value)
     local fx = self.fx
-    if not fx.kind or not KINDS[fx.kind] or not isOn(fx.kind) then return end
+    if not fx.live then return end
     local v = ns.Compat.Plain(value)
     fx.edge:SetShown(v == nil or v > 0)
   end)
@@ -255,20 +267,27 @@ function BarFX.Attach(bar)
   table.insert(bars, bar)
   if not ticker then
     ticker = CreateFrame("Frame")
+    ticker:Hide()
     ticker:SetScript("OnUpdate", tick)
   end
   return bar.fx
 end
 
+-- called on every render of a bar: does nothing unless something changed, and
+-- builds nothing for a bar that stays plain
 function BarFX.SetKind(bar, kind)
-  local fx = BarFX.Attach(bar)
+  kinds[bar] = kind
   local k = kind and KINDS[kind]
   if not k or not isOn(kind) then
-    fx.kind = kind
+    local fx = bar.fx
+    if not fx or not fx.live then return end
+    fx.live = false
     fx.clip:Hide()
     fx.edge:Hide()
-    return
+    return wake()
   end
+  local fx = BarFX.Attach(bar)
+  if fx.live and fx.kind == kind and fx.built then return end
   if fx.kind ~= kind or not fx.built then
     fx.kind, fx.built = kind, true
     for _, p in ipairs(fx.pieces) do p.tex:Hide() end
@@ -290,16 +309,17 @@ function BarFX.SetKind(bar, kind)
     end
     fx.heat:SetShown(k.heat and true or false)
   end
+  fx.live = true
   fx.clip:Show()
   fx.edge:Show()
+  wake()
 end
 
 function BarFX.SetEnabled(group, on)
   BarFX.on[group] = on and true or false
-  for _, bar in ipairs(bars) do
-    local kind = bar.fx.kind
-    if kind and groupOf(kind) == group then
-      bar.fx.built = false
+  for bar, kind in pairs(kinds) do
+    if groupOf(kind) == group then
+      if bar.fx then bar.fx.built = false end
       BarFX.SetKind(bar, kind)
     end
   end

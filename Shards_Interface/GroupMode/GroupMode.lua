@@ -90,12 +90,20 @@ end
 
 function M:ApplyPlates(instance)
   local inside = self.db.enemyPlates and (instance == "dungeon" or instance == "raid")
-  if inside and not self.platesBefore then
-    self.platesBefore = GetCVar("nameplateShowEnemies") or "0"
+  local ours = ns.CVars:Owner("nameplateShowEnemies") == self.name
+  if inside then
+    if self.platesOn then return end
+    self.platesOn = true
+    -- already ours: a /reload inside, the value now is not the one you had
+    if not ours then self.platesBefore = ns.CVars:Get("nameplateShowEnemies") end
     self:SetCVar("nameplateShowEnemies", "1")
-  elseif not inside and self.platesBefore then
-    self:SetCVar("nameplateShowEnemies", self.platesBefore)
-    self.platesBefore = nil
+  else
+    if self.platesBefore then
+      self:SetCVar("nameplateShowEnemies", self.platesBefore)
+    elseif ours then -- after a /reload inside: what you had is on disk
+      ns.CVars:Restore("nameplateShowEnemies")
+    end
+    self.platesOn, self.platesBefore = nil, nil
   end
 end
 

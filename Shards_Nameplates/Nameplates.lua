@@ -468,6 +468,7 @@ end
 function M:OnPlateAdded(unit)
   local plate = C_NamePlate.GetNamePlateForUnit(unit)
   if not plate then return end -- friendly plates in instances: Blizzard's
+  self:Listen(unit)
   -- widget-only plates and game objects (nodes, chests): nothing of ours to draw
   if (UnitNameplateShowsWidgetsOnly and Plain(UnitNameplateShowsWidgetsOnly(unit)))
     or (UnitIsGameObject and Plain(UnitIsGameObject(unit))) then return end
@@ -505,8 +506,7 @@ end
 
 local UNIT_EVENTS = {
   UNIT_HEALTH = "UpdateHealth", UNIT_MAXHEALTH = "UpdateHealth",
-  UNIT_FLAGS = "Flags", -- leaving combat (threat clears); a duel starting / ending
-  UNIT_DYNAMIC_FLAGS = "Flags", -- tagged by someone else / freed (older clients; registered if it exists)
+  UNIT_FLAGS = "Flags", -- leaving combat (threat clears); a duel starting / ending; tagged by someone else / freed
   UNIT_NAME_UPDATE = "Refresh", UNIT_LEVEL = "Refresh", UNIT_FACTION = "Refresh",
   UNIT_CLASSIFICATION_CHANGED = "Refresh",
   UNIT_THREAT_LIST_UPDATE = "State", UNIT_THREAT_SITUATION_UPDATE = "State",
@@ -529,9 +529,8 @@ local function onEvent(_, event, unit)
   if handler then
     if unit == "player" then
       if event == "UNIT_AURA" then
-        -- only paladins read their buffs (Righteous Fury); update only on a change
-        local _, class = UnitClass("player")
-        if class == "PALADIN" and M.db.threatMode == "auto" then
+        -- (registered for paladins only) update only on a change
+        if M.db.threatMode == "auto" then
           local before = M.tankCache
           M.tankCache = nil
           if M:IsTank() ~= before then M:UpdateAllStates() end
@@ -607,6 +606,19 @@ local function onEvent(_, event, unit)
   end
 end
 
+local function run(...) ns:SafeCall("Nameplates:event", onEvent, ...) end
+
+-- Each plate unit has its own listener, made the first time that unit shows and kept
+-- (the game reuses nameplate1, 2...): the game sends only the units that have a plate.
+local listeners = {}
+function M:Listen(unit)
+  if listeners[unit] then return end
+  local f = CreateFrame("Frame")
+  listeners[unit] = f
+  f:SetScript("OnEvent", run)
+  for event in pairs(UNIT_EVENTS) do f:RegisterUnitEvent(event, unit) end
+end
+
 --------------------------------------------------------------------------
 -- Game settings: through the CVar guard (the module's SetCVar), out of
 -- combat only (plate settings are protected in combat)
@@ -657,9 +669,12 @@ function M:OnEnable()
   end
   local f = CreateFrame("Frame")
   self.eventFrame = f
-  for event in pairs(UNIT_EVENTS) do pcall(f.RegisterEvent, f, event) end
+  -- yours: your threat colours every plate, a paladin's Righteous Fury makes a tank
+  f:RegisterUnitEvent("UNIT_THREAT_LIST_UPDATE", "player")
+  f:RegisterUnitEvent("UNIT_THREAT_SITUATION_UPDATE", "player")
+  if select(2, UnitClass("player")) == "PALADIN" then f:RegisterUnitEvent("UNIT_AURA", "player") end
   for _, event in ipairs(GLOBAL_EVENTS) do pcall(f.RegisterEvent, f, event) end
-  f:SetScript("OnEvent", function(...) ns:SafeCall("Nameplates:event", onEvent, ...) end)
+  f:SetScript("OnEvent", run)
 
   -- mouse over has no "left" event: poll while one is set
   local poll = CreateFrame("Frame")

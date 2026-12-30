@@ -9,8 +9,6 @@ local addonName, ns = ...
 --   Role:Entry()       the list's entry in use
 --   Role:Options()     the list as choices of a settings row, "From talents" first
 
-local Plain = ns.Compat.Plain
-
 local Role = {}
 ns.Role = Role
 
@@ -78,23 +76,37 @@ local function known(key)
   for _, r in ipairs(Role:List()) do if r[1] == key then return r end end
 end
 
+-- points spent in each talent tree, left to right (as Blizzard's talent window reads them);
+-- nil while the game has no talents to tell yet
+local function treePoints()
+  local configID = C_ClassTalents.GetActiveConfigID()
+  local config = configID and C_Traits.GetConfigInfo(configID)
+  local treeID = config and config.treeIDs[1]
+  if not treeID then return nil end
+  local tabs, ids, points = {}, {}, {}
+  for i, tree in ipairs(C_Traits.GetGroupDisplayInfoByTreeID(treeID)) do
+    tabs[tree.groupID], ids[i], points[i] = i, tree.groupID, 0
+  end
+  for _, group in ipairs(C_Traits.GetGroupCurrencyInfo(configID, ids)) do
+    local tab, currency = tabs[group.traitNodeGroupID], group.currencyInfos[1]
+    if tab and currency then points[tab] = currency.spent end
+  end
+  return points
+end
+
 local fromTalents -- worked out once, until the talents change
 
 local function talents()
   if fromTalents then return fromTalents end
   local map, first = TABS[classFile()] or {}, Role:List()[1]
   local best, most = nil, 0
-  for tab = 1, 3 do
-    local ok, a, _, c, _, e = pcall(GetTalentTabInfo, tab)
-    if ok then
-      -- Classic returns (name, icon, points, ...); newer (id, name, desc, icon, points, ...)
-      a = Plain(a)
-      local points = Plain(type(a) == "number" and e or c)
-      if type(points) == "number" and points > most then best, most = tab, points end
-    end
+  local trees = treePoints()
+  for tab, points in ipairs(trees or {}) do
+    if points > most then best, most = tab, points end
   end
-  fromTalents = best and map[best] or map.none or first and first[1]
-  return fromTalents
+  local key = best and map[best] or map.none or first and first[1]
+  if trees then fromTalents = key end
+  return key
 end
 
 function Role:Chosen()
@@ -127,8 +139,11 @@ end
 local function changed()
   local was = fromTalents
   fromTalents = nil
-  if ns.db and not Role:Chosen() and was ~= talents() then ns:FireCallback("ROLE_CHANGED", fromTalents) end
+  if not ns.db or Role:Chosen() then return end
+  local now = talents()
+  if was ~= now then ns:FireCallback("ROLE_CHANGED", now) end
 end
-for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE" }) do
-  pcall(ns.RegisterEvent, ns, event, Role, changed)
+for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "CHARACTER_POINTS_CHANGED", "PLAYER_TALENT_UPDATE",
+  "TRAIT_CONFIG_UPDATED", "ACTIVE_COMBAT_CONFIG_CHANGED" }) do
+  ns:RegisterEvent(event, Role, changed)
 end

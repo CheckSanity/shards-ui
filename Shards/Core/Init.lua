@@ -101,8 +101,7 @@ local eventFrame = CreateFrame("Frame")
 local eventHandlers = {} -- [event] = { [owner] = handler }
 ns.eventFrame = eventFrame
 
-eventFrame:SetScript("OnEvent", function(_, event, ...)
-  local handlers = eventHandlers[event]
+local function dispatch(handlers, event, ...)
   if not handlers then return end
   for owner, handler in pairs(handlers) do
     local fn = type(handler) == "string" and owner[handler] or handler
@@ -110,7 +109,32 @@ eventFrame:SetScript("OnEvent", function(_, event, ...)
       ns:SafeCall(event, fn, owner, event, ...)
     end
   end
-end)
+end
+
+eventFrame:SetScript("OnEvent", function(_, event, ...) dispatch(eventHandlers[event], event, ...) end)
+
+-- ns:RegisterUnitEvent(event, unit, owner, handler): the same for one unit. The game
+-- itself leaves the others out; UNIT_* events fire for everyone around, so never take
+-- one through RegisterEvent and compare the unit in Lua.
+local unitFrames = {} -- [unit] = its frame; frame.handlers[event] = { [owner] = handler }
+
+local function onUnitEvent(self, event, ...) dispatch(self.handlers[event], event, ...) end
+
+function ns:RegisterUnitEvent(event, unit, owner, handler)
+  owner = owner or ns
+  local f = unitFrames[unit]
+  if not f then
+    f = CreateFrame("Frame")
+    f.handlers = {}
+    f:SetScript("OnEvent", onUnitEvent)
+    unitFrames[unit] = f
+  end
+  if not f.handlers[event] then
+    f.handlers[event] = {}
+    f:RegisterUnitEvent(event, unit)
+  end
+  f.handlers[event][owner] = handler or event
+end
 
 -- "Interface action failed because of an AddOn": record which protected
 -- function was blocked, so /shards errors shows it (the stack shows the caller)

@@ -120,8 +120,7 @@ local function hoverLink(f)
 end
 
 local function itemLink(itemID)
-  local _, link = D.call(GetItemInfo, itemID)
-  return link or ("item:" .. itemID)
+  return D:ItemLink(itemID) or ("item:" .. itemID)
 end
 
 -- a card: icon, name, a chip and a right-hand note

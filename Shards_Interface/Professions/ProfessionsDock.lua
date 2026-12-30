@@ -387,7 +387,7 @@ function Dock:SetRow(b, l)
   if l.shop then
     local s = l.shop
     b.itemID, b.find.itemID = s.itemID, s.itemID
-    b.link = select(2, D.call(GetItemInfo, s.itemID))
+    b.link = D:ItemLink(s.itemID)
     b.slot:SetItem(D:ItemIcon(s.itemID) or QUESTION)
     b.name:SetText(D:ItemName(s.itemID) or "...")
     b.name:SetTextColor(Theme:Color("text"))
@@ -416,7 +416,7 @@ function Dock:SetRow(b, l)
   elseif l.recipe then
     local r = l.recipe
     b.toggle = r.id
-    b.link = r.out and select(2, D.call(GetItemInfo, r.out))
+    b.link = r.out and D:ItemLink(r.out)
     b.slot:SetItem(r.icon or QUESTION)
     b.name:SetText(r.name)
     b.name:SetTextColor(l.diff.rgb[1], l.diff.rgb[2], l.diff.rgb[3])
@@ -430,7 +430,7 @@ function Dock:SetRow(b, l)
     local id, need = l.use[1], l.use[2]
     local have = D:Bags(id)
     b.itemID, b.find.itemID = id, id
-    b.link = select(2, D.call(GetItemInfo, id))
+    b.link = D:ItemLink(id)
     b.slot:ClearAllPoints(); b.slot:SetPoint("LEFT", 17, 0)
     b.slot:SetItem(D:ItemIcon(id) or QUESTION)
     b.name:SetText(D:ItemName(id) or "...")

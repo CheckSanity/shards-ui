@@ -1230,10 +1230,11 @@ function M:OnEnable()
   self:Build()
   local ev = CreateFrame("Frame")
   for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "QUEST_ACCEPTED", "QUEST_REMOVED",
-    "UNIT_QUEST_LOG_CHANGED", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "PLAYER_ENTERING_WORLD",
+    "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "PLAYER_ENTERING_WORLD",
     "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "QUEST_TURNED_IN", "ADDON_LOADED" }) do
     pcall(ev.RegisterEvent, ev, e)
   end
+  ev:RegisterUnitEvent("UNIT_QUEST_LOG_CHANGED", "player")
   local queued = false
   ev:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_REGEN_ENABLED" and self.itemPending ~= nil then self:UpdateItem(self.itemPending) end

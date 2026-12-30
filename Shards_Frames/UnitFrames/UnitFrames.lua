@@ -385,7 +385,7 @@ function M:SetupFade()
   self:RegisterEvent("PLAYER_REGEN_DISABLED", "OnCombatStart")
   self:RegisterEvent("PLAYER_REGEN_ENABLED", "OnCombatEnd")
   self:RegisterEvent("PLAYER_TARGET_CHANGED", "UpdateFade")
-  self:RegisterEvent("UNIT_COMBAT", "OnUnitCombat")
+  self:RegisterUnitEvent("UNIT_COMBAT", "player", "OnUnitCombat")
   self:RegisterCallback("MOVERS_TOGGLED", "UpdateFade")
   self:RegisterCallback("FADE_CHANGED", "UpdateFade") -- General page
   self:UpdateFade(true)
@@ -395,8 +395,8 @@ function M:OnCombatStart() self.inCombat = true; self:UpdateFade() end
 function M:OnCombatEnd() self.inCombat = false; self:UpdateFade() end
 
 -- hurt out of a fight (a fall, fire, drowning): shown for the general "Fade after"
-function M:OnUnitCombat(_, unit, action)
-  if self.inCombat or ns.Compat.Plain(unit) ~= "player" then return end
+function M:OnUnitCombat(_, _, action)
+  if self.inCombat then return end
   action = ns.Compat.Plain(action)
   if action and action ~= "WOUND" then return end -- (secret: can't tell, shown)
   local stay = ns.Fade:Delay()

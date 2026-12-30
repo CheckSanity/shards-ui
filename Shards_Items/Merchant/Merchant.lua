@@ -229,7 +229,10 @@ function M:Layout()
     -- not laid out yet: try again next frame
     if not self.retry then
       self.retry = true
-      C_Timer.After(0, function() M.retry = nil; M:Layout(); M:Fill() end)
+      C_Timer.After(0, function()
+        M.retry = nil
+        if list:IsVisible() then M:Layout(); M:Fill() end
+      end)
     end
     return
   end
@@ -326,6 +329,8 @@ end
 
 function M:Update()
   local mf = _G.MerchantFrame
+  -- Blizzard updates its window on every bag change, closed or not; opening it brings us here again
+  if not mf:IsVisible() then return end
   self.updates = (self.updates or 0) + 1
   wipe(knownCache)
   -- both tabs use our list: Buy (the merchant's items) and Buyback

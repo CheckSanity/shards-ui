@@ -44,12 +44,14 @@ for (const f of walk(repo, /\.lua$/).filter(f => /^Shards/.test(path.relative(re
   const s = strip(fs.readFileSync(f, 'utf8')), rel = path.relative(repo, f).replace(/\\/g, '/');
   const locals = new Set([...s.matchAll(/\blocal (?:function )?([\w, ]+)/g)].flatMap(m => m[1].split(',').map(x => x.trim())));
   for (const m of s.matchAll(/\(([\w, .]*)\)/g)) for (const n of m[1].split(/,\s*/)) if (/^[A-Z]{1,2}$/.test(n)) locals.add(n);
+  for (const m of s.matchAll(/\bfunction[\w.:\s]*\(([\w, .]*)\)/g)) for (const n of m[1].split(',')) locals.add(n.trim());
   s.split('\n').forEach((line, i) => {
     const at = rel + ':' + (i + 1);
-    const code = line.replace(/"(?:\\.|[^"\\])*"/g, '""');
+    const code = line.replace(/"(?:\\.|[^"\\])*"|\[\[.*?\]\]/g, '""');
     for (const m of code.matchAll(/(?<![\w.:])(C_\w+\.\w+)/g)) note(ours, m[1], at);
     for (const m of code.matchAll(/(?<![\w.:])([A-Z]\w+(?:\.\w+)?)\s*\(/g)) if (!m[1].startsWith('C_') && !locals.has(m[1].split('.')[0])) note(ours, m[1], at);
-    for (const m of code.matchAll(/\bor ([A-Z][a-z]\w+)\b(?!\s*[.:(])/g)) if (!locals.has(m[1])) note(ours, m[1], at);
+    // a function passed on, not called here: pcall(GetX, ...), { GetX, GetY }, x or GetX
+    for (const m of code.matchAll(/(?<![\w.:])([A-Z][a-z]+[A-Z]\w+)\b(?!\s*(?:[.:(\[]|=(?!=)))/g)) if (!locals.has(m[1]) && !/^Shards/.test(m[1])) note(ours, m[1], at);
     if (/event/i.test(line) || /^\s*"[A-Z_0-9]+",/.test(line) || /\{ "[A-Z]/.test(line))
       for (const m of line.matchAll(/"([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+)"/g)) note(ourEvents, m[1], at);
   });

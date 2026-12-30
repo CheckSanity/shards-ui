@@ -81,6 +81,12 @@ function CVars:Original(name)
   return e and e.value
 end
 
+-- the module that changed it, nil when it is as the player had it
+function CVars:Owner(name)
+  local e = backups()[name]
+  return e and e.owner
+end
+
 -- Some CVars (nameplates) are protected in combat: then it waits for combat
 -- to end, and the backup is only dropped once the old value is really back.
 function CVars:Restore(name)

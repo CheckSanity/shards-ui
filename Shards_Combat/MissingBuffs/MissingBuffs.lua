@@ -1134,12 +1134,10 @@ function M:OnEnable()
     "CHARACTER_POINTS_CHANGED" }) do
     self:RegisterEvent(e, rebuild)
   end
-  self:RegisterEvent("UNIT_AURA", function(_, _, unit) if unit == "player" then update() end end)
-  self:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED", function(_, _, unit, _, spellID)
-    if unit == "player" then self:OnOwnCast(spellID) end
-  end)
-  self:RegisterEvent("UNIT_INVENTORY_CHANGED", function(_, _, unit) if unit == "player" then update() end end)
-  self:RegisterEvent("UNIT_PET", function(_, _, unit) if unit == "player" then update() end end)
+  self:RegisterUnitEvent("UNIT_AURA", "player", update)
+  self:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player", function(_, _, _, _, spellID) self:OnOwnCast(spellID) end)
+  self:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player", update)
+  self:RegisterUnitEvent("UNIT_PET", "player", update)
 
   self:RegisterCallback("ROLE_CHANGED", rebuild)
   self:RegisterCallback("PREVIEW_CHANGED", update)

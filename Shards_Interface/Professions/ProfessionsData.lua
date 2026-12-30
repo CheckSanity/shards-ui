@@ -81,19 +81,21 @@ end
 --------------------------------------------------------------------------
 
 function D:ItemName(itemID)
-  local name = call(C_Item and C_Item.GetItemNameByID, itemID) or call(GetItemInfo, itemID)
-  return name
+  return (call(C_Item.GetItemNameByID, itemID))
 end
 
 function D:ItemIcon(itemID)
-  return call(C_Item and C_Item.GetItemIconByID, itemID) or call(GetItemIcon, itemID)
+  return (call(C_Item.GetItemIconByID, itemID))
 end
 
 function D:ItemQuality(itemID)
-  local q = call(C_Item and C_Item.GetItemQualityByID, itemID)
-  if q then return q end
-  local _, _, quality = call(GetItemInfo, itemID)
-  return quality
+  return (call(C_Item.GetItemQualityByID, itemID))
+end
+
+-- nil until the game has loaded the item
+function D:ItemLink(itemID)
+  local _, link = call(C_Item.GetItemInfo, itemID)
+  return link
 end
 
 local getCount = C_Item.GetItemCount
@@ -377,14 +379,9 @@ function D:MerchantOffers()
   for i = 1, n do
     local id = call(GetMerchantItemID, i)
     if id then
-      local price, stack, avail
-      local info = C_MerchantFrame and C_MerchantFrame.GetItemInfo and call(C_MerchantFrame.GetItemInfo, i)
-      if info then price, stack, avail = info.price, info.stackCount, info.numAvailable
-      elseif type(GetMerchantItemInfo) == "function" then
-        local ok, _, _, p, st, av = pcall(GetMerchantItemInfo, i)
-        if ok then price, stack, avail = p, st, av end
-      end
-      sells[id] = { index = i, price = Plain(price) or 0, stack = Plain(stack) or 1, avail = Plain(avail) or -1 }
+      local info = call(C_MerchantFrame.GetItemInfo, i) or {}
+      sells[id] = { index = i, price = Plain(info.price) or 0, stack = Plain(info.stackCount) or 1,
+        avail = Plain(info.numAvailable) or -1 }
     end
   end
   local want, cost = {}, 0

@@ -16,6 +16,11 @@ function ModuleMixin:RegisterEvent(event, handler)
   ns:RegisterEvent(event, self, handler or event)
 end
 
+-- a UNIT_* event of one unit
+function ModuleMixin:RegisterUnitEvent(event, unit, handler)
+  ns:RegisterUnitEvent(event, unit, self, handler or event)
+end
+
 function ModuleMixin:UnregisterEvent(event)
   ns:UnregisterEvent(event, self)
 end

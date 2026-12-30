@@ -51,6 +51,7 @@ function M:OnEnable()
   end
   TipSkin:HookItems()
   self:RegisterCallback("ROLE_CHANGED", function() ItemTip:Invalidate() end)
+  self:RegisterEvent("BAG_UPDATE_DELAYED", function() ItemTip:Invalidate() end) -- the counts on the card
   self:ApplyCompare()
 end
 

@@ -6,5 +6,6 @@
   "LibStub": "another addon's, only used when it is there (minimap buttons)",
   "ItemTile.Prompt": "ours",
   "ItemTile.TipOwner": "ours",
+  "QuestieLoader": "another addon's, only used when it is there",
   "SlashCmdList.SHARDS": "ours"
 }

@@ -110,6 +110,21 @@ end
 
 local Mixin_ = {}
 
+function Mixin_:ReadRange(s)
+  local unit = self.unit
+  s.outOfRange, s.inRangeSecret = nil, nil
+  -- never your own tile: UnitInRange answers "not in range" for yourself
+  if unit == "player" or Plain(UnitIsUnit(unit, "player")) then return end
+  local inRange, checked = UnitInRange(unit)
+  if not IsSecret(inRange, checked) then
+    s.outOfRange = checked and not inRange
+  elseif IsSecret(checked) or checked then
+    -- _forever_ hides both answers: fade on inRange alone. A secret
+    -- boolean: ApplyAlpha hands it to SetAlphaFromBoolean (no Lua test)
+    s.inRangeSecret = inRange
+  end
+end
+
 function Mixin_:BuildState()
   local unit, s = self.unit, self.state
   wipe(s)
@@ -145,17 +160,7 @@ function Mixin_:BuildState()
     else s.inCombat = affecting or InCombatLockdown() end
     s.resting = Plain(IsResting()) and true or false
   end
-  -- never your own tile: UnitInRange answers "not in range" for yourself
-  if L.range and UnitInRange and unit ~= "player" and not Plain(UnitIsUnit(unit, "player")) then
-    local inRange, checked = UnitInRange(unit)
-    if not IsSecret(inRange, checked) then
-      s.outOfRange = checked and not inRange
-    elseif IsSecret(checked) or checked then
-      -- _forever_ hides both answers: fade on inRange alone. A secret
-      -- boolean: ApplyAlpha hands it to SetAlphaFromBoolean (no Lua test)
-      s.inRangeSecret = inRange
-    end
-  end
+  if L.range then self:ReadRange(s) end
   if L.roleIcon or L.powerRule == "healers" then
     local role = UnitGroupRolesAssigned and Plain(UnitGroupRolesAssigned(unit))
     if (not role or role == "NONE") and GetPartyAssignment and Plain(GetPartyAssignment("MAINTANK", unit)) then
@@ -1153,36 +1158,40 @@ function Mixin_:CheckUnitIdentity()
   end
 end
 
+function Mixin_:UpdateAuraRow(row, gen)
+  local fresh = row.listGen ~= gen -- first look at this unit
+  row.listGen = gen
+  local list = collectAuras(self.unit, row.cfg, row.list)
+  if ns:IsDebug() then
+    local state = (list.blocked and "blocked" or (list.how and ("via " .. list.how) or "readable")) .. " n=" .. #list
+      .. " box=" .. tostring(row.box == nil and "none" or (row.box == false and "unavailable" or "yes"))
+    if row.debugState ~= state then
+      row.debugState = state
+      ns:Debug("auras", self.unit, row.cfg.filter, state, "combat:", InCombatLockdown() and "yes" or "no")
+    end
+  end
+  if list.blocked and row.cfg.minDuration then
+    -- long buffs in combat: the game won't say, and they rarely change: keep
+    -- them, unless they were another unit's
+    if fresh then
+      wipe(list)
+      self:RenderAuraRow(row, list)
+    end
+  elseif list.blocked and self:ShowAuraBox(row) then
+    for _, icon in ipairs(row.icons) do icon:Hide() end
+  else
+    self:HideAuraBox(row)
+    self:RenderAuraRow(row, list)
+  end
+end
+
 function Mixin_:UpdateAuras()
   if self.previewState then return end
   self:CheckUnitIdentity()
   local gen = self.unitGen or 0
   self.aurasGen, self.aurasCombat = gen, InCombatLockdown()
-  for key, row in pairs(self.auraRows) do
-    local fresh = row.listGen ~= gen -- first look at this unit
-    row.listGen = gen
-    local list = collectAuras(self.unit, row.cfg, row.list)
-    if ns:IsDebug() then
-      local state = (list.blocked and "blocked" or (list.how and ("via " .. list.how) or "readable")) .. " n=" .. #list
-        .. " box=" .. tostring(row.box == nil and "none" or (row.box == false and "unavailable" or "yes"))
-      if row.debugState ~= state then
-        row.debugState = state
-        ns:Debug("auras", self.unit, row.cfg.filter, state, "combat:", InCombatLockdown() and "yes" or "no")
-      end
-    end
-    if list.blocked and row.cfg.minDuration then
-      -- long buffs in combat: the game won't say, and they rarely change: keep
-      -- them, unless they were another unit's
-      if fresh then
-        wipe(list)
-        self:RenderAuraRow(row, list)
-      end
-    elseif list.blocked and self:ShowAuraBox(row) then
-      for _, icon in ipairs(row.icons) do icon:Hide() end
-    else
-      self:HideAuraBox(row)
-      self:RenderAuraRow(row, list)
-    end
+  for _, row in pairs(self.auraRows) do
+    if row.cfg.max > 0 then self:UpdateAuraRow(row, gen) end -- 0: the row is switched off (SetLayout hid its icons)
   end
 end
 
@@ -1570,6 +1579,7 @@ end
 
 function Mixin_:OnEvent(event, unit, arg2, arg3)
   if self.previewState then return end
+  if event == "UNIT_IN_RANGE_UPDATE" then return self:UpdateRange() end
   if KEEP_AURAS[event] then return self:UpdateAll(true) end
   if event:sub(1, 15) == "UNIT_SPELLCAST_" then
     if self.costBar and self.layout.castCost then self:OnCastEvent(event, arg2, arg3) end -- (castGUID, spellID)
@@ -1590,14 +1600,32 @@ function Mixin_:OnEvent(event, unit, arg2, arg3)
   end
 end
 
--- Units without events (targettarget) and range checks are polled.
+-- targettarget has no events of its own: polled.
 local POLL = 0.2
 function Mixin_:OnUpdate(elapsed)
   self.elapsed = (self.elapsed or 0) + elapsed
   if self.elapsed < POLL then return end
   self.elapsed = 0
-  -- targettarget has no aura events; the others only poll their range
-  if not self.previewState then self:UpdateAll(self.unit ~= "targettarget") end
+  if not self.previewState then self:UpdateAll() end
+end
+
+-- the unit walked in or out of range: only the opacity changes
+function Mixin_:UpdateRange()
+  local s = self.alphaState
+  if not s then return end
+  self:ReadRange(s)
+  self:ApplyAlpha(s)
+end
+
+-- The game does extra work for this event while any frame listens, so only a
+-- visible tile does (as Blizzard's own group frames).
+function Mixin_:ListenRange()
+  if self.previewOnly or not self.layout.range then return end
+  if self:IsVisible() then
+    self:RegisterUnitEvent("UNIT_IN_RANGE_UPDATE", self.unit)
+  else
+    self:UnregisterEvent("UNIT_IN_RANGE_UPDATE")
+  end
 end
 
 local HEAL_EVENTS = { "UNIT_HEAL_PREDICTION", "UNIT_ABSORB_AMOUNT_CHANGED" }
@@ -1620,8 +1648,12 @@ function Mixin_:RegisterEvents()
   if self.healAll then self:UnitEvents(HEAL_EVENTS) end
   if self.grouped then -- group tile indicators (cheap; parts render only when on)
     self:UnitEvents({ "UNIT_THREAT_SITUATION_UPDATE", "PLAYER_FLAGS_CHANGED", "INCOMING_RESURRECT_CHANGED" })
+    -- PARTY_MEMBER_*: someone far away or offline has data again
+    self:UnitEvents({ "PARTY_MEMBER_ENABLE", "PARTY_MEMBER_DISABLE" })
     for _, e in ipairs({ "READY_CHECK", "READY_CHECK_CONFIRM", "READY_CHECK_FINISHED", "PARTY_LEADER_CHANGED",
-      "RAID_TARGET_UPDATE" }) do pcall(self.RegisterEvent, self, e) end
+      "PLAYER_ROLES_ASSIGNED", "RAID_TARGET_UPDATE" }) do pcall(self.RegisterEvent, self, e) end
+    -- auras hidden in the fight can be read again
+    self:RegisterEvent("PLAYER_REGEN_ENABLED")
   end
   if self.costBar then self:UnitEvents(CAST_EVENTS) end
 
@@ -1629,7 +1661,7 @@ function Mixin_:RegisterEvents()
     self:RegisterEvent("PLAYER_TARGET_CHANGED")
   end
   if unit == "focus" then pcall(self.RegisterEvent, self, "PLAYER_FOCUS_CHANGED") end
-  if unit == "pet" then self:RegisterEvent("UNIT_PET") end -- fires with unit "player"
+  if unit == "pet" then self:RegisterUnitEvent("UNIT_PET", "player") end
   if self.grouped or unit:match("^party") then self:RegisterEvent("GROUP_ROSTER_UPDATE") end
   if self.layout.combat then
     self:RegisterEvent("PLAYER_REGEN_DISABLED")
@@ -1638,9 +1670,8 @@ function Mixin_:RegisterEvents()
   end
   self:RegisterEvent("PLAYER_ENTERING_WORLD")
 
-  if unit == "targettarget" or self.layout.range then
-    self:SetScript("OnUpdate", self.OnUpdate)
-  end
+  if unit == "targettarget" then self:SetScript("OnUpdate", self.OnUpdate) end
+  self:ListenRange()
 end
 
 --------------------------------------------------------------------------
@@ -2177,7 +2208,11 @@ function UnitFrame:Attach(f, unit, layout)
   f:BuildParts(layout)
   f:ApplyLayout(layout)
   f:SetScript("OnEvent", function(self, ...) ns:SafeCall("UnitFrame:" .. unit, self.OnEvent, self, ...) end)
-  f:SetScript("OnShow", function(self) ns:SafeCall("UnitFrame:" .. unit .. ":OnShow", self.UpdateAll, self) end)
+  f:SetScript("OnShow", function(self)
+    self:ListenRange()
+    ns:SafeCall("UnitFrame:" .. unit .. ":OnShow", self.UpdateAll, self)
+  end)
+  f:HookScript("OnHide", f.ListenRange)
   f:RegisterEvents()
   return f
 end

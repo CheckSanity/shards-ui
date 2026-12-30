@@ -340,12 +340,12 @@ function T:Match(tip)
   return link
 end
 
--- what Blizzard's tooltip holds now: its lines (and the second, so counts
--- and cooldowns catch up now and then)
+-- what Blizzard's tooltip holds now: its lines (a cooldown or durability that
+-- moves is a line that changed; your counts: Invalidate when the bags change)
 local function contentOf(tip)
   local name = tip:GetName() or ""
   local n = Plain(tip:NumLines()) or 0
-  local parts = { n, math.floor(GetTime()) }
+  local parts = { n }
   for i = 1, math.min(n, MAX_LINES) do
     local L, R = _G[name .. "TextLeft" .. i], _G[name .. "TextRight" .. i]
     local a = L and L:IsShown() and L:GetText()

@@ -24,6 +24,7 @@ ns.GameMenuSkin = G
 
 local GAP = 10      -- between the title row's divider and the first row
 local SECTION = 10  -- between our row and Blizzard's first button
+local ROW_H = 36    -- Blizzard's menu button (MainMenuFrameButtonTemplate)
 local FADE_IN, FADE_OUT = 0.15, 0.22
 
 --------------------------------------------------------------------------
@@ -156,9 +157,8 @@ end
 -- Game" (Skin:SecureCloser: the menu closes untainted), then opens our window
 function G.OpenConfig() ns.Config:Open() end
 
--- after the secure click: the menu is closed, or (no "Return to Game" to press,
--- in combat with the Gamepad UI) still up. Never open under it: the settings
--- wait for it to close.
+-- after the click: the menu is closed, or (in combat, or no "Return to Game" to
+-- press) still up. Never open under it: the settings wait for it to close.
 local function afterClick(frame)
   if not frame:IsShown() then return G.OpenConfig() end
   frame.skinShards.waiting = true
@@ -179,14 +179,26 @@ local function shardsRow(frame, panel, rows)
   -- Lua clicks (pad navigation) and no "Return to Game" button found
   b:SetScript("OnClick", function()
     if PlaySound and SOUNDKIT and SOUNDKIT.IG_MAINMENU_OPTION then PlaySound(SOUNDKIT.IG_MAINMENU_OPTION) end
-    if not InCombatLockdown() then HideUIPanel(frame) end
+    if InCombatLockdown() then return afterClick(frame) end
+    HideUIPanel(frame)
     G.OpenConfig()
   end)
-  Skin:SecureCloser(b, function()
+  local closer = Skin:SecureCloser(b, function()
     for _, other in ipairs(buttons(frame)) do
       if isReturn(other) then return other end
     end
   end, function() afterClick(frame) end)
+  -- The menu hands its pooled buttons out again at each opening, and in combat the closer
+  -- can't be pointed at the new one: what was "Return to Game" may be "Log Out" by then. So
+  -- it lets go as a fight starts (this event comes before the lockdown); the row takes the click.
+  local fight = CreateFrame("Frame")
+  fight:RegisterEvent("PLAYER_REGEN_DISABLED")
+  fight:RegisterEvent("PLAYER_REGEN_ENABLED")
+  fight:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_REGEN_ENABLED" then return closer.Repoint() end
+    closer:SetAttribute("clickbutton", nil)
+    closer:EnableMouse(false)
+  end)
   -- the menu was closed after all: what the click asked for. A frame later: Blizzard's
   -- close (and its window manager) runs to its end first.
   frame:HookScript("OnHide", function()
@@ -199,36 +211,30 @@ local function shardsRow(frame, panel, rows)
   return b
 end
 
+-- Our panel and row hold a secure button, so in combat they can't be moved: placed once,
+-- on the menu itself. (Not on its first button: that would lock Blizzard's button too.) The
+-- menu starts its buttons at its own padding, so that is where our row ends.
+local function place(frame, panel, own)
+  local left, right, top = frame.leftPadding, frame.rightPadding, frame.topPadding
+  own:SetHeight(ROW_H)
+  own:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", left, SECTION - top)
+  own:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -right, SECTION - top)
+  panel:SetPoint("LEFT", frame, "LEFT", 0, 0)
+  panel:SetPoint("RIGHT", frame, "RIGHT", 0, 0)
+  panel:SetPoint("BOTTOM", frame, "BOTTOM", 0, 0)
+  panel:SetPoint("TOP", own, "TOP", 0, Skin.TITLE_H + GAP)
+end
+
+-- each opening, in combat too: looks only
 local function refresh(frame)
   local rows = frame.skinRows
   for b in pairs(rows) do b.skinT = 0 end -- every open starts at rest
   local list = buttons(frame)
   for _, b in ipairs(list) do dressRow(rows, b, isReturn(b)) end
-  -- above the first button: our row, then the title row (anchored to the
-  -- button, so it follows whatever padding and layout this client uses)
-  local panel, own = frame.skinPanel, frame.skinShards
-  local first = firstButton(list)
-  panel:ClearAllPoints()
-  panel:SetPoint("LEFT", frame, "LEFT", 0, 0)
-  panel:SetPoint("RIGHT", frame, "RIGHT", 0, 0)
-  panel:SetPoint("BOTTOM", frame, "BOTTOM", 0, 0)
-  own:ClearAllPoints()
   -- the menu has just built its buttons: point our row at this "Return to Game"
-  local closer = own.secureCloser
-  if closer and closer.Repoint then closer.Repoint() end
-  G:Placed(first, closer)
-  if first then
-    local h = Plain(first:GetHeight()) or 0
-    if h <= 0 then h = 22 end
-    own:SetHeight(h)
-    own:SetPoint("BOTTOMLEFT", first, "TOPLEFT", 0, SECTION)
-    own:SetPoint("BOTTOMRIGHT", first, "TOPRIGHT", 0, SECTION)
-    own:Show()
-    panel:SetPoint("TOP", own, "TOP", 0, Skin.TITLE_H + GAP)
-  else
-    own:Hide()
-    panel:SetPoint("TOP", frame, "TOP", 0, 0)
-  end
+  local closer = frame.skinShards.secureCloser
+  closer.Repoint()
+  G:Placed(firstButton(list), closer)
 end
 
 Skins:AddSkin("gameMenu", "Game menu", function()
@@ -279,6 +285,7 @@ Skins:AddSkin("gameMenu", "Game menu", function()
   frame.skinShards = shardsRow(frame, panel, frame.skinRows)
   panel:SetScript("OnUpdate", function(_, elapsed) tick(frame.skinRows, elapsed) end)
 
+  ns:RunAfterCombat(function() place(frame, panel, frame.skinShards) end)
   refresh(frame)
   -- after Blizzard's OnShow (which builds the buttons): dress new ones
   frame:HookScript("OnShow", function(f) ns:SafeCall("Skin:gameMenu", refresh, f) end)
