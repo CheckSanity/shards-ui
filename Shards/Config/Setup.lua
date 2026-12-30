@@ -632,6 +632,25 @@ function Setup:Resize()
   self.desc:SetWidth(INNER)
 end
 
+-- The last step's buttons. The game refused ReloadUI() from our click here (2026-12-30, mouse, out of
+-- combat), so they are secure buttons that run /reload, as in Core/Popup.lua; the answers are saved
+-- in PreClick. They make the window protected: it is only shown and hidden out of combat.
+function Setup:ReloadButton(text, variant, arrange)
+  local b = Kit:Button(self.frame.footer, text, variant, nil, nil, "SecureActionButtonTemplate")
+  b:RegisterForClicks("AnyUp")
+  b:SetAttribute("useOnKeyDown", false)
+  b:SetAttribute("type", "macro")
+  b:SetAttribute("macrotext", "/reload")
+  b:SetScript("PreClick", function()
+    self:Save(arrange)
+    C_Timer.After(0.5, function() -- still here: refused
+      ns:RunAfterCombat(function() self:Dismiss() end)
+      ns.Reload:Say()
+    end)
+  end)
+  return b
+end
+
 function Setup:Create()
   local f = Kit:Window("ShardsSetup", { title = "Welcome to Shards UI", point = { "CENTER", 0, 0 } })
   self.frame = f
@@ -640,10 +659,10 @@ function Setup:Create()
   self.nextButton = f.footer:AddRight(Kit:Button(f.footer, "Next", "primary", function() self:Next() end, 120))
   self.skip = f.footer:AddRight(Kit:Button(f.footer, "Skip the rest", "ghost", function() self:Skip() end))
   -- on the last step, where Skip was
-  self.arrange = Kit:Button(f.footer, "Arrange frames", "secondary", function()
-    self:Finish(true)
-  end)
+  self.arrange = self:ReloadButton("Arrange frames", "secondary", true)
   self.arrange:SetPoint("RIGHT", self.nextButton, "LEFT", -8, 0)
+  self.play = self:ReloadButton("Reload and play", "primary")
+  self.play:SetAllPoints(self.nextButton) -- in place of Next on the last step
   self.title = Kit:Text(f.body, "title", 18)
   self.title:SetPoint("TOPLEFT", 0, -14)
   self.desc = Kit:Text(f.body, "muted")
@@ -737,6 +756,8 @@ function Setup:Go(i)
   self.back:SetShown(i > 1)
   self.skip:SetShown(self:CanSkip())
   self.arrange:SetShown(last)
+  self.play:SetShown(last)
+  self.nextButton:SetShown(not last)
   self.nextButton:SetLabel(self:NextLabel(), true)
   enter(self)
 end
@@ -763,17 +784,27 @@ function Setup:CarryRole()
   if #ns.Role:List() > 0 then self:ApplyGroup(g, GROUP[ns.Role:Get()] or "damage") end
 end
 
--- Always ends with a reload: every module starts on what was picked. arrange: Edit Mode after it
-function Setup:Finish(arrange)
+-- every question answered. arrange: Edit Mode after the reload
+function Setup:Save(arrange)
   self:CarryRole()
   local raw = saved()
   raw.setup = type(raw.setup) == "table" and raw.setup or {}
   raw.setup[self.input] = true
   local c = char()
   c.picked, c.done, c.step, c.again, c.arrange = true, true, nil, nil, arrange
+end
+
+function Setup:Dismiss()
   self.finishing = true
   self.frame:Hide()
-  self.finishing = nil
+  self.finishing, self.paused = nil, nil
+end
+
+-- Always ends with a reload: every module starts on what was picked. (The gamepad's Y; the mouse
+-- has the ReloadButtons.)
+function Setup:Finish()
+  self:Save()
+  self:Dismiss()
   ns.Reload:Now()
 end
 

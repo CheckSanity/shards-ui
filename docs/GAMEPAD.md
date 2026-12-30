@@ -25,6 +25,7 @@ and `Blizzard_GamepadSharedUtility` load everywhere but stay idle until the cons
   A press made that way doesn't let our code reload: `ReloadUI()` from it is blocked (seen 2026-12-24, twice: binding A
   ourselves didn't help). So a question that ends in a reload says `reload = true`: its yes is a secure button that runs
   `/reload` (`Core/Popup.lua`; our questions are windows we walk, and take the focus when they open: `Pad:TakeFocus`). Every reload of ours goes through `ns.Reload:Now()`: refused, it asks such a question.
+  The mouse can be refused too: the setup's last step was (2026-12-30, out of combat, cause not known), so its buttons run `/reload` the same way (`Setup:ReloadButton`).
 - **FrameControlsManager** (`GamepadMode.FrameControlsManager`): tracks panels opened through
   `ShowUIPanel`, bags, menus and popups; LT/RT cycle between open panels; while a panel has focus a
   catcher blocks every D-pad and face button from reaching other bindings.
