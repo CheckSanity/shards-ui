@@ -350,9 +350,9 @@ local function mirror(b, bb)
   if b.kind ~= "mirror" then
     b.kind, b.action, b.hasAction = "mirror", nil, false
     b.mirrorTex, b.mirrorAtlas = false, false -- force the picture below
-    b.count:SetText(""); b.macro:SetText(""); b.cdText:SetText(""); b.cdEnd = nil
+    b.count:SetText(""); b.macro:SetText("")
     b.rangeTint:Hide(); b.rangeLine:Hide()
-    if b.cooldown.Clear then b.cooldown:Clear() end
+    ActionButton.ClearCooldown(b)
     b.icon:SetDesaturated(false)
     b.icon:SetVertexColor(1, 1, 1)
   end

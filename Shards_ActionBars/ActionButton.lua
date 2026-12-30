@@ -31,7 +31,6 @@ local function formatCooldown(left)
   return math.ceil(left / 3600) .. "h"
 end
 local GCD_MAX = 1.6       -- shorter cooldowns are the global cooldown: sweep, no number
-local RANGE_POLL = 0.2
 
 --------------------------------------------------------------------------
 -- Keybind text: 1 · Q · s1 · c2 · a3 · M4 · MW↑ · N5
@@ -290,6 +289,9 @@ function ActionButton:Create(name, parent, opts)
 
   -- active / autocast: a soft inner glow, see setLit()
 
+  -- a hidden button is left alone: it is drawn whole when it shows
+  b:HookScript("OnShow", function(self) ns:SafeCall("ActionButton:Update", ActionButton.Update, self) end)
+
   if display then
     table.insert(buttons, b) -- updated on the same events; nothing to click
     return b
@@ -449,63 +451,78 @@ end
 -- Updates
 --------------------------------------------------------------------------
 
-local setCooldown -- defined below (used by the helpers above it)
--- Secret cooldown times (newer engine): the game hands us a duration object
--- that the swipe draws by itself; the countdown number then comes from the
--- game too (we can't read the time), following "Show Numbers for Cooldowns".
-local function setCooldownObject(b, active, durationObject)
-  b.cdEnd = nil
-  b.cdText:SetText("")
-  if active == false or not durationObject then
-    if b.cooldown.Clear then b.cooldown:Clear() end
+-- Buttons with a cooldown number to count down (b.cdEnd: when it is over; b.cdDur: for the
+-- tooltip's bar). onUpdate runs only while there are any, or something to draw.
+local counting = {}
+local function countDown(b, finish, duration)
+  b.cdEnd, b.cdDur = finish, duration
+  if finish then
+    counting[b] = true
+    if ActionButton.eventFrame then ActionButton.eventFrame:Show() end
+  else
+    b.cdText:SetText("")
+  end
+end
+
+-- b.cdStart, b.cdLength: what the sweep was given last (cdStart false: none), so the same
+-- cooldown isn't set again on every event.
+function ActionButton.ClearCooldown(b)
+  if b.cdStart ~= false then
+    b.cdStart = false
+    b.cooldown:Clear()
+  end
+  countDown(b, nil)
+end
+
+-- the game's own countdown number, for times we can't read
+local function showGameNumber(b, on)
+  if b.gameNumber == on then return end
+  b.gameNumber = on
+  b.cooldown:SetHideCountdownNumbers(not on)
+end
+
+local function setCooldown(b, start, duration, enable)
+  local s, d = Plain(start), Plain(duration)
+  if not (s and d) then
+    -- secret timing: let the widget draw it if it can, no number
+    b.cdStart = nil
+    countDown(b, nil)
+    if not pcall(b.cooldown.SetCooldown, b.cooldown, start, duration) then b.cooldown:Clear() end
     return
   end
-  local ok = pcall(b.cooldown.SetCooldownFromDurationObject, b.cooldown, durationObject)
-  if not ok and b.cooldown.Clear then b.cooldown:Clear() end
-  if b.cooldown.SetHideCountdownNumbers then
-    b.cooldown:SetHideCountdownNumbers(not (ActionButton.ShowNumbers and ActionButton.ShowNumbers()))
-  end
+  local e = Plain(enable) -- 1/0 from the older calls, true/false from the newer ones
+  if d <= 0 or not (e == nil or e == true or e == 1) then return ActionButton.ClearCooldown(b) end
+  if b.cdStart == s and b.cdLength == d then return end
+  b.cdStart, b.cdLength = s, d
+  b.cooldown:SetCooldown(s, d)
+  if d > GCD_MAX then countDown(b, s + d, d) else countDown(b, nil) end
 end
 
--- An action's cooldown: plain times when the game gives them (our numbers,
--- the global cooldown as a sweep only), else the game's duration object.
-local function setActionCooldown(b, action)
-  local CA = C_ActionBar
-  if CA and CA.GetActionCooldown then
-    local ok, info = pcall(CA.GetActionCooldown, action)
-    info = ok and info or nil
-    local s, d = info and Plain(info.startTime), info and Plain(info.duration)
-    if s and d then
-      if b.cooldown.SetHideCountdownNumbers then b.cooldown:SetHideCountdownNumbers(true) end
-      return setCooldown(b, s, d, info.isEnabled)
-    end
-    if CA.GetActionCooldownDuration and b.cooldown.SetCooldownFromDurationObject then
-      local ok2, obj = pcall(CA.GetActionCooldownDuration, action)
-      return setCooldownObject(b, info and Plain(info.isActive), ok2 and obj or nil)
-    end
-  end
+-- Secret cooldown times: the game hands us a duration object that the swipe draws by
+-- itself; the countdown number then comes from the game too (we can't read the time),
+-- following "Show Numbers for Cooldowns".
+local function setCooldownObject(b, durationObject)
+  b.cdStart = nil
+  countDown(b, nil)
+  if not pcall(b.cooldown.SetCooldownFromDurationObject, b.cooldown, durationObject) then b.cooldown:Clear() end
+  showGameNumber(b, ActionButton.ShowNumbers())
 end
 
-function setCooldown(b, start, duration, enable)
-  local s, d = Plain(start), Plain(duration)
-  if s and d then
-    local e = Plain(enable) -- 1/0 on older APIs, true/false on newer ones
-    if d > 0 and (e == nil or e == true or e == 1) then
-      b.cooldown:SetCooldown(s, d)
-      b.cdEnd = d > GCD_MAX and (s + d) or nil
-      b.cdDur = d > GCD_MAX and d or nil -- for the tooltip's cooldown bar
-    else
-      if b.cooldown.Clear then b.cooldown:Clear() end
-      b.cdEnd = nil
-    end
+-- info: SpellCooldownInfo. Plain times when the game gives them (our numbers, the global
+-- cooldown as a sweep only), else the duration object of getDuration(what).
+local function setCooldownInfo(b, info, getDuration, what)
+  if info and Plain(info.startTime) and Plain(info.duration) then
+    showGameNumber(b, false)
+    setCooldown(b, info.startTime, info.duration, info.isEnabled)
+  elseif info and info.isActive then -- (never secret)
+    setCooldownObject(b, getDuration(what))
   else
-    -- secret timing: let the widget draw it if it can, no number
-    if not pcall(b.cooldown.SetCooldown, b.cooldown, start, duration) and b.cooldown.Clear then
-      b.cooldown:Clear()
-    end
-    b.cdEnd = nil
+    ActionButton.ClearCooldown(b)
   end
-  if not b.cdEnd then b.cdText:SetText("") end
+end
+
+local function setActionCooldown(b, action)
+  setCooldownInfo(b, C_ActionBar.GetActionCooldown(action), C_ActionBar.GetActionCooldownDuration, action)
 end
 
 local function setUsable(b, usable, noMana)
@@ -548,9 +565,9 @@ local function updateAction(b)
   b.bg:SetAlpha(has and 1 or (b.emptyBgAlpha or 0.35)) -- empty slots are translucent: the glass plate shows through
 
   if not has then
-    b.count:SetText(""); b.macro:SetText(""); b.cdText:SetText(""); b.cdEnd = nil
+    b.count:SetText(""); b.macro:SetText("")
     b.rangeTint:Hide(); b.rangeLine:Hide(); setLit(b, false)
-    if b.cooldown.Clear then b.cooldown:Clear() end
+    ActionButton.ClearCooldown(b)
     setHotkey(b)
     return
   end
@@ -570,10 +587,7 @@ local function updateAction(b)
   setHotkey(b)
 end
 
-function ActionButton.UpdateRange(b)
-  if b.kind ~= "action" or not b.hasAction then return end
-  local inRange = Plain(C_ActionBar.IsActionInRange(b.action))
-  local out = inRange == false
+local function showRange(b, out)
   b.rangeTint:SetShown(out)
   b.rangeLine:SetShown(out)
   if out then
@@ -583,19 +597,21 @@ function ActionButton.UpdateRange(b)
   end
 end
 
+-- Asked once, then the game tells when it changes (ACTION_RANGE_CHECK_UPDATE). Asked for
+-- again each time: Blizzard's own buttons switch a slot off when they leave it. We never do,
+-- they may still need it.
+function ActionButton.UpdateRange(b)
+  C_ActionBar.EnableActionRangeCheck(b.action, true)
+  showRange(b, Plain(C_ActionBar.IsActionInRange(b.action)) == false)
+end
+
 -- Class bar: stances / forms / auras
 -- Stance Bar button that holds a plain spell (hunter aspects): by name, so the
 -- highest rank is used; "active" = its buff is on you.
 local function updateClassSpell(b)
   local spell = b.spellName or b.spellID
   b.icon:SetTexture(C_Spell.GetSpellTexture(spell))
-  local cd = C_Spell.GetSpellCooldown(spell)
-  if type(cd) == "table" and Plain(cd.startTime) and Plain(cd.duration) then
-    setCooldown(b, cd.startTime, cd.duration, cd.isEnabled)
-  else
-    local ok, obj = pcall(C_Spell.GetSpellCooldownDuration, spell)
-    setCooldownObject(b, type(cd) == "table" and Plain(cd.isActive) or nil, ok and obj or nil)
-  end
+  setCooldownInfo(b, C_Spell.GetSpellCooldown(spell), C_Spell.GetSpellCooldownDuration, spell)
   setUsable(b, C_Spell.IsSpellUsable(spell))
   local active = ActionButton.PlayerHasAuraNamed(b.spellName)
   if not active and b.spellID and C_Spell and C_Spell.IsActiveSpell then -- forms, stances
@@ -687,13 +703,11 @@ local function updateTotem(b)
     b.icon:SetTexture(icon)
     b:SetAlpha(1)
     setCooldown(b, start, duration)
-    b.cdEnd = (Plain(start) and Plain(duration)) and (start + duration) or nil
+    if Plain(start) and Plain(duration) then countDown(b, start + duration, duration) end
   else
     b.icon:SetTexture(nil)
     b:SetAlpha((ActionButton.showGrid or b.showEmpty) and 0.35 or 0) -- empty totem slot
-    if b.cooldown.Clear then b.cooldown:Clear() end
-    b.cdEnd = nil
-    b.cdText:SetText("")
+    ActionButton.ClearCooldown(b)
   end
 end
 
@@ -737,23 +751,29 @@ function ActionButton.RefreshGrid()
 end
 
 -- What each event changes. In a fight several come every frame: they only mark
--- the parts, and the parts are drawn once, on the next frame (flush).
---   all      everything on every button
+-- the parts, and the parts are drawn once, on the next frame (flush), on the
+-- buttons you can see.
+--   all      everything on every button, hidden ones too
 --   action   everything on the action buttons
 --   state    icon and "in use" glow     count     charges, item counts
 --   cooldown, usable, range, hotkey     spell, pet, totem   those buttons, whole
 local EVENT_PARTS = {
   PLAYER_ENTERING_WORLD = { "all" },
+  SPELLS_CHANGED = { "action" },
   UPDATE_BINDINGS = { "hotkey" },
   ACTIONBAR_UPDATE_STATE = { "state", "spell" },
   START_AUTOREPEAT_SPELL = { "state" }, STOP_AUTOREPEAT_SPELL = { "state" },
   TRADE_SKILL_SHOW = { "state" }, TRADE_SKILL_CLOSE = { "state" },
-  ACTIONBAR_UPDATE_USABLE = { "usable", "spell" }, SPELL_UPDATE_USABLE = { "usable", "spell" },
+  SPELL_UPDATE_USABLE = { "spell" }, -- (action slots: ACTION_USABLE_CHANGED)
+  PLAYER_MOUNT_DISPLAY_CHANGED = { "usable" },
   ACTIONBAR_UPDATE_COOLDOWN = { "cooldown", "spell" },
   SPELL_UPDATE_CHARGES = { "count", "cooldown" },
   BAG_UPDATE = { "count", "usable" },
   PLAYER_TARGET_CHANGED = { "state", "usable", "range" },
-  PLAYER_REGEN_ENABLED = { "all" }, PLAYER_REGEN_DISABLED = { "all" },
+  ACTIONBAR_PAGE_CHANGED = { "range" }, UPDATE_BONUS_ACTIONBAR = { "range" }, -- (UpdateRange)
+  -- a fight hides the times and your buffs; macros follow [combat]
+  PLAYER_REGEN_ENABLED = { "state", "usable", "cooldown", "spell", "pet" },
+  PLAYER_REGEN_DISABLED = { "state", "usable", "cooldown", "spell", "pet" },
   UPDATE_SHAPESHIFT_FORM = { "action", "spell" }, UPDATE_SHAPESHIFT_FORMS = { "action", "spell" },
   UPDATE_SHAPESHIFT_COOLDOWN = { "spell" }, UPDATE_SHAPESHIFT_USABLE = { "usable", "spell" },
   PET_BAR_UPDATE = { "pet" }, PET_BAR_UPDATE_COOLDOWN = { "pet" }, PET_UI_UPDATE = { "pet" },
@@ -761,43 +781,68 @@ local EVENT_PARTS = {
 }
 -- the same, for you only
 local PLAYER_PARTS = {
-  UNIT_POWER_FREQUENT = { "usable" },
   UNIT_AURA = { "spell" }, -- aspects / auras as buffs
   UNIT_INVENTORY_CHANGED = { "count", "usable", "state" },
   UNIT_PET = { "pet" },
 }
-local OTHER_EVENTS = { "ACTIONBAR_SLOT_CHANGED", "ACTIONBAR_SHOWGRID", "ACTIONBAR_HIDEGRID", "CVAR_UPDATE" }
+-- your buffs may read differently after these
+local AURA_EVENTS = { UNIT_AURA = true, PLAYER_REGEN_ENABLED = true, PLAYER_REGEN_DISABLED = true }
+local OTHER_EVENTS = { "ACTIONBAR_SLOT_CHANGED", "ACTION_RANGE_CHECK_UPDATE", "ACTION_USABLE_CHANGED",
+  "ACTIONBAR_SHOWGRID", "ACTIONBAR_HIDEGRID", "CVAR_UPDATE" }
 
-local dirty, anyDirty = {}, false
+-- parts: see above; by slot: slots (what it holds changed), outOfRange (yes / no),
+-- usable (the game's ActionUsableState). Two of them: a mark set while drawing waits
+-- for the next frame.
+local function newMarks() return { parts = {}, slots = {}, outOfRange = {}, usable = {} } end
+local marks, spareMarks = newMarks(), newMarks()
+local anyMarks = false
 
-local function updateParts(b)
-  if dirty.hotkey and b.kind ~= "totem" then setHotkey(b) end
+local function marked()
+  anyMarks = true
+  if ActionButton.eventFrame then ActionButton.eventFrame:Show() end
+end
+
+function ActionButton.Queue(...)
+  for i = 1, select("#", ...) do marks.parts[select(i, ...)] = true end
+  marked()
+end
+
+local function updateParts(b, m)
+  local parts = m.parts
+  if parts.hotkey and b.kind ~= "totem" then setHotkey(b) end
   if b.kind ~= "action" then
-    if dirty[b.kind] then ActionButton.Update(b) end
+    if parts[b.kind] then ActionButton.Update(b) end
     return
   end
-  if dirty.action then return ActionButton.Update(b) end
   local action = b.action
-  if not action or not b.hasAction then return end -- filled: ACTIONBAR_SLOT_CHANGED
-  if dirty.state then
+  if not action then return end
+  if parts.action or m.slots[action] then return ActionButton.Update(b) end
+  if not b.hasAction then return end -- filled: ACTIONBAR_SLOT_CHANGED
+  if parts.state then
     b.icon:SetTexture(C_ActionBar.GetActionTexture(action)) -- a macro's icon follows its conditions
     setCurrent(b, action)
   end
-  if dirty.count then setCount(b, action) end
-  if dirty.cooldown then setActionCooldown(b, action) end
-  if dirty.usable then setUsable(b, C_ActionBar.IsUsableAction(action)) end
-  if dirty.range then ActionButton.UpdateRange(b) end
+  if parts.count then setCount(b, action) end
+  if parts.cooldown then setActionCooldown(b, action) end
+  local usable, out = m.usable[action], m.outOfRange[action]
+  if parts.usable then setUsable(b, C_ActionBar.IsUsableAction(action))
+  elseif usable then setUsable(b, usable.usable, usable.noMana) end
+  if parts.range then ActionButton.UpdateRange(b)
+  elseif out ~= nil then showRange(b, out) end
 end
 
 local function flush()
-  anyDirty = false
-  if dirty.all then
+  local m = marks
+  marks, spareMarks = spareMarks, m
+  anyMarks = false
+  if m.parts.all then
     ActionButton.UpdateAll()
   else
-    auraStale = true
-    for _, b in ipairs(buttons) do ns:SafeCall("ActionButton:Update", updateParts, b) end
+    for _, b in ipairs(buttons) do
+      if b:IsVisible() then ns:SafeCall("ActionButton:Update", updateParts, b, m) end
+    end
   end
-  wipe(dirty)
+  for _, t in pairs(m) do wipe(t) end
 end
 
 local onEvent, onUpdate
@@ -805,10 +850,10 @@ local onEvent, onUpdate
 -- Cooldown numbers follow Blizzard's own "Show Numbers for Cooldowns" option
 -- (CVar countdownForCooldowns), so our setting and Blizzard's are the same switch
 -- (the settings page writes it as a game-setting row, through the CVar guard).
--- Unknown CVar (older client): numbers on.
+local showNumbers -- read once, again on CVAR_UPDATE
 function ActionButton.ShowNumbers()
-  local v = GetCVar and GetCVar("countdownForCooldowns")
-  return v == nil or v == "1"
+  if showNumbers == nil then showNumbers = GetCVarBool("countdownForCooldowns") and true or false end
+  return showNumbers
 end
 
 -- Created on demand (no frames at file scope): only when the module enables.
@@ -823,13 +868,20 @@ function ActionButton:EnableEvents()
   events:SetScript("OnUpdate", onUpdate)
 end
 
-local function otherEvent(event, arg1)
-  if event == "ACTIONBAR_SLOT_CHANGED" then
-    for _, b in ipairs(buttons) do
-      if b.kind == "action" and (arg1 == 0 or b.action == arg1) then ActionButton.Update(b) end
-    end
+local function otherEvent(event, arg1, arg2, arg3)
+  if event == "ACTION_RANGE_CHECK_UPDATE" then -- slot, in range, was it checked at all
+    marks.outOfRange[arg1] = Plain(arg3) == true and Plain(arg2) == false
+    marked()
+  elseif event == "ACTION_USABLE_CHANGED" then
+    for _, change in ipairs(arg1) do marks.usable[change.slot] = change end
+    marked()
+  elseif event == "ACTIONBAR_SLOT_CHANGED" then
+    if arg1 == 0 then return ActionButton.Queue("action") end
+    marks.slots[arg1] = true
+    marked()
   elseif event == "CVAR_UPDATE" then
     if arg1 == "countdownForCooldowns" or arg1 == "COUNTDOWN_FOR_COOLDOWNS_TEXT" then
+      showNumbers = nil
       ActionButton.UpdateAll() -- Blizzard's "Show Numbers for Cooldowns" changed
     end
     if arg1 == "ACTION_BUTTON_USE_KEY_DOWN" or arg1 == "ActionButtonUseKeyDown" then
@@ -841,39 +893,32 @@ local function otherEvent(event, arg1)
   end
 end
 
-onEvent = function(_, event, arg1)
+onEvent = function(_, event, ...)
   local parts = EVENT_PARTS[event] or PLAYER_PARTS[event]
-  if not parts then return ns:SafeCall("ActionButton:event", otherEvent, event, arg1) end
-  for _, part in ipairs(parts) do dirty[part] = true end
-  anyDirty = true
+  if not parts then return ns:SafeCall("ActionButton:event", otherEvent, event, ...) end
+  if AURA_EVENTS[event] then auraStale = true end
+  ActionButton.Queue(unpack(parts))
 end
 
--- cooldown numbers (last minute only) and range, on a light ticker
-local elapsedCd, elapsedRange = 0, 0
-onUpdate = function(_, elapsed)
-  if anyDirty then flush() end
-  elapsedCd = elapsedCd + elapsed
-  elapsedRange = elapsedRange + elapsed
-  if elapsedCd >= 0.1 then
-    elapsedCd = 0
-    local now = GetTime()
-    local numbers = ActionButton.ShowNumbers()
-    for _, b in ipairs(buttons) do
-      if b.cdEnd then
-        local left = b.cdEnd - now
-        if left <= 0 then
-          b.cdEnd = nil
-          b.cdText:SetText("")
-        else
-          b.cdText:SetText(numbers and formatCooldown(left) or "")
-        end
-      end
-    end
+-- cooldown numbers, ten times a second while there are any
+local elapsedCd = 0
+onUpdate = function(self, elapsed)
+  if anyMarks then flush() end
+  if not next(counting) then
+    if not anyMarks then self:Hide() end -- until the next event or cooldown
+    return
   end
-  if elapsedRange >= RANGE_POLL then
-    elapsedRange = 0
-    if UnitExists("target") then
-      for _, b in ipairs(buttons) do ActionButton.UpdateRange(b) end
+  elapsedCd = elapsedCd + elapsed
+  if elapsedCd < 0.1 then return end
+  elapsedCd = 0
+  local now, numbers = GetTime(), ActionButton.ShowNumbers()
+  for b in pairs(counting) do
+    local left = b.cdEnd and b.cdEnd - now
+    if not left or left <= 0 then
+      counting[b] = nil
+      countDown(b, nil)
+    else
+      b.cdText:SetText(numbers and formatCooldown(left) or "")
     end
   end
 end

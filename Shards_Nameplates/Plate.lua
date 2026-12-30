@@ -165,9 +165,13 @@ function PlateMixin:Layout(opts, isTarget, kind)
   self.castName:SetWidth(w * 0.62)
 
   local size = nameOnly and 12 or (isTarget and 14 or 12)
-  self.name:SetFont(Theme:Font(), size, "") -- no outline: a soft shadow
-  self.name:SetShadowOffset(0, -1)
-  self.name:SetShadowColor(0, 0, 0, 0.9)
+  local font = Theme:Font()
+  if self.nameFont ~= font or self.nameSize ~= size then
+    self.nameFont, self.nameSize = font, size
+    self.name:SetFont(font, size, "") -- no outline: a soft shadow
+    self.name:SetShadowOffset(0, -1)
+    self.name:SetShadowColor(0, 0, 0, 0.9)
+  end
   self.nameRow:ClearAllPoints()
   if nameOnly then
     self.nameRow:SetPoint("CENTER", self, "CENTER", 0, 0)
@@ -183,7 +187,11 @@ end
 -- centre [mark] name level as one group
 function PlateMixin:LayoutNameRow()
   local nw = Plain(self.name:GetStringWidth())
-  for _, t in ipairs({ self.mark, self.name, self.level, self.targetDot, self.threatDot }) do t:ClearAllPoints() end
+  self.mark:ClearAllPoints()
+  self.name:ClearAllPoints()
+  self.level:ClearAllPoints()
+  self.targetDot:ClearAllPoints()
+  self.threatDot:ClearAllPoints()
   if nw then
     -- centre [target dot][mark] name level [threat dot] as one group
     local tw = self.targetDot:IsShown() and 10 or 0
@@ -246,11 +254,13 @@ function Plate.UnitColors(unit, opts)
   return fr, fg, fb, nr, ng, nb
 end
 
+-- name, level, mark and colours; the caller lays the plate out afterwards (Layout)
 function PlateMixin:UpdateName()
   local unit = self.unit
   self.name:SetText(UnitName(unit)) -- may be secret: straight to the widget
   local fr, fg, fb, nr, ng, nb = Plate.UnitColors(unit, self.opts)
-  self.fill = { fr, fg, fb } -- cached: health events only move the bar
+  self.fill = { fr, fg, fb } -- health events only move the bar
+  self:ApplyFill()
   self.name:SetTextColor(nr, ng, nb)
 
   -- level by difficulty; "??" for bosses and far higher mobs
@@ -280,31 +290,24 @@ function PlateMixin:UpdateName()
   else
     self.mark:Hide()
   end
-
-  self:Layout(self.opts, self.isTarget, self.kind)
 end
 
 function PlateMixin:UpdateHealth()
-  local unit = self.unit
   if self.kind == "name" then return end
-  self.health:SetMinMaxValues(0, UnitHealthMax(unit))
-  self.health:SetValue(UnitHealth(unit))
-  if not self.fill then self.fill = { Plate.UnitColors(unit, self.opts) } end
-  self:ApplyFill()
-
-  local mode = self.opts.healthText
-  local show = mode == "all" or (mode == "target" and self.isTarget)
-  self.hpText:SetText("")
-  if show then
-    if UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then
-      local p = UnitHealthPercent(unit, true, CurveConstants.ScaleTo100)
-      if type(p) ~= "nil" then pcall(self.hpText.SetFormattedText, self.hpText, "%.0f%%", p) end
-    else
-      local cur, max = Plain(UnitHealth(unit)), Plain(UnitHealthMax(unit))
-      if cur and max and max > 0 then self.hpText:SetFormattedText("%.0f%%", cur / max * 100) end
-    end
+  self.health:SetValue(UnitHealth(self.unit))
+  if self.showHp then
+    self.hpText:SetFormattedText("%.0f%%", UnitHealthPercent(self.unit, true, CurveConstants.ScaleTo100))
   end
-  self.hpText:SetShown(show)
+end
+
+-- the maximum too, and whether the number shows: a new unit, or it became your target
+function PlateMixin:ResetHealth()
+  if self.kind == "name" then return end
+  local mode = self.opts.healthText
+  self.showHp = mode == "all" or (mode == "target" and self.isTarget) or false
+  self.hpText:SetShown(self.showHp)
+  self.health:SetMinMaxValues(0, UnitHealthMax(self.unit))
+  self:UpdateHealth()
 end
 
 function PlateMixin:UpdateRaidIcon()
@@ -319,15 +322,22 @@ end
 
 -- D · Quiet: no rings. Your target: brighter, larger bar (no dot);
 -- threat on you: amber dot after the name (half strength while it is
--- about to change); mouse over: a slightly brighter bar.
+-- about to change); mouse over: a slightly brighter bar. Threat events come all the
+-- time in a fight: only what changed is drawn.
 function PlateMixin:UpdateRing(threat, mouseOver)
-  self.threat, self.mouseOver = threat, mouseOver
-  local plate = self.kind ~= "name"
-  self.targetDot:Hide() -- the target shows by a brighter, larger bar only
-  self.threatDot:SetShown(plate and threat ~= nil or false)
-  self.threatDot:SetAlpha(threat == "warn" and 0.5 or 1)
-  self:LayoutNameRow()
-  self:ApplyFill()
+  local dot = self.kind ~= "name" and threat ~= nil
+  if self.threatDot:IsShown() ~= dot then
+    self.threatDot:SetShown(dot)
+    self:LayoutNameRow()
+  end
+  if self.threat ~= threat then
+    self.threat = threat
+    self.threatDot:SetAlpha(threat == "warn" and 0.5 or 1)
+  end
+  if self.mouseOver ~= mouseOver then
+    self.mouseOver = mouseOver
+    self:ApplyFill()
+  end
 end
 
 function PlateMixin:ApplyFill()
@@ -427,20 +437,22 @@ function PlateMixin:UpdateCast(event)
   else
     self.castIcon:Hide()
   end
-  if self.opts.castTarget ~= false then
-    local target = UnitName(self.unit .. "target")
-    if type(target) ~= "nil" then
-      self.castTarget:SetText("")
-      pcall(self.castTarget.SetFormattedText, self.castTarget, "» %s", target)
-    else
-      self.castTarget:SetText("")
-    end
-    self.castTarget:Show()
-  else
-    self.castTarget:Hide()
-  end
   cast:Show()
   self.castName:Show()
+  self:UpdateCastTarget()
+end
+
+-- who the cast is aimed at (also when the caster turns to someone else meanwhile)
+function PlateMixin:UpdateCastTarget()
+  if not self.cast:IsShown() or self.castHeld then return end
+  if self.opts.castTarget == false then self.castTarget:Hide() return end
+  local target = UnitName(self.unit .. "target")
+  if type(target) ~= "nil" then
+    self.castTarget:SetFormattedText("» %s", target)
+  else
+    self.castTarget:SetText("")
+  end
+  self.castTarget:Show()
 end
 
 function PlateMixin:OnCastUpdate()
@@ -786,10 +798,12 @@ function PlateMixin:SetUnit(unit, opts, isTarget, kind)
   self.isTarget, self.kind = isTarget, kind
   self:Show() -- first: a failing part must never leave the unit without a plate
   self.auraForce = true
-  self:Layout(opts, isTarget, kind)
-  for _, part in ipairs({ "UpdateName", "UpdateHealth", "UpdateRaidIcon", "UpdateCast", "UpdateAuras" }) do
-    ns:SafeCall("Plate:" .. part, self[part], self)
-  end
+  ns:SafeCall("Plate:UpdateName", self.UpdateName, self)
+  self:Layout(opts, isTarget, kind) -- once, with the name and level in place
+  ns:SafeCall("Plate:ResetHealth", self.ResetHealth, self)
+  ns:SafeCall("Plate:UpdateRaidIcon", self.UpdateRaidIcon, self)
+  ns:SafeCall("Plate:UpdateCast", self.UpdateCast, self)
+  ns:SafeCall("Plate:UpdateAuras", self.UpdateAuras, self)
 end
 
 function PlateMixin:ClearUnit()
@@ -846,6 +860,7 @@ function PlateMixin:ShowPreview(opts, variant)
   self.fill = { self.health:GetStatusBarColor() }
   self.isTarget = v.target and true or false
   self:UpdateRing((v.ring == "threat" and opts.threat ~= false) and "aggro" or nil, false)
+  self:ApplyFill()
   self.raid:Hide()
   -- combo points on the example target, for rogues and druids
   local combo = v.combo and opts.comboPoints ~= false and ns.Combo.UsesPoints() and v.combo or nil

@@ -271,9 +271,7 @@ local function empty(b)
   if b.kind ~= "none" then
     b.kind, b.petIndex, b.spellID = "none", nil, nil
     b.icon:SetTexture(nil)
-    b.cdText:SetText("")
-    b.cdEnd = nil
-    b.cooldown:Clear()
+    ActionButton.ClearCooldown(b)
     if b.glow then b.glow:Hide() end
     b.bg:Hide()
     b:SetAlpha(1)

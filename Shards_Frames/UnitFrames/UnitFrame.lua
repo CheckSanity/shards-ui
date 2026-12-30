@@ -68,7 +68,9 @@ local DISPEL_COLORS = {
 }
 
 local HEALTH_EVENTS = { "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_CONNECTION" }
-local POWER_EVENTS = { "UNIT_POWER_UPDATE", "UNIT_POWER_FREQUENT", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER" }
+-- the smooth one for the few single frames, the calmer one for a whole group's tiles
+local POWER_EVENTS = { "UNIT_POWER_FREQUENT", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER" }
+local TILE_POWER_EVENTS = { "UNIT_POWER_UPDATE", "UNIT_MAXPOWER", "UNIT_DISPLAYPOWER" }
 local INFO_EVENTS = { "UNIT_NAME_UPDATE", "UNIT_LEVEL", "UNIT_FACTION", "UNIT_CLASSIFICATION_CHANGED",
   "UNIT_FLAGS" } -- UNIT_FLAGS: a duel starting / ending makes the unit attackable
 
@@ -125,6 +127,49 @@ function Mixin_:ReadRange(s)
   end
 end
 
+function Mixin_:ReadHealth(s)
+  local unit = self.unit
+  s.health, s.healthMax = UnitHealth(unit), UnitHealthMax(unit)
+  s.secret = IsSecret(s.health, s.healthMax)
+  s.dead = Plain(UnitIsDeadOrGhost(unit))
+  s.ghost = Plain(UnitIsGhost(unit))
+  s.offline = s.isPlayer and Plain(UnitIsConnected(unit)) == false
+  -- Classic reports non-group enemies as 0-100; show those as percent only.
+  s.percentOnly = not s.secret and not s.isPlayer and s.healthMax == 100
+end
+
+function Mixin_:ReadHeals(s)
+  if not self.layout.heals or s.percentOnly then return end -- absolute heal amounts make no sense on 0-100 health
+  -- totals may be secret; Render passes them to StatusBars untouched
+  s.healTotal = UnitGetIncomingHeals(self.unit)
+  s.healMine = UnitGetIncomingHeals(self.unit, "player")
+  s.absorb = UnitGetTotalAbsorbs(self.unit)
+end
+
+function Mixin_:ReadPower(s)
+  local _, powerToken = UnitPowerType(self.unit)
+  s.powerToken = Plain(powerToken)
+  s.power, s.powerMax = UnitPower(self.unit), UnitPowerMax(self.unit)
+end
+
+-- group tile indicators: only plain answers are used
+function Mixin_:ReadIndicators(s)
+  local unit, L = self.unit, self.layout
+  if L.aggro then s.threat = Plain(UnitThreatSituation(unit)) end
+  if L.status then
+    s.afk = Plain(UnitIsAFK(unit)) or nil
+    s.res = Plain(UnitHasIncomingResurrection(unit)) or nil
+    local ready = Plain(GetReadyCheckStatus(unit))
+    if not ready and self.readyFinal and GetTime() < (self.readyUntil or 0) then ready = self.readyFinal end
+    s.ready = ready
+  end
+  if L.leader then
+    s.leader = Plain(UnitIsGroupLeader(unit)) or nil
+    s.assist = not s.leader and Plain(UnitIsGroupAssistant(unit)) or nil
+  end
+  if L.mark then s.mark = Plain(GetRaidTargetIndex(unit)) end
+end
+
 function Mixin_:BuildState()
   local unit, s = self.unit, self.state
   wipe(s)
@@ -139,17 +184,8 @@ function Mixin_:BuildState()
   s.reaction = (not s.isPlayer) and reactionKey(unit) or nil
   s.attackable = ns.Compat.Attackable(unit)
   s.classification = Plain(UnitClassification(unit))
-  s.health, s.healthMax = UnitHealth(unit), UnitHealthMax(unit)
-  s.secret = IsSecret(s.health, s.healthMax)
-  s.dead = Plain(UnitIsDeadOrGhost(unit))
-  s.ghost = Plain(UnitIsGhost(unit))
-  s.offline = s.isPlayer and Plain(UnitIsConnected(unit)) == false
-  -- Classic reports non-group enemies as 0-100; show those as percent only.
-  s.percentOnly = not s.secret and not s.isPlayer and s.healthMax == 100
-
-  local _, powerToken = UnitPowerType(unit)
-  s.powerToken = Plain(powerToken)
-  s.power, s.powerMax = UnitPower(unit), UnitPowerMax(unit)
+  self:ReadHealth(s)
+  self:ReadPower(s)
 
   local L = self.layout
   if L.combat and unit == "player" then
@@ -173,28 +209,8 @@ function Mixin_:BuildState()
     s.dispel = self.dispelNow
   end
   if L.highlightTarget then s.isTarget = Plain(UnitIsUnit(unit, "target")) end
-  -- group tile indicators: only plain answers are used
-  if L.aggro and UnitThreatSituation then s.threat = Plain(UnitThreatSituation(unit)) end
-  if L.status then
-    s.afk = UnitIsAFK and Plain(UnitIsAFK(unit)) or nil
-    s.res = UnitHasIncomingResurrection and Plain(UnitHasIncomingResurrection(unit)) or nil
-    local ready = GetReadyCheckStatus and Plain(GetReadyCheckStatus(unit))
-    if not ready and self.readyFinal and GetTime() < (self.readyUntil or 0) then ready = self.readyFinal end
-    s.ready = ready
-  end
-  if L.leader then
-    s.leader = UnitIsGroupLeader and Plain(UnitIsGroupLeader(unit)) or nil
-    s.assist = not s.leader and UnitIsGroupAssistant and Plain(UnitIsGroupAssistant(unit)) or nil
-  end
-  if L.mark and GetRaidTargetIndex then s.mark = Plain(GetRaidTargetIndex(unit)) end
-  if L.heals and not s.percentOnly then -- absolute heal amounts make no sense on 0-100 health
-    -- totals may be secret; Render passes them to StatusBars untouched
-    if UnitGetIncomingHeals then
-      s.healTotal = UnitGetIncomingHeals(unit)
-      s.healMine = UnitGetIncomingHeals(unit, "player")
-    end
-    if UnitGetTotalAbsorbs then s.absorb = UnitGetTotalAbsorbs(unit) end
-  end
+  self:ReadIndicators(s)
+  self:ReadHeals(s)
   return s
 end
 
@@ -221,32 +237,21 @@ end
 
 -- Secret values: let the game's secret-aware helpers format them.
 local function secretValues(left, right, unit, mode)
-  left:SetText("")
-  right:SetText("")
-  if mode == "none" then return end
-  if mode == "deficit" then -- at full health its colour hides it (Render)
+  if mode == "both" then left:SetText(abbreviate(UnitHealth(unit))) else left:SetText("") end
+  if mode == "none" then
+    right:SetText("")
+  elseif mode == "deficit" then -- at full health its colour hides it (RenderHealth)
     right:SetFormattedText("-%s", abbreviate(UnitHealthMissing(unit)))
-    return
-  end
-  if mode == "points" and abbreviate and pcall(function() right:SetText(abbreviate(UnitHealth(unit))) end) then return end
-  -- separate pcalls: if one helper is missing or rejects secrets, the other text still shows
-  pcall(function()
-    if UnitHealthPercent and CurveConstants and CurveConstants.ScaleTo100 then
-      local p = UnitHealthPercent(unit, true, CurveConstants.ScaleTo100)
-      if type(p) ~= "nil" then right:SetFormattedText("%.0f%%", p) end
-    end
-  end)
-  if mode == "both" and abbreviate then
-    pcall(function() left:SetText(abbreviate(UnitHealth(unit))) end)
+  elseif mode == "points" then
+    right:SetText(abbreviate(UnitHealth(unit)))
+  else
+    right:SetFormattedText("%.0f%%", UnitHealthPercent(unit, true, CurveConstants.ScaleTo100))
   end
 end
 
 local function setPowerText(fs, s)
   if IsSecret(s.power, s.powerMax) then
-    fs:SetText("")
-    if abbreviate then
-      pcall(function() fs:SetFormattedText("%s / %s", abbreviate(s.power), abbreviate(s.powerMax)) end)
-    end
+    fs:SetFormattedText("%s / %s", abbreviate(s.power), abbreviate(s.powerMax))
   elseif s.powerMax and s.powerMax > 0 then
     fs:SetText(Utils.ShortValue(s.power) .. " / " .. Utils.ShortValue(s.powerMax))
   else
@@ -284,34 +289,49 @@ function Mixin_:HealthColor(use, threshold, r, g, b, a, gone)
   return UnitHealthPercent(self.unit, true, c.curve):GetRGBA()
 end
 
-function Mixin_:Render(s)
+-- below the "Low health" limit? With a hidden number the second answer is true: the game
+-- knows, we don't, and the colour has to come from HealthColor.
+local function lowHealth(s, dead)
+  local threshold = opt("lowHealth", LOW_HEALTH)
+  if dead or threshold <= 0 then return false, false, threshold end
+  if s.secret then return false, true, threshold end
+  return s.health / (s.healthMax > 0 and s.healthMax or 1) < threshold, false, threshold
+end
+
+-- Drawn in parts, so that an event draws only its own (UpdateParts); Render draws them all.
+-- full: a new unit, look or maximum, not only a new value.
+
+-- health bar, its text, incoming heals and the damage trail
+function Mixin_:RenderHealth(s, full)
   local L = self.layout
-  if not s then return end
   local dead = s.dead or s.offline
 
   -- health bar (StatusBar accepts secret numbers directly)
-  if s.secret then
-    self.health:SetMinMaxValues(0, s.healthMax)
-    if dead then self.health:SetValue(0) else self.health:SetValue(s.health) end
-  else
-    self.health:SetMinMaxValues(0, s.healthMax > 0 and s.healthMax or 1)
-    self.health:SetValue(dead and 0 or s.health)
+  if full then
+    self.health:SetMinMaxValues(0, (s.secret or s.healthMax > 0) and s.healthMax or 1)
+    self.barR, self.barG, self.barB = Theme:HealthTint(identityColor(s))
   end
+  if dead then self.health:SetValue(0) else self.health:SetValue(s.health) end
 
-  local low = false
-  local threshold = opt("lowHealth", LOW_HEALTH)
-  local lowSecret = s.secret and not dead and threshold > 0 -- the game knows, we don't: HealthColor
-  if not s.secret and not dead and threshold > 0 then
-    low = s.health / (s.healthMax > 0 and s.healthMax or 1) < threshold
-  end
-  local r, g, b = Theme:HealthTint(identityColor(s))
+  local low, lowSecret, threshold = lowHealth(s, dead)
+  local r, g, b = self.barR, self.barG, self.barB
   if low then
     self.health:SetStatusBarColor(Theme:Color("danger"))
   elseif lowSecret then
     ns.BarFX.SetTint(self.health, r, g, b) -- it can't read the bar's own colour then
     self.health:SetStatusBarColor(self:HealthColor("bar", threshold, r, g, b, 1))
-  else
+  elseif full or not s.secret then
     self.health:SetStatusBarColor(r, g, b)
+  end
+
+  -- damage trail: eases down behind the fill
+  if self.trail then
+    local on = L.trail and TRAIL_EASE and not dead
+    if full then
+      self.trailClip:SetShown(on and true or false)
+      self.trail:SetMinMaxValues(0, s.healthMax)
+    end
+    if on then self.trail:SetValue(s.health, TRAIL_EASE) end
   end
 
   -- value texts
@@ -344,11 +364,19 @@ function Mixin_:Render(s)
     self.valueRight:SetText(right)
     self.valueRight:SetTextColor(Theme:Color(low and "danger" or "text"))
   end
+  if L.status and s.afk and not dead and self.readyIcon then
+    self.valueRight:SetText("AFK")
+    self.valueRight:SetTextColor(Theme:Color("textMuted"))
+  end
 
-  -- heal segments hidden like for the dead while the setting is off
-  if self.healAll then self:RenderHeals(s, dead or not L.heals) end
+  -- the heal segments hang on the end of the fill: they follow it by themselves
+  if self.healAll and (full or not s.secret) then self:RenderHeals(s) end
+end
 
-  -- ring priority: low health > target > dispel
+-- ring priority: low health > target > dispel
+function Mixin_:RenderRing(s)
+  local L = self.layout
+  local low, lowSecret, threshold = lowHealth(s, s.dead or s.offline)
   local ring, ringAlpha
   if low then
     ring, ringAlpha = "danger", 1
@@ -369,23 +397,43 @@ function Mixin_:Render(s)
   else
     self.ring:Hide()
   end
+end
 
-  -- power (group tiles: only for some members, see powerRule)
-  if L.powerRule then self:ShowTilePower(self:WantsPower(s)) end
-  if self.power and (L.power or 0) > 0 then
-    local powerSecret = IsSecret(s.power, s.powerMax)
-    if not dead and (powerSecret or (s.powerMax and s.powerMax > 0)) then
-      self.power:SetMinMaxValues(0, s.powerMax)
-      self.power:SetValue(s.power)
-      self.power:SetStatusBarColor(Theme:PowerColor(s.powerToken))
-      if ns.BarFX then ns.BarFX.SetKind(self.power, ns.BarFX.POWER[s.powerToken or ""]) end -- water, fire, wind
-      if self.powerText then setPowerText(self.powerText, s) end
-    else
-      self.power:SetMinMaxValues(0, 1)
-      self.power:SetValue(0)
-      if self.powerText then self.powerText:SetText("") end
+-- power (group tiles: only for some members, see powerRule)
+function Mixin_:RenderPower(s, full)
+  local L = self.layout
+  if not self.power then return end
+  if L.powerRule then
+    local want = self:WantsPower(s)
+    if want ~= self.tilePower then
+      self:ShowTilePower(want)
+      full = true
     end
+    if not want then return end
   end
+  if (L.power or 0) <= 0 then return end
+  if not (s.dead or s.offline) and (IsSecret(s.power, s.powerMax) or (s.powerMax and s.powerMax > 0)) then
+    if full then
+      self.power:SetMinMaxValues(0, s.powerMax)
+      self.power:SetStatusBarColor(Theme:PowerColor(s.powerToken))
+      ns.BarFX.SetKind(self.power, ns.BarFX.POWER[s.powerToken or ""]) -- water, fire, wind
+    end
+    self.power:SetValue(s.power)
+    if self.powerText then setPowerText(self.powerText, s) end
+  else
+    self.power:SetMinMaxValues(0, 1)
+    self.power:SetValue(0)
+    if self.powerText then self.powerText:SetText("") end
+  end
+end
+
+function Mixin_:Render(s)
+  local L = self.layout
+  if not s then return end
+  local dead = s.dead or s.offline
+  self:RenderHealth(s, true)
+  self:RenderRing(s)
+  self:RenderPower(s, true)
 
   -- name: class / reaction colour lifted towards white. Inside the bar (party)
   -- it stays white: the bar itself already carries the colour.
@@ -464,8 +512,8 @@ function Mixin_:Render(s)
     self:AnchorTileName(tex and true or false)
   end
 
+  self:RenderIndicators(s)
   -- range: plain answer -> alpha; secret answer -> the widget decides (no Lua test)
-  self:RenderIndicators(s, dead)
   self:ApplyAlpha(s)
 end
 
@@ -523,18 +571,10 @@ function Mixin_:SetFade(fade)
   if self.alphaState then self:ApplyAlpha() else self:SetAlpha(fade) end
 end
 
--- Group tile indicators: damage trail, aggro ring, ready check / AFK,
--- leader crown, raid mark. Each part exists only when its layout flag asked.
-function Mixin_:RenderIndicators(s, dead)
+-- Group tile indicators: aggro ring, ready check, leader crown, raid mark (AFK is
+-- a value text: RenderHealth). Each part exists only when its layout flag asked.
+function Mixin_:RenderIndicators(s)
   local L = self.layout
-  if self.trail then
-    local on = L.trail and TRAIL_EASE and not dead
-    self.trailClip:SetShown(on and true or false)
-    if on then
-      self.trail:SetMinMaxValues(0, s.healthMax)
-      pcall(self.trail.SetValue, self.trail, s.health, TRAIL_EASE) -- eases down behind the fill
-    end
-  end
   if self.threatRing then
     if L.aggro and type(s.threat) == "number" and s.threat >= 2 then
       self.threatRing:SetColor("threat", s.threat >= 3 and 1 or 0.6)
@@ -549,10 +589,6 @@ function Mixin_:RenderIndicators(s, dead)
     if r == "ready" or r == "notready" then
       self.readyIcon:SetTexture(READY_ICONS[r])
       self.readyIcon:SetVertexColor(Theme:Color(READY_COLORS[r]))
-    end
-    if L.status and s.afk and not dead then
-      self.valueRight:SetText("AFK")
-      self.valueRight:SetTextColor(Theme:Color("textMuted"))
     end
     if self.markIcon then self.markIcon:SetAlpha(r and 0 or 1) end -- the check wins the centre
   end
@@ -577,11 +613,11 @@ function Mixin_:OnReadyCheck(event)
   if event == "READY_CHECK_FINISHED" then
     self.readyFinal = GetReadyCheckStatus and Plain(GetReadyCheckStatus(self.unit)) or self.readyFinal
     self.readyUntil = GetTime() + READY_LINGER
-    C_Timer.After(READY_LINGER + 0.1, function() self:UpdateAll() end)
+    C_Timer.After(READY_LINGER + 0.1, function() self:Queue("status") end)
   elseif event == "READY_CHECK" then
     self.readyFinal, self.readyUntil = nil, nil
   end
-  self:UpdateAll()
+  self:Queue("status")
 end
 
 -- Group tiles: does this member get a power bar? (layout.powerRule)
@@ -669,8 +705,8 @@ local function nonNil(v)
   return v
 end
 
-function Mixin_:RenderHeals(s, dead)
-  if dead then
+function Mixin_:RenderHeals(s)
+  if s.dead or s.offline or not self.layout.heals then
     self.healClip:Hide()
     self.overhealCap:Hide()
     return
@@ -897,7 +933,7 @@ local function renderAura(icon, a, dimOthers)
     icon.expires = expires
     local left = expires - GetTime()
     icon.timer:SetText(left > 0 and formatRemaining(left) or "") -- set now, no empty frame
-    if not icon:GetScript("OnUpdate") then icon:SetScript("OnUpdate", auraOnUpdate) end
+    icon:SetScript("OnUpdate", icon.timer:IsShown() and auraOnUpdate or nil) -- small icons have no number to count
   elseif duration and expires then
     -- permanent aura
     icon:SetScript("OnUpdate", nil)
@@ -1207,6 +1243,9 @@ end
 
 function Mixin_:UpdateAuraRow(row, gen)
   local fresh = row.listGen ~= gen -- first look at this unit
+  -- in a fight there is nothing to read: the game's box follows the auras by itself, and
+  -- the long buffs keep what they had (both below)
+  if not fresh and (row.cfg.minDuration or (row.boxOn and row.boxGen == gen)) and C_Secrets.ShouldAurasBeSecret() then return end
   row.listGen = gen
   local list = collectAuras(self.unit, row.cfg, row.list)
   if ns:IsDebug() then
@@ -1619,30 +1658,107 @@ function Mixin_:UpdateAll(keepAuras)
   end
 end
 
-local KEEP_AURAS = { UNIT_HEAL_PREDICTION = true, UNIT_ABSORB_AMOUNT_CHANGED = true, UNIT_THREAT_SITUATION_UPDATE = true }
-for _, list in ipairs({ HEALTH_EVENTS, POWER_EVENTS }) do
-  for _, e in ipairs(list) do KEEP_AURAS[e] = true end
+-- What each event changes. In a fight several come every frame: they only mark the parts,
+-- and the parts are drawn once, before the next frame shows (UpdateParts).
+--   health, power    the values            healthMax, powerMax   their maximum, type and colour too
+--   heals            incoming heals, absorbs
+--   status           threat, ready check, AFK, resurrection, leader, raid mark
+--   target           is it your target     auras                 aura rows, dispel ring
+--   all              everything but the auras
+local EVENT_PARTS = {
+  UNIT_HEALTH = { "health" }, UNIT_MAXHEALTH = { "health", "healthMax" },
+  UNIT_HEAL_PREDICTION = { "heals" }, UNIT_ABSORB_AMOUNT_CHANGED = { "heals" },
+  UNIT_POWER_UPDATE = { "power" }, UNIT_POWER_FREQUENT = { "power" },
+  UNIT_MAXPOWER = { "power", "powerMax" }, UNIT_DISPLAYPOWER = { "power", "powerMax" },
+  UNIT_THREAT_SITUATION_UPDATE = { "status" }, PLAYER_FLAGS_CHANGED = { "status" },
+  INCOMING_RESURRECT_CHANGED = { "status" }, PARTY_LEADER_CHANGED = { "status" }, RAID_TARGET_UPDATE = { "status" },
+  UNIT_AURA = { "auras" },
+  UNIT_CONNECTION = { "all" }, UNIT_NAME_UPDATE = { "all" }, UNIT_LEVEL = { "all" }, UNIT_FACTION = { "all" },
+  UNIT_CLASSIFICATION_CHANGED = { "all" }, UNIT_FLAGS = { "all" }, PLAYER_ROLES_ASSIGNED = { "all" },
+  PLAYER_UPDATE_RESTING = { "all" },
+  PARTY_MEMBER_ENABLE = { "all", "auras" }, PARTY_MEMBER_DISABLE = { "all", "auras" },
+}
+
+-- frames with marked parts; the driver runs only while there are any
+local waiting, spare = {}, {}
+local driver
+
+local function drawWaiting()
+  local frames = waiting
+  waiting, spare = spare, frames -- a mark set while drawing waits for the next frame
+  for f in pairs(frames) do
+    ns:SafeCall("UnitFrame:" .. f.unit, f.UpdateParts, f, f.parts)
+    wipe(f.parts)
+  end
+  wipe(frames)
+  if not next(waiting) then driver:Hide() end
+end
+
+function Mixin_:Queue(...)
+  for i = 1, select("#", ...) do self.parts[select(i, ...)] = true end
+  waiting[self] = true
+  if not driver then
+    driver = CreateFrame("Frame")
+    driver:SetScript("OnUpdate", drawWaiting)
+  end
+  driver:Show()
+end
+
+function Mixin_:UpdateParts(parts)
+  if self.previewState then return end
+  -- not on screen: OnShow draws everything (a frame of ours that should be up: UpdateAll sees to it)
+  if not self:IsVisible() and (self.grouped or not parts.all) then return end
+  local s, L = self.state, self.layout
+  if parts.all or not s.unit then return self:UpdateAll(not parts.auras) end
+
+  if parts.health then
+    local dead, ghost, offline = s.dead, s.ghost, s.offline
+    self:ReadHealth(s)
+    if s.dead ~= dead or s.ghost ~= ghost or s.offline ~= offline then return self:UpdateAll(not parts.auras) end
+  end
+  if parts.heals then self:ReadHeals(s) end
+  if parts.status then self:ReadIndicators(s) end
+  if parts.target then s.isTarget = Plain(UnitIsUnit(self.unit, "target")) end
+  -- a fight began or ended: the auras became hidden or readable
+  local auras = parts.auras or ((L.dispel or next(self.auraRows)) and self.aurasCombat ~= InCombatLockdown())
+  if auras and L.dispel then
+    self.dispelNow = hasDispellable(self.unit)
+    s.dispel = self.dispelNow
+  end
+
+  if parts.health or parts.status or (parts.heals and not s.secret) then
+    self:RenderHealth(s, parts.healthMax)
+  end
+  if parts.heals and s.secret and self.healAll then self:RenderHeals(s) end -- else RenderHealth did
+  if parts.health or parts.target or (auras and L.dispel) then self:RenderRing(s) end
+  if parts.power then
+    local token = s.powerToken
+    self:ReadPower(s)
+    self:RenderPower(s, parts.powerMax or token ~= s.powerToken)
+  end
+  if parts.status then self:RenderIndicators(s) end
+  if auras then self:UpdateAuras() end
 end
 
 function Mixin_:OnEvent(event, unit, arg2, arg3)
   if self.previewState then return end
   if event == "UNIT_IN_RANGE_UPDATE" then return self:UpdateRange() end
-  if KEEP_AURAS[event] then return self:UpdateAll(true) end
+  local parts = EVENT_PARTS[event]
+  if parts then return self:Queue(unpack(parts)) end
   if event:sub(1, 15) == "UNIT_SPELLCAST_" then
     if self.costBar and self.layout.castCost then self:OnCastEvent(event, arg2, arg3) end -- (castGUID, spellID)
   elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
+    if not self.layout.combat then return self:Queue("auras") end
     self.inCombatEvent = event == "PLAYER_REGEN_DISABLED"
     self:UpdateAll()
   elseif event == "READY_CHECK" or event == "READY_CHECK_CONFIRM" or event == "READY_CHECK_FINISHED" then
     self:OnReadyCheck(event)
-  elseif event == "UNIT_AURA" then
-    if self.layout.dispel then self:UpdateAll() else self:UpdateAuras() end -- UpdateAll includes auras
-  else
-    if (event == "PLAYER_TARGET_CHANGED" and self.unit:match("target$"))
-      or event == "PLAYER_FOCUS_CHANGED" or event == "UNIT_PET"
-      or event == "GROUP_ROSTER_UPDATE" or event == "PLAYER_ENTERING_WORLD" then
-      self:UnitChanged()
-    end
+  elseif event == "PLAYER_TARGET_CHANGED" and not self.unit:match("target$") then
+    self:Queue("target")
+  elseif event == "GROUP_ROSTER_UPDATE" and Plain(UnitGUID(self.unit)) then
+    self:Queue("all") -- (the auras too when it is someone else now: CheckUnitIdentity)
+  else -- another unit behind the same token
+    self:UnitChanged()
     self:UpdateAll()
   end
 end
@@ -1690,8 +1806,11 @@ function Mixin_:RegisterEvents()
   self.eventsOn = true -- parts built later (settings page) register their own events
   self:UnitEvents(HEALTH_EVENTS)
   self:UnitEvents(INFO_EVENTS)
-  if self.power then self:UnitEvents(POWER_EVENTS) end
-  if next(self.auraRows) or self.layout.dispel then self:UnitEvents({ "UNIT_AURA" }) end
+  if self.power then self:UnitEvents(self.grouped and TILE_POWER_EVENTS or POWER_EVENTS) end
+  if next(self.auraRows) or self.layout.dispel then
+    self:UnitEvents({ "UNIT_AURA" })
+    self:RegisterEvent("PLAYER_REGEN_ENABLED") -- auras hidden in the fight can be read again
+  end
   if self.healAll then self:UnitEvents(HEAL_EVENTS) end
   if self.grouped then -- group tile indicators (cheap; parts render only when on)
     self:UnitEvents({ "UNIT_THREAT_SITUATION_UPDATE", "PLAYER_FLAGS_CHANGED", "INCOMING_RESURRECT_CHANGED" })
@@ -1699,8 +1818,6 @@ function Mixin_:RegisterEvents()
     self:UnitEvents({ "PARTY_MEMBER_ENABLE", "PARTY_MEMBER_DISABLE" })
     for _, e in ipairs({ "READY_CHECK", "READY_CHECK_CONFIRM", "READY_CHECK_FINISHED", "PARTY_LEADER_CHANGED",
       "PLAYER_ROLES_ASSIGNED", "RAID_TARGET_UPDATE" }) do pcall(self.RegisterEvent, self, e) end
-    -- auras hidden in the fight can be read again
-    self:RegisterEvent("PLAYER_REGEN_ENABLED")
   end
   if self.costBar then self:UnitEvents(CAST_EVENTS) end
 
@@ -1974,7 +2091,7 @@ function Mixin_:BuildParts(L)
   local textLayer = self.textLayer
   if (L.power or 0) > 0 and not self.power then
     self.power = Theme:CreateStatusBar(self, true)
-    if self.eventsOn then self:UnitEvents(POWER_EVENTS) end
+    if self.eventsOn then self:UnitEvents(self.grouped and TILE_POWER_EVENTS or POWER_EVENTS) end
   end
   if self.power and L.powerText and not self.powerText then
     self.powerText = Theme:CreateFontString(textLayer, 10)
@@ -2209,6 +2326,7 @@ function UnitFrame:Attach(f, unit, layout)
   end
   f.unit = unit
   f.state = {}
+  f.parts = {} -- marked by events, drawn before the next frame (Queue)
   f.auraRows = {}
   if layout.debuffs then f.auraRows.debuffs = { cfg = layout.debuffs, icons = {}, list = {} } end
   if layout.buffs then f.auraRows.buffs = { cfg = layout.buffs, icons = {}, list = {} } end

@@ -399,7 +399,8 @@ function Bar:UpdateLauncherIcon()
   if not l then return end
   local icon
   for _, b in ipairs(self.buttons) do
-    if b.hasAction then icon = b.icon:GetTexture() break end
+    icon = b.kind == "action" and b.action and C_ActionBar.GetActionTexture(b.action) -- (a hidden button isn't drawn)
+    if icon then break end
   end
   l.icon:SetTexture(icon or DRAWER_ICON)
   -- the arrow points where the drawer opens; while open it turns round (points back: "close")
@@ -845,7 +846,7 @@ function M:UpdateBindings()
       end
     end
   end
-  ActionButton.UpdateAll()
+  ActionButton.Queue("hotkey")
 end
 
 --------------------------------------------------------------------------
@@ -1154,7 +1155,10 @@ end
 
 -- drawer launchers show the first spell on their bar
 function M:UpdateLaunchers()
-  C_Timer.After(0, function() -- after the buttons themselves have updated
+  if self.launchersWaiting then return end -- a page change reports every slot
+  self.launchersWaiting = true
+  C_Timer.After(0, function()
+    self.launchersWaiting = false
     for _, bar in pairs(self.bars) do bar:UpdateLauncherIcon() end
   end)
 end

@@ -301,11 +301,10 @@ function M:IsTank()
   elseif class == "DRUID" then
     tank = form == 5 or form == 8 -- Bear / Dire Bear Form
   elseif class == "PALADIN" then
-    for i = 1, 40 do
-      local a = ns.Compat.GetAuraByIndex("player", i, "HELPFUL")
-      if not a then break end
-      if Plain(a.spellId) == RIGHTEOUS_FURY or Plain(a.name) == "Righteous Fury" then tank = true break end
-    end
+    -- your buffs are hidden in a fight: the last answer stands
+    if C_Secrets.ShouldAurasBeSecret() then return self.furyOn or false end
+    tank = C_UnitAuras.GetPlayerAuraBySpellID(RIGHTEOUS_FURY) ~= nil
+    self.furyOn = tank
   end
   self.tankCache = tank
   return tank
@@ -355,10 +354,16 @@ local function hideFriend(unit)
   if M.mouseUnit == unit then M.mouseUnit = nil end
 end
 
+-- what UNIT_FLAGS may change in a plate's look: can you attack it, did someone else tag it
+local function flagsOf(unit)
+  return ns.Compat.Attackable(unit), Plain(UnitIsTapDenied(unit)) and true or false
+end
+
 function M:Refresh(unit)
   local p = plates[unit]
   if not p then return end
   if ns.Compat.Friendly(unit) then hideFriend(unit) return end -- a duel opponent is an enemy
+  p.attackable, p.tapped = flagsOf(unit)
   p:SetUnit(unit, self.db, isTarget(unit), self:KindFor(unit))
   self:UpdateState(unit)
   self:ComboFor(unit)
@@ -371,15 +376,27 @@ function M:UpdateState(unit)
   local target = isTarget(unit)
   if target ~= p.isTarget then
     p:Layout(self.db, target, p.kind)
-    p:UpdateHealth()
+    p:ApplyFill()
+    p:ResetHealth()
     p:UpdateCast()
     self:ComboFor(unit)
   end
-  local mouse = self.mouseUnit == unit
-  p:UpdateRing(self:ThreatFor(unit), mouse)
+  p:UpdateRing(self:ThreatFor(unit), self.mouseUnit == unit)
   local alpha = 1
   if UnitExists("target") and not target and p.kind ~= "name" then alpha = self.db.otherAlpha end
   p:SetAlpha(alpha)
+end
+
+-- its name or level changed (or the game only knows them now)
+function M:UpdateName(unit)
+  local p = plates[unit]
+  if self:KindFor(unit) ~= p.kind then self:Refresh(unit) return end
+  p:UpdateName()
+  p:Layout(self.db, p.isTarget, p.kind)
+end
+
+function M:UpdateThreat()
+  for unit, p in pairs(plates) do p:UpdateRing(self:ThreatFor(unit), self.mouseUnit == unit) end
 end
 
 function M:UpdateAllStates()
@@ -505,17 +522,17 @@ end
 --------------------------------------------------------------------------
 
 local UNIT_EVENTS = {
-  UNIT_HEALTH = "UpdateHealth", UNIT_MAXHEALTH = "UpdateHealth",
+  UNIT_HEALTH = "Health", UNIT_MAXHEALTH = "MaxHealth",
   UNIT_FLAGS = "Flags", -- leaving combat (threat clears); a duel starting / ending; tagged by someone else / freed
-  UNIT_NAME_UPDATE = "Refresh", UNIT_LEVEL = "Refresh", UNIT_FACTION = "Refresh",
+  UNIT_NAME_UPDATE = "Name", UNIT_LEVEL = "Name", UNIT_FACTION = "Refresh",
   UNIT_CLASSIFICATION_CHANGED = "Refresh",
-  UNIT_THREAT_LIST_UPDATE = "State", UNIT_THREAT_SITUATION_UPDATE = "State",
+  UNIT_THREAT_LIST_UPDATE = "Threat", UNIT_THREAT_SITUATION_UPDATE = "Threat",
   UNIT_AURA = "Auras",
   UNIT_SPELLCAST_START = "Cast", UNIT_SPELLCAST_STOP = "Cast", UNIT_SPELLCAST_FAILED = "Cast",
   UNIT_SPELLCAST_INTERRUPTED = "Cast", UNIT_SPELLCAST_DELAYED = "Cast",
   UNIT_SPELLCAST_CHANNEL_START = "Cast", UNIT_SPELLCAST_CHANNEL_STOP = "Cast", UNIT_SPELLCAST_CHANNEL_UPDATE = "Cast",
   UNIT_SPELLCAST_INTERRUPTIBLE = "Cast", UNIT_SPELLCAST_NOT_INTERRUPTIBLE = "Cast",
-  UNIT_TARGET = "Cast", -- the cast's target name
+  UNIT_TARGET = "CastTarget",
 }
 
 local GLOBAL_EVENTS = {
@@ -531,39 +548,40 @@ local function onEvent(_, event, unit)
       if event == "UNIT_AURA" then
         -- (registered for paladins only) update only on a change
         if M.db.threatMode == "auto" then
-          local before = M.tankCache
+          local before = M.furyOn or false
           M.tankCache = nil
-          if M:IsTank() ~= before then M:UpdateAllStates() end
+          if M:IsTank() ~= before then M:UpdateThreat() end
         end
-      elseif handler == "State" then
-        M:UpdateAllStates() -- your own threat changed
+      elseif handler == "Threat" then
+        M:UpdateThreat() -- your own threat changed
       end
       return
     end
     -- a friend (no plate of ours) that became attackable: a duel starting
     if unit and friends[unit] then
-      if (handler == "Flags" or handler == "Refresh") and not ns.Compat.Friendly(unit) then
+      if (handler == "Flags" or handler == "Refresh" or handler == "Name") and not ns.Compat.Friendly(unit) then
         M:OnPlateAdded(unit)
       end
       return
     end
     local p = unit and plates[unit]
     if not p then return end
-    if handler == "UpdateHealth" then p:UpdateHealth()
+    if handler == "Health" then p:UpdateHealth()
+    elseif handler == "MaxHealth" then p:ResetHealth()
+    elseif handler == "Threat" then p:UpdateRing(M:ThreatFor(unit), M.mouseUnit == unit)
+    elseif handler == "Name" then M:UpdateName(unit)
     elseif handler == "Refresh" then M:Refresh(unit)
-    elseif handler == "State" then M:UpdateState(unit)
     elseif handler == "Flags" then
       -- became attackable or friendly again (duel), or tagged / freed by
       -- someone else: a whole new plate look (the colour is cached)
-      local attackable = ns.Compat.Attackable(unit)
-      local tapped = ns.Compat.Plain(UnitIsTapDenied and UnitIsTapDenied(unit)) and true or false
+      local attackable, tapped = flagsOf(unit)
       if p.attackable ~= attackable or p.tapped ~= tapped then
-        p.attackable, p.tapped = attackable, tapped
         M:Refresh(unit)
       else
-        M:UpdateState(unit)
+        p:UpdateRing(M:ThreatFor(unit), M.mouseUnit == unit)
       end
     elseif handler == "Auras" then p:UpdateAuras()
+    elseif handler == "CastTarget" then p:UpdateCastTarget()
     elseif handler == "Cast" then p:UpdateCast(event) end
     return
   end
@@ -599,7 +617,7 @@ local function onEvent(_, event, unit)
     for _, p in pairs(plates) do p:UpdateRaidIcon() end
   elseif event == "UPDATE_SHAPESHIFT_FORM" then
     M.tankCache = nil
-    M:UpdateAllStates()
+    M:UpdateThreat()
   elseif event == "PLAYER_REGEN_ENABLED" or event == "PLAYER_ENTERING_WORLD" then
     if M.wantFarthest and not InCombatLockdown() then M.wantFarthest = false; M:SetDistance(100, true) end
     M:UpdateAllStates()

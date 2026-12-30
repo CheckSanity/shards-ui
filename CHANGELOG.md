@@ -13,7 +13,7 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 ### Fixed
 - The first setup reloads the UI again when you finish it with the mouse ("Reload and play", "Arrange frames"); the game refused it and asked you to type /reload
 - Opening professions, the character window or another menu window while the spellbook is open works: the spellbook closes and the new window stays. Before, the new window could close at once
-- Less work for your computer in groups, raids and big fights: group tiles, unit frames, nameplates, buff reminders and the quest tracker no longer redraw or wake up when nothing about them changed, plain health and power bars no longer run a hidden effect, and a closed merchant window no longer redraws on every bag change
+- Less work for your computer in groups, raids and big fights: group tiles, unit frames, nameplates and action buttons redraw only the part that changed (health, threat, a cooldown), buff reminders and the quest tracker no longer wake up when nothing about them changed, plain health and power bars no longer run a hidden effect, and a closed merchant window no longer redraws on every bag change
 - The role "From talents" (stats and gear verdicts, buff reminders) follows the talent tree with the most points again; before, it always gave the class's first choice
 - The game menu opened in a fight no longer shows "Interface action failed", and "Shards UI" in it can't press another button by mistake: the settings open when you close the menu
 - Professions: items in the shopping list and among the reagents beside the recipes show their tooltip and can be linked in chat
