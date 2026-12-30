@@ -3,6 +3,7 @@
 //   node scripts/store-art.js collect   the game's screenshots taken with /shots take -> store/shots/raw/<input>-<scene>
 //   node scripts/store-art.js shots     store/shots/shots.json + raw -> store/shots/*.png and .jpg, and those into README.md
 //   node scripts/store-art.js all       collect, then shots
+//   ... shots next, all next            another gallery, store/shots/next.json -> store/shots/next/: to look at, README.md stays as it is
 //   node scripts/store-art.js frame <picture> <out.png> [title] [text]   any picture in the handheld
 const fs = require('fs'), path = require('path');
 const { pathToFileURL } = require('url');
@@ -61,6 +62,19 @@ function shot(s, picture, out) {
     page(head + `.z{position:absolute;left:${(W - bw) / 2}px;top:${360 + (960 - bh) / 2}px;width:${bw}px;height:${bh}px;overflow:hidden;border-radius:12px;box-shadow:0 40px 90px #000c}
       .z img{position:absolute;width:${width * k}px;left:${-x * width * k}px;top:${-y * height * k}px}`,
       `<div class="glow" style="background:radial-gradient(60% 60% at 50% 65%,${C.brown}77,transparent 70%)"></div>${ghost('width:1900px;right:-500px;top:-250px')}${words}<div class="z"><img src="${url(picture)}"></div>`, out, W, H);
+  } else if (s.frame === 'grid') { // s.shots: the same or other places side by side, each with its label; every crop has the first one's shape
+    const cols = s.cols || 2, rows = Math.ceil(s.shots.length / cols), gap = 40, label = 64, top = 330;
+    const [, , cw, ch] = s.shots[0].crop, shape = cw * width / (ch * height);
+    const bw = Math.min((2360 - gap * (cols - 1)) / cols, ((H - top - 60 - gap * (rows - 1)) / rows - label) * shape), bh = bw / shape;
+    const left = i => { const n = Math.min(cols, s.shots.length - Math.floor(i / cols) * cols); return (W - n * bw - (n - 1) * gap) / 2 + (i % cols) * (bw + gap); };
+    const y0 = top + (H - top - 60 - rows * (bh + label) - (rows - 1) * gap) / 2;
+    const cells = s.shots.map((c, i) => {
+      const file = rawOf(c.raw), at = render.size(file), [x, y, w] = c.crop, k = bw / (w * at.width);
+      return `<div class="c" style="left:${left(i)}px;top:${y0 + Math.floor(i / cols) * (bh + label + gap)}px"><div class="z"><img src="${url(file)}" style="width:${at.width * k}px;left:${-x * at.width * k}px;top:${-y * at.height * k}px"></div><b>${esc(c.label)}</b></div>`;
+    }).join('');
+    page(head + `.c{position:absolute;width:${bw}px}.z{position:relative;height:${bh}px;overflow:hidden;border-radius:12px;box-shadow:0 30px 70px #000c}
+      .z img{position:absolute}.c b{display:block;font-weight:600;font-size:34px;line-height:${label}px;text-align:center}`,
+      `<div class="glow" style="background:radial-gradient(60% 60% at 50% 65%,${C.brown}77,transparent 70%)"></div>${words}${cells}`, out, W, H);
   } else { // full: the screenshot itself, untouched
     page('img{position:absolute;inset:0;width:100%;height:100%}', `<img src="${url(picture)}">`, out, W, Math.round(W * height / width));
   }
@@ -69,8 +83,9 @@ function shot(s, picture, out) {
 const rawOf = name => ['png', 'jpg', 'jpeg'].map(e => path.join(RAW, `${name}.${e}`)).find(f => fs.existsSync(f));
 
 const LIMIT = 2e6; // CurseForge's gallery takes nothing from 2 MB up
-// a plain screenshot is a JPEG: as a PNG it is over the limit
-const outOf = (s, i) => `store/shots/${String(i + 1).padStart(2, '0')}-${s.name || s.raw}.${s.frame === 'full' ? 'jpg' : 'png'}`;
+// plain screenshots and grids are JPEGs: as PNGs they are over the limit
+const isJpeg = s => s.frame === 'full' || s.frame === 'grid';
+const outOf = (s, i, dir = '') => `store/shots/${dir}${String(i + 1).padStart(2, '0')}-${s.name || s.raw}.${isJpeg(s) ? 'jpg' : 'png'}`;
 
 // README.md: <!-- shot: <name> | <words> --> gets its picture on the next line, when there is one
 function readme(list) {
@@ -84,19 +99,20 @@ function readme(list) {
   fs.writeFileSync(file, text);
 }
 
-function shots() {
-  const list = JSON.parse(read('shots/shots.json')), missing = [];
+function shots(name) { // name: another gallery than the one in use
+  const list = JSON.parse(read(`shots/${name || 'shots'}.json`)), missing = [];
+  if (name) fs.mkdirSync(path.join(STORE, 'shots', name), { recursive: true });
   list.forEach((s, i) => {
-    const picture = rawOf(s.raw);
-    if (!picture) { missing.push(s.raw); return; }
-    const out = path.join(ROOT, outOf(s, i));
-    if (s.frame === 'full') {
+    const need = s.frame === 'grid' ? s.shots.map(c => c.raw) : [s.raw], lack = need.filter(n => !rawOf(n));
+    if (lack.length) { missing.push(...lack); return; }
+    const picture = rawOf(need[0]), out = path.join(ROOT, outOf(s, i, name && name + '/'));
+    if (isJpeg(s)) {
       const png = out.replace(/jpg$/, 'tmp.png');
       shot(s, picture, png); render.jpeg(png, out, LIMIT * .97); fs.unlinkSync(png); say(out);
     } else shot(s, picture, out);
     if (fs.statSync(out).size >= LIMIT) console.log('  over 2 MB: CurseForge will not take it');
   });
-  readme(list);
+  if (!name) readme(list);
   if (missing.length) console.log(`Not taken yet: ${[...new Set(missing)].join(', ')}`);
 }
 
@@ -127,8 +143,8 @@ function collect() {
 
 const [cmd, ...args] = process.argv.slice(2);
 if (cmd === 'logo') logo();
-else if (cmd === 'shots') shots();
+else if (cmd === 'shots') shots(args[0]);
 else if (cmd === 'collect') collect();
-else if (cmd === 'all') { collect(); shots(); }
+else if (cmd === 'all') { collect(); shots(args[0]); }
 else if (cmd === 'frame' && args[1]) shot({ frame: 'handheld', title: args[2], text: args[3] }, args[0], path.resolve(args[1]));
-else { console.log('node scripts/store-art.js logo | all | collect | shots | frame <picture> <out.png> [title] [text]'); process.exitCode = 1; }
+else { console.log('node scripts/store-art.js logo | all [gallery] | collect | shots [gallery] | frame <picture> <out.png> [title] [text]'); process.exitCode = 1; }

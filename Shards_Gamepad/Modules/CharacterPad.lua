@@ -2,10 +2,14 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 if not ns.Input:IsPad() or not ns:GetModule("Character") then return end
 
 -- The character window with a gamepad (the base: Character.lua, CharacterTabs.lua).
--- Shards moves the focus itself (ns.Pad:Attach, docs/PAD_FLOW.md 2a): D-pad over the
--- slots and the side pane, or the list and the details of another tab; LB / RB the
--- window's tabs; X the side pane's own tabs, Y the next upgrade (elsewhere the next
--- chip); B a step back, then the window closes.
+-- Shards moves the focus itself (ns.Pad:Attach, docs/PAD_FLOW.md 2a), with the keys of the
+-- profession window:
+--
+--   rail     the window's tabs, up / down; A or right goes into one, left from a page comes back
+--   page     D-pad over the slots and the side pane, or the list and the details of another tab
+--   LB / RB  the tabs inside a page: the side pane's (Stats, Sets, Titles), a list's chips
+--
+-- Y the next upgrade; B a step back, then the window closes.
 
 local M = ns:GetModule("Character").View
 local D = ns.CharacterData
@@ -22,7 +26,7 @@ words.coins = ""
 
 --------------------------------------------------------------------------
 -- On a handheld the Character tab is only the slots and the model. The side pane opens
--- beside them when asked for: X (stats, sets, titles), or a slot chosen with A. The other
+-- beside them when asked for: LB / RB (stats, sets, titles), or a slot chosen with A. The other
 -- tabs need the whole width.
 --------------------------------------------------------------------------
 
@@ -50,6 +54,7 @@ end
 local deactivate = M.Deactivate
 function M:Deactivate()
   self.padPane = nil -- closed again the next time
+  if self.walk and self.walk.at and self.walk.at.padHome == "rail" then self.walk:Reset() end -- opens in the page, not on the rail
   deactivate(self)
 end
 
@@ -71,12 +76,62 @@ local function paneItems()
   return out
 end
 
+-- The rail, for the inspect window too (view: whose it is, with its ui, mode, walk and PadEnter)
+local Rail = {}
+M.util.PadRail = Rail
+
+-- the tabs that show
+function Rail.Tabs(view)
+  local out = {}
+  shownOf(out, view.ui.rail.buttons)
+  return out
+end
+
+-- the one whose page is up
+function Rail.Current(view)
+  for _, b in ipairs(Rail.Tabs(view)) do if b.mode == view.mode then return b end end
+end
+
+-- what the window has to focus starts with these. Left from the page goes to its own tab,
+-- whichever is nearest
+function Rail.Items(view)
+  local walk = view.walk
+  if not (walk.at and walk.at.padHome == "rail") then walk.home.rail = Rail.Current(view) end
+  return Rail.Tabs(view)
+end
+
+-- up / down go round the tabs, A or right goes into one
+function Rail.Dress(view)
+  local function step(b, by)
+    local shown, at = Rail.Tabs(view), 1
+    for i, x in ipairs(shown) do if x == b then at = i end end
+    return shown[(at - 1 + by) % #shown + 1]
+  end
+  local function side(b, by)
+    if by > 0 then view:PadEnter(b) end
+    return true
+  end
+  for _, b in ipairs(view.ui.rail.buttons) do
+    b.padHome, b.padBeside, b.padStep, b.padSide = "rail", true, step, side
+    b.padActions = function() return { PAD1 = { "Open", function() view:PadEnter(b) end } } end
+  end
+end
+
+local function petModel()
+  local pet = M.ui.bodies.pet
+  local model = pet and pet.left.model
+  return M.mode == "pet" and model and model:IsVisible() and model or nil
+end
+
 function M:PadItems()
+  local out = Rail.Items(self)
   if self.mode ~= "char" then
     local tab = self.tabs[self.mode]
-    return tab and tab.PadItems and tab.PadItems(self) or {}
+    for _, w in ipairs(tab and tab.PadItems and tab.PadItems(self) or {}) do out[#out + 1] = w end
+    out[#out + 1] = petModel()
+    return out
   end
-  local out = paneItems()
+  for _, w in ipairs(paneItems()) do out[#out + 1] = w end
   for _, b in ipairs(self.ui.slots) do out[#out + 1] = b end
   return out
 end
@@ -85,15 +140,25 @@ local function slotOf(id)
   for _, b in ipairs(M.ui.slots) do if b.slot.id == id then return b end end
 end
 
--- where the pad starts: what a targeting cursor fits, the slot being
--- compared, the first slot; the selected row on the other tabs
-function M:PadFirst()
+-- where a page starts: what a targeting cursor fits, the slot being compared, the first
+-- slot; the selected row on the other tabs; nil: nothing in it to focus (Honor)
+function M:PadInside()
   if self.mode ~= "char" then
     local tab = self.tabs[self.mode]
-    return tab and tab.PadFirst and tab.PadFirst(self) or nil
+    return tab and tab.PadFirst and tab.PadFirst(self) or petModel()
   end
   for _, b in ipairs(self.ui.slots) do if self.fits and self.fits[b.slot.id] then return b end end
   return self.selected and slotOf(self.selected) or self.ui.slots[1]
+end
+
+function M:PadFirst() return self:PadInside() or Rail.Current(self) end
+
+-- A or right on the rail: into that tab. Only our page changes: Blizzard's, switched from our
+-- code, would taint its navigation ("action blocked").
+function M:PadEnter(b)
+  if b.mode ~= self.mode then self:SetMode(b.mode) end
+  local slot = self.mode == "char" and not self.selected and not self.fits and self.walk.home.doll
+  self.walk:Focus(slot or self:PadFirst())
 end
 
 -- A on a slot: what fits it, on the first one that can be worn
@@ -108,19 +173,6 @@ function M:PadActions(cur)
   local tab = self.tabs[self.mode]
   if self.mode ~= "char" then return tab and tab.PadActions and tab.PadActions(self, cur) or {} end
   local a = {}
-  if not self:PadPaneOpen() then
-    a.PAD3 = { self.ui.pane.tabs[1].text:GetText(), function() self:PadPane(true) end }
-  elseif not self.selected then
-    local tabs = self.ui.pane.tabs
-    local at = 1
-    for i, c in ipairs(tabs) do if c.key == self.pane then at = i end end
-    local to = tabs[at % #tabs + 1]
-    a.PAD3 = { to.text:GetText(), function()
-      local inPane = self.walk.at and self.walk.at.padHome == "pane"
-      to:Click()
-      if inPane then self.walk:Focus(paneItems()[1] or slotOf(self.selected) or self.ui.slots[1]) end
-    end }
-  end
   if D:UpgradeCount() > 0 then
     a.PAD4 = { "Next upgrade", function() self:NextUpgrade(); if self.selected then self:PadChoose(self.selected) end end }
   end
@@ -143,6 +195,10 @@ function M:PadBack()
       if inPane then self.walk:Focus(self.walk.home.doll or self.ui.slots[1]) end
     end, "Back"
   end
+  -- from the pet's model (the D-pad turns it) back to the tabs
+  if self.walk.at and self.walk.at == petModel() then
+    return function() self.walk:Focus(Rail.Current(self)) end, "Back"
+  end
   -- from a row's details back to the list
   local at, list = self.walk.at, self.walk.home.list
   if at and at.padHome == "detail" and at:IsVisible() and list and list:IsVisible() then
@@ -150,41 +206,60 @@ function M:PadBack()
   end
 end
 
--- the rail's next tab that shows
-function M:PadRailStep(step)
-  local shown, at = {}, nil
-  for _, b in ipairs(self.ui.rail.buttons) do
-    if not b.visible or b.visible() then
-      shown[#shown + 1] = b
-      if b.mode == self.mode then at = #shown end
-    end
+-- LB / RB: the tabs inside the page, round the ends. None: no key, no word for it
+function M:PadTabs()
+  if self.mode == "char" then
+    if not self.selected then return self.ui.pane.tabs, self.pane end
+    return nil
   end
-  return at and shown[at + step] or nil
+  local body = self.ui.bodies[self.mode]
+  local tb = body and body.tb
+  if tb and #tb.chips > 1 then return tb.chips, tb.active end
 end
 
--- LB / RB. Switching Blizzard's page from our code is tainted, and with the
--- Gamepad UI its navigation refuses it with a "blocked" message. A tab we draw
--- needs no page of Blizzard's under it: only ours changes (M:SetMode). One we
--- don't draw (M:Supports) does: there the key presses Blizzard's own tab
--- indicator (a secure binding, Pad:Dress secure).
-local function indicatorFor(step)
-  if InCombatLockdown() or not M.ui then return nil end
-  local to = M:PadRailStep(step)
-  if not to or M:Supports(to.mode) then return nil end
-  local ind = _G.CharacterFrame.TabIndicators
-  if not (ind and ind.visibleTabs and ind.currentIndex) or ind.isLocked then return nil end
-  local tab = ind.visibleTabs[ind.currentIndex + step]
-  if not (tab and tab.frameName == to.frameName) then return nil end
-  local b = step > 0 and ind.RightTabButton or ind.LeftTabButton
-  return b and b:GetName() and b or nil
+function M:PadTab(step)
+  if not self.ui:IsVisible() then -- a page of Blizzard's own is up: back to ours
+    return self:SetMode("char")
+  end
+  local tabs, key = self:PadTabs()
+  if not tabs then return end
+  PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
+  if not self:PadPaneOpen() then return self:PadPane(true) end
+  local at = 1
+  for i, c in ipairs(tabs) do if c.key == key then at = i end end
+  local inPane = self.walk.at and self.walk.at.padHome == "pane"
+  tabs[(at - 1 + step) % #tabs + 1]:Click()
+  if self.mode ~= "char" then
+    self.walk:Reset()
+    self.walk:Focus(self:PadFirst())
+  elseif inPane then
+    self.walk:Focus(paneItems()[1] or self.ui.slots[1])
+  end
+end
+
+function M:PadTabsLabel()
+  if not self.ui:IsVisible() then return CHARACTER end
+  local tabs = self:PadTabs()
+  if not tabs then return false end
+  return self:PadPaneOpen() and "Tabs" or tabs[1].text:GetText() -- (closed: what they open)
 end
 
 function M:PadSetup(cf)
-  local function tabKey(step)
-    return { label = "Tabs", always = true, match = function() return indicatorFor(step) ~= nil end,
-      target = function() return indicatorFor(step) end }
-  end
   local function lentSlot(cur) return cur and cur.slot and _G["Character" .. cur.slot.name] or nil end
+  Rail.Dress(self)
+  for _, b in ipairs(self.ui.rail.buttons) do
+    -- a tab only Blizzard draws can't be opened from here
+    local visible = b.visible
+    b.visible = function() return self:Supports(b.mode) and (not visible or visible()) end
+  end
+  -- the pet's model: the D-pad turns and zooms it, B goes back
+  local pet = self.ui.bodies.pet
+  if pet then
+    local model = pet.left.model
+    model.padHome = "model"
+    model.padSide = function(m, step) self:NudgeModel(m, step, 0); return true end
+    model.padStep = function(m, step) self:NudgeModel(m, 0, -step) end
+  end
   self.walk = ns.Pad:Attach(cf, {
     drive = "ours",
     ui = self.ui,
@@ -192,43 +267,21 @@ function M:PadSetup(cf)
     first = function() return self:PadFirst() end,
     actions = function(cur) return self:PadActions(cur) end,
     back = function() return self:PadBack() end,
-    tabs = function(step)
-      local b = self:PadRailStep(step)
-      if not b then return end
-      if self:Supports(b.mode) then self:SetMode(b.mode) else b:Click() end
-    end,
-    empty = function(dx, dy)
-      local pet = self.mode == "pet" and self.ui.bodies.pet
-      if pet then self:NudgeModel(pet.left.model, dx, dy) end
-    end,
+    tabs = function(step) self:PadTab(step) end,
+    tabsLabel = function() return self:PadTabsLabel() end,
     covers = function() return self:CoverTargets() end,
     closeButton = function() return cf.CloseButton or _G.CharacterFrameCloseButton end,
     secure = {
-      PADLSHOULDER = tabKey(-1), PADRSHOULDER = tabKey(1),
       -- a poison, oil or armor kit on the cursor: Blizzard's own slot applies it
       PAD1 = { label = "Apply", match = function(cur) return M:Targeting() and lentSlot(cur) ~= nil end, target = lentSlot },
     },
   })
-  -- LB over the rail's tabs, RB under them (LayoutRail below)
-  local rail = self.ui.rail
-  rail.lb, rail.rb = ns.Pad:Glyph(rail, "PADLSHOULDER"), ns.Pad:Glyph(rail, "PADRSHOULDER")
-  self:LayoutRail()
 end
 
 local build = M.Build
 function M:Build(cf)
   build(self, cf)
   self:PadSetup(cf)
-end
-
-local layout = M.LayoutRail
-function M:LayoutRail()
-  local y = layout(self)
-  local rail = self.ui.rail
-  if not rail.lb then return y end
-  rail.lb:ClearAllPoints(); rail.lb:SetPoint("CENTER", rail, "TOP", 0, -24)
-  rail.rb:ClearAllPoints(); rail.rb:SetPoint("CENTER", rail, "TOP", 0, y - 8)
-  return y
 end
 
 local setMode = M.SetMode
@@ -334,27 +387,33 @@ function M:ToCharacterTab() self:SetMode("char") end
 local buildPane = M.BuildPane
 function M:BuildPane(pane)
   buildPane(self, pane)
-  pane.padGlyph = ns.Pad:Glyph(pane, "PAD3", 22) -- X goes round the pane's tabs
-  pane.padGlyph:SetPoint("LEFT", pane.tabs[#pane.tabs], "RIGHT", 8, 0)
+  -- LB and RB at the ends of the pane's tabs
+  pane.tabs[1]:SetPoint("TOPLEFT", 30, -5)
+  pane.lb, pane.rb = ns.Pad:Glyph(pane, "PADLSHOULDER"), ns.Pad:Glyph(pane, "PADRSHOULDER")
+  pane.lb:SetPoint("RIGHT", pane.tabs[1], "LEFT", 0, 0)
+  pane.rb:SetPoint("LEFT", pane.tabs[#pane.tabs], "RIGHT", 0, 0)
 end
 
 local fillPane = M.FillPane
 function M:FillPane()
   fillPane(self)
-  self.ui.pane.padGlyph:SetShown(self.selected == nil)
+  local pane = self.ui.pane
+  pane.lb:SetShown(self.selected == nil)
+  pane.rb:SetShown(self.selected == nil)
 end
 
 --------------------------------------------------------------------------
 -- The other tabs: what a list and its details have to focus, where it starts, and
--- Y: the next chip
+-- LB / RB at the ends of its chips
 --------------------------------------------------------------------------
 
 function M:ToolbarBuilt(tb)
   if tb.search then tb.search:Hide() end -- nothing to type with
   local last = tb.chips[#tb.chips]
   if not last then return end
-  tb.padGlyph = ns.Pad:Glyph(tb, "PAD4", 22)
-  tb.padGlyph:SetPoint("LEFT", last, "RIGHT", 8, 0)
+  tb.chips[1]:SetPoint("LEFT", 30, 0)
+  ns.Pad:Glyph(tb, "PADLSHOULDER"):SetPoint("RIGHT", tb.chips[1], "LEFT", 0, 0)
+  ns.Pad:Glyph(tb, "PADRSHOULDER"):SetPoint("LEFT", last, "RIGHT", 0, 0)
 end
 
 local function listItems(body)
@@ -378,18 +437,11 @@ local function selectedRow(list)
   return list.rows[1] and list.rows[1]:IsShown() and list.rows[1] or nil
 end
 
-local function chipAction(tb)
-  local at = 1
-  for i, c in ipairs(tb.chips) do if c.key == tb.active then at = i end end
-  local to = tb.chips[at % #tb.chips + 1]
-  return { to.label, function() to:Click(); M.walk:Reset() end }
-end
-
 function M.tabs.rep.PadItems(self) return listItems(self.ui.bodies.rep) end
 function M.tabs.rep.PadFirst(self) return selectedRow(self.ui.bodies.rep.list) end
 function M.tabs.rep.PadActions(self, cur)
   local body = self.ui.bodies.rep
-  local a = { PAD4 = chipAction(body.tb) }
+  local a = {}
   local t = body.detail.toggles[1]
   if cur and cur.item and not cur.item.header and t and t:IsShown() then
     a.PAD1 = { "Options", function() self.walk:Focus(t) end }
@@ -400,7 +452,6 @@ end
 
 function M.tabs.skills.PadItems(self) return listItems(self.ui.bodies.skills) end
 function M.tabs.skills.PadFirst(self) return selectedRow(self.ui.bodies.skills.list) end
-function M.tabs.skills.PadActions(self) return { PAD4 = chipAction(self.ui.bodies.skills.tb) } end
 
 function M.tabs.coin.PadItems(self) return listItems(self.ui.bodies.coin) end
 function M.tabs.coin.PadFirst(self) return selectedRow(self.ui.bodies.coin.list) end

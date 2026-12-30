@@ -16,7 +16,6 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 --     tabs = fn(step)                     LB / RB
 --     back = fn() -> fn or nil, label     B: a step back first; nil: B closes
 --     first = fn() -> widget              the focus on open and after Reset
---     empty = fn(dx, dy)                  D-pad where nothing can take the focus
 --     covers = fn() -> { frame, ... }     Blizzard's parts under ours: out of its
 --                                         navigation and deaf to the pad while ui shows
 --     closeButton, closeWait, secure      as in Pad:Dress; so are when, footer (one page of a window)
@@ -47,6 +46,8 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 --   padMargin = px          how much of what is above it shows with it (26)
 --   padHome = key           coming back from the side returns to the last one
 --                           focused among those with this key
+--   padBeside = true        a column beside the page (its tabs): reached left / right only, never
+--                           by up / down past the page's end
 -- Rows in a ScrollFrame are scrolled into view (sf.padScroll(y): by the list's own
 -- function, so its scroll thumb follows). Combat takes all pad bindings
 -- of ours away (they can't be set there): the walk rests until it ends, but for a window
@@ -215,7 +216,7 @@ function WalkMixin:Restore()
   local spot, best, score = self.spot, nil, nil
   if spot and spot[1] then
     for _, w in ipairs(list) do
-      if inView(w, scrollerOf(w, self.opts.ui)) then
+      if not w.padBeside and inView(w, scrollerOf(w, self.opts.ui)) then
         local l, r, b, t = edges(w)
         local d = math.abs((l + r) - (spot[1] + spot[2])) + math.abs((b + t) - (spot[3] + spot[4]))
         if not score or d < score then best, score = w, d end
@@ -267,10 +268,7 @@ function WalkMixin:Move(dx, dy)
   local ui = self.opts.ui
   local cur = self.at
   local list = self:Items()
-  if #list == 0 then
-    if self.opts.empty then self.opts.empty(dx, dy) end
-    return
-  end
+  if #list == 0 then return end
   if not (cur and cur:IsVisible()) then return self:Restore() end
   if dy ~= 0 and cur.padStep then
     local to = cur:padStep(-dy)
@@ -300,6 +298,7 @@ function WalkMixin:Move(dx, dy)
   -- then the rest of the window, as far as it can be seen
   if not to then
     to = nearest(list, cur, l, r, b, t, dx, dy, function(w)
+      if dy ~= 0 and w.padBeside then return false end
       local sf = scrollerOf(w, ui)
       return not (sf and sf == mine) and inView(w, sf)
     end)

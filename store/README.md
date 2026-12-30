@@ -19,8 +19,12 @@ Another logo: copy it over `logo/mark.svg` (one path has `class="lit"`: the gold
 
 `Shards_Shots/` is an addon for this only; it never ships. Link it once with `powershell -ExecutionPolicy Bypass -File scripts\link.ps1` and restart the game.
 
-**The short way.** Stand somewhere pretty without players, type `/shots go` and wait about a minute and a half without touching anything. When the chat says
+**The short way.** Stand somewhere pretty without players, type `/shots go` and wait a few minutes without touching anything. When the chat says
 it is done: `/shots end`. Then `node scripts/store-art.js all`: every picture is made and put into the main README.
+
+**The windows** (spellbook, professions, map...) only you can open: after `/shots go`, `/shots tour` names one on the screen, waits until it is open, counts down
+and takes it. `/shots skip` goes to the next, `/shots stop` ends it. **The other skin:** `/shots skins` reloads and takes a few scenes in it, from the same spot;
+once more goes back to the default skin.
 
 By hand, for a scene again or for what `go` can't do (your spellbook, professions, map, the wheel):
 
@@ -36,9 +40,9 @@ Do it three times:
 
 | Set | Before | Scenes |
 |---|---|---|
-| Desktop | Gamepad UI off | `/shots go`; by hand spellbook, professions, map |
-| Gamepad | Gamepad UI on, `/shards size monitor` | `/shots go`, then close the chat with B: it starts then |
-| Handheld | Gamepad UI on, `/shards size handheld`, `/shards screen deck` | `/shots go`, B in the same way; by hand wheel |
+| Desktop | Gamepad UI off | `/shots go`, `/shots skins` twice, `/shots tour` |
+| Gamepad | Gamepad UI on, `/shards size monitor` | `/shots go`, then close the chat with B: it starts then; `/shots tour` |
+| Handheld | Gamepad UI on, `/shards size handheld`, `/shards screen deck` | `/shots go`, B in the same way; `/shots tour` |
 
 Afterwards `/shards screen off` and your own `/shards size`.
 
@@ -46,6 +50,9 @@ Before publishing, look at each picture for real names: your character and guild
 sample ones. A place without players and an evening sky look best. `raw/` stays out of git.
 
 The gallery's pictures are kept under 2 MB each, CurseForge's limit: plain screenshots are JPEG for that.
+
+Another gallery to try: `shots/<name>.json` and `node scripts/store-art.js shots <name>`; its pictures go to `shots/<name>/`, the main README stays as it is. `"frame": "grid"`
+puts several shots into one picture, each with a label.
 
 One picture without scenes: `node scripts/store-art.js frame <picture> <out.png> "Title" "Text"`.
 

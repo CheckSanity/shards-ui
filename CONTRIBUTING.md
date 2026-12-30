@@ -13,7 +13,7 @@ Bugs and ideas: [README](README.md#something-is-broken). This page is for changi
 You need the game, Git and [Node](https://nodejs.org) (for the checks). No Lua, no packages to install.
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\link.ps1
+powershell -ExecutionPolicy Bypass -File scripts\link.ps1   # or double-click scripts\link.cmd
 ```
 
 This links the core (`Shards/`) and every `Shards_*` folder into `World of Warcraft\_forever_\Interface\AddOns`, so the game runs your

@@ -1,14 +1,15 @@
 local ns = Shards -- the core's namespace (this file is part of a load-on-demand pack)
 if not ns.Input:IsPad() or not ns:GetModule("Inspect") then return end
 
--- The inspect window with a gamepad (the base: Inspect.lua), on the character window's keys:
--- D-pad over the slots, the side pane and the talents; A on a slot: their item against yours;
--- X opens the side pane on a handheld; LB / RB the window's tabs; B a step back, then the
--- window closes.
+-- The inspect window with a gamepad (the base: Inspect.lua), on the character window's
+-- keys (CharacterPad.lua): the window's tabs on the rail, up / down, A or right goes into one, left
+-- from a page comes back; D-pad over the slots, the side pane and the talents; A on a slot: their
+-- item against yours; LB / RB open the side pane on a handheld (it has no other tabs); B a step
+-- back, then the window closes.
 
 local V = ns:GetModule("Inspect").View
 local Theme = ns.Theme
-local besideSlot = ns.CharacterUI.util.besideSlot
+local besideSlot, Rail = ns.CharacterUI.util.besideSlot, ns.CharacterUI.util.PadRail
 
 --------------------------------------------------------------------------
 -- On a handheld the side pane opens when asked for, as in the character window
@@ -62,17 +63,29 @@ local function talents(taken)
 end
 
 function V:PadItems()
-  if self.mode == "talents" then return talents() end
-  if self.mode ~= "char" then return {} end
-  local out = paneItems()
-  for _, b in ipairs(self.ui.slots) do out[#out + 1] = b end
+  local out = Rail.Items(self)
+  if self.mode == "talents" then
+    for _, b in ipairs(talents()) do out[#out + 1] = b end
+  elseif self.mode == "char" then
+    for _, w in ipairs(paneItems()) do out[#out + 1] = w end
+    for _, b in ipairs(self.ui.slots) do out[#out + 1] = b end
+  end
   return out
 end
 
+-- where a page starts; nothing in it to focus (honor, guild): its tab
 function V:PadFirst()
-  if self.mode == "talents" then return talents(true)[1] or talents()[1] end
-  if self.mode ~= "char" then return nil end
-  return self.selected and slotOf(self.selected) or self.ui.slots[1]
+  local to
+  if self.mode == "talents" then to = talents(true)[1] or talents()[1]
+  elseif self.mode == "char" then to = self.selected and slotOf(self.selected) or self.ui.slots[1] end
+  return to or Rail.Current(self)
+end
+
+-- A or right on the rail: into that tab
+function V:PadEnter(b)
+  if b.mode ~= self.mode then self:SetMode(b.mode) end
+  local slot = self.mode == "char" and not self.selected and self.walk.home.doll
+  self.walk:Focus(slot or self:PadFirst())
 end
 
 function V:PadCompare(id)
@@ -80,9 +93,13 @@ function V:PadCompare(id)
   self.walk:Focus(paneItems()[1])
 end
 
-function V:PadActions()
-  if self.mode ~= "char" or self:PadPaneOpen() then return {} end
-  return { PAD3 = { self.ui.pane.tabs[1].text:GetText(), function() self:PadPane(true) end } }
+-- LB / RB: the side pane, while it is closed
+function V:PadPaneClosed() return self.mode == "char" and not self:PadPaneOpen() end
+
+function V:PadTab()
+  if not self:PadPaneClosed() then return end
+  PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
+  self:PadPane(true)
 end
 
 function V:PadBack()
@@ -103,18 +120,6 @@ function V:PadBack()
   end
 end
 
--- the rail's tabs that show, and the one a step away
-function V:PadRailStep(step)
-  local shown, at = {}, nil
-  for _, b in ipairs(self.ui.rail.buttons) do
-    if b:IsShown() then
-      shown[#shown + 1] = b
-      if b.mode == self.mode then at = #shown end
-    end
-  end
-  return at and shown[at + step] or nil
-end
-
 local build = V.Build
 function V:Build(frame)
   build(self, frame)
@@ -126,34 +131,19 @@ function V:Build(frame)
     ui = self.ui,
     items = function() return self:PadItems() end,
     first = function() return self:PadFirst() end,
-    actions = function() return self:PadActions() end,
     back = function() return self:PadBack() end,
-    tabs = function(step)
-      local b = self:PadRailStep(step)
-      if b then self:SetMode(b.mode) end
-    end,
+    tabs = function() self:PadTab() end,
+    tabsLabel = function() return self:PadPaneClosed() and self.ui.pane.tabs[1].text:GetText() end,
     covers = function() return self:CoverTargets() end,
     closeButton = function() return frame.CloseButton end,
   })
-  -- LB over the rail's tabs, RB under them (LayoutRail)
-  local rail = self.ui.rail
-  rail.lb, rail.rb = ns.Pad:Glyph(rail, "PADLSHOULDER"), ns.Pad:Glyph(rail, "PADRSHOULDER")
-  rail.lb:SetPoint("CENTER", rail, "TOP", 0, -24)
+  Rail.Dress(self)
 end
 
 -- B presses Blizzard's close button through a secure one, which can't be made in a fight:
 -- a window first opened in one is Blizzard's own until it ends
 local start = V.Start
 function V:Start() ns:RunAfterCombat(function() start(self) end) end
-
-local layout = V.LayoutRail
-function V:LayoutRail(unit)
-  local y = layout(self, unit)
-  local rb = self.ui.rail.rb
-  rb:ClearAllPoints()
-  rb:SetPoint("CENTER", self.ui.rail, "TOP", 0, y - 8)
-  return y
-end
 
 local setMode = V.SetMode
 function V:SetMode(mode)
