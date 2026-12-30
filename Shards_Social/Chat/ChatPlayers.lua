@@ -288,8 +288,7 @@ function M:SetupPlayers()
   -- the Who window), so older results never look fresh
   local sentAt -- when the last /who went out; answers count for 5 s
   local function sent() sentAt = GetTime() end
-  if C_FriendList and C_FriendList.SendWho then hooksecurefunc(C_FriendList, "SendWho", sent)
-  elseif SendWho then hooksecurefunc("SendWho", sent) end
+  hooksecurefunc(C_FriendList, "SendWho", sent)
   local function waiting() return sentAt and GetTime() - sentAt < 5 end
   f:SetScript("OnEvent", function(_, event, a1, a2, ...)
     if event == "WHO_LIST_UPDATE" then
@@ -339,8 +338,7 @@ function M:SetupWhoEcho()
       target = nil
     end
   end
-  if C_FriendList and C_FriendList.SendWho then hooksecurefunc(C_FriendList, "SendWho", sent)
-  elseif SendWho then hooksecurefunc("SendWho", sent) end
+  hooksecurefunc(C_FriendList, "SendWho", sent)
 
   local f = CreateFrame("Frame")
   pcall(f.RegisterEvent, f, "CHAT_MSG_SYSTEM")

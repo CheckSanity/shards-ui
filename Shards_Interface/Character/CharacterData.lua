@@ -355,7 +355,7 @@ local function stat(key)
     return row(key, "Armor", short(a) .. string.format(" · %.1f%%", math.min(75, red)))
   end
   if key == "defense" then
-    local base, mod = call(UnitDefense, "player")
+    local base, mod = call(UnitDefenseSkill, "player")
     base, mod = Plain(base), Plain(mod) or 0
     return row(key, "Defense", base and tostring(base + mod) or nil, nil, mod > 0 and "success" or nil)
   end

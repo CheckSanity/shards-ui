@@ -105,51 +105,14 @@ end
 -- Blizzard's buff frame
 --------------------------------------------------------------------------
 
--- On clients without a DebuffFrame your debuffs are buttons inside BuffFrame:
--- hiding BuffFrame hides them too. That is fine while the Shards player
--- frame shows them (Unit Frames on, player frame on, debuff row not 0).
-local function debuffsElsewhere()
-  if _G.DebuffFrame then return true end
-  if not ns:IsModuleActive("UnitFrames") then return false end
-  if ns.Database:ModuleSetting("UnitFrames", "units.player", true) == false then return false end
-  return ns.Database:ModuleSetting("UnitFrames", "overrides.player.debuffs", nil) ~= 0
-end
-
--- Otherwise BuffFrame stays up, still updating its debuffs, and only its buff
--- buttons are made invisible and click-through (the same way Unit Frames
--- hides the debuff buttons). Without that hook BuffFrame is left alone:
--- buffs shown twice beats debuffs shown nowhere.
-local function hideBuffButtons()
-  if not AuraButton_Update then return false end
-  if not M.buffHook then
-    M.buffHook = true
-    hooksecurefunc("AuraButton_Update", function(buttonName, index, filter)
-      if filter ~= "HELPFUL" then return end
-      local b = _G[buttonName .. index]
-      if b then b:SetAlpha(0); b:EnableMouse(false) end
-    end)
-    if BuffFrame_Update then pcall(BuffFrame_Update) end -- buttons made before the hook
-  end
-  return true
-end
-
+-- (your debuffs are a frame of their own, DebuffFrame: Unit Frames' business)
 local function hideBlizzard()
-  local names = { "TemporaryEnchantFrame" }
-  if debuffsElsewhere() then
-    table.insert(names, 1, "BuffFrame")
-  else
-    hideBuffButtons()
-  end
-  for _, name in ipairs(names) do
-    local frame = _G[name]
-    if frame and not ns:IsParked(frame) then
-      pcall(function()
-        ns:SilenceAuraFrame(frame)
-        ns:Park(frame)
-      end)
-      if name == "BuffFrame" and not frame.HasActiveAura then frame.numHideableBuffs = 0 end
-    end
-  end
+  local frame = _G.BuffFrame
+  if not frame or ns:IsParked(frame) then return end
+  pcall(function()
+    ns:SilenceAuraFrame(frame)
+    ns:Park(frame)
+  end)
 end
 
 -- whole hours round down (1h 05m reads "1h", not "2h"), so the label never

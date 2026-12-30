@@ -200,15 +200,6 @@ local function hideBlizzard(key)
       ns:Park(frame)
     end
   end
-  -- older clients draw debuffs as buttons inside the buff frame: keep those invisible
-  if key == "player" and not keepDebuffs and not _G.DebuffFrame and AuraButton_Update and not M.debuffHook then
-    M.debuffHook = true
-    hooksecurefunc("AuraButton_Update", function(buttonName, index, filter)
-      if filter ~= "HARMFUL" then return end
-      local b = _G[buttonName .. index]
-      if b then b:SetAlpha(0); b:EnableMouse(false) end
-    end)
-  end
   if key == "target" then M:PlaceBlizzardCombo() end
   -- Don't replace Blizzard's EditModeManagerFrame.AccountSettings.RefreshTargetAndFocus
   -- to silence its blocked TargetUnit: calling our function taints the rest of

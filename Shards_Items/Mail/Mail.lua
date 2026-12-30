@@ -571,11 +571,10 @@ local function skinInbox()
   end
   Skin.Hide(_G.InboxTitleText)
   I:Build()
-  if _G.InboxFrame_Update then
-    hooksecurefunc("InboxFrame_Update", function() ns:SafeCall("Mail:fill", I.Fill, I) end)
-  end
+  -- new mail, a letter opened or closed: Blizzard's list is filled then, and ours after it
+  hooksecurefunc(inbox, "Update", function() ns:SafeCall("Mail:fill", I.Fill, I) end)
   local ev = CreateFrame("Frame")
-  for _, e in ipairs({ "MAIL_INBOX_UPDATE", "MAIL_SHOW", "GET_ITEM_INFO_RECEIVED" }) do pcall(ev.RegisterEvent, ev, e) end
+  for _, e in ipairs({ "MAIL_SHOW", "GET_ITEM_INFO_RECEIVED" }) do ev:RegisterEvent(e) end
   ev:SetScript("OnEvent", function(_, event) ns:SafeCall("Mail:event", I.OnEvent, I, event) end)
   -- Take all in the footer
   -- always ours: Blizzard's Open All asks faster than the server answers
@@ -612,19 +611,17 @@ local function skinOpenMail()
   for _, b in ipairs({ _G.OpenMailLetterButton, _G.OpenMailMoneyButton }) do Skin:ItemButton(b) end
   for i = 1, (ATTACHMENTS_MAX_RECEIVE or 16) do Skin:ItemButton(_G["OpenMailAttachmentButton" .. i]) end
   -- attachments with their rarity, refilled each time the letter changes
-  if OpenMail_Update then
-    hooksecurefunc("OpenMail_Update", function()
-      ns:SafeCall("Mail:attachments", function()
-        local id = _G.InboxFrame and _G.InboxFrame.openMailID or 0
-        for i = 1, (ATTACHMENTS_MAX_RECEIVE or 16) do
-          local b = _G["OpenMailAttachmentButton" .. i]
-          if b and b:IsShown() then
-            Skin:ItemQuality(b, id > 0 and GetInboxItemLink and GetInboxItemLink(id, i) or nil)
-          end
+  hooksecurefunc(om, "Update", function()
+    ns:SafeCall("Mail:attachments", function()
+      local id = _G.InboxFrame.openMailID or 0
+      for i = 1, (ATTACHMENTS_MAX_RECEIVE or 16) do
+        local b = _G["OpenMailAttachmentButton" .. i]
+        if b and b:IsShown() then
+          Skin:ItemQuality(b, id > 0 and GetInboxItemLink(id, i) or nil)
         end
-      end)
+      end
     end)
-  end
+  end)
   Skin:Text(_G.OpenMailSender and _G.OpenMailSender.Name or _G.OpenMailSenderName, "title", 14)
   Skin:Text(_G.OpenMailSubject, "label", 13)
   Skin:Text(_G.OpenMailBodyText, "body")

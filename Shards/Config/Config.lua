@@ -1360,10 +1360,9 @@ local function registerBlizzardPanel()
   local function openOurs()
     Config:Open()
   end
-  -- Lua clicks (pad navigation) and older clients: close the game's window from here
+  -- Lua clicks (pad navigation): close the game's window from here
   local open = Widgets:Button(panel, "Open Shards settings", 200, function()
     if SettingsPanel and SettingsPanel:IsShown() then HideUIPanel(SettingsPanel) end
-    if InterfaceOptionsFrame and InterfaceOptionsFrame:IsShown() then HideUIPanel(InterfaceOptionsFrame) end
     openOurs()
   end)
   open:SetPoint("TOPLEFT", 16, -16)

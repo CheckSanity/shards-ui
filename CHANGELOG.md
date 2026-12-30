@@ -24,6 +24,8 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 - "Low health" works on real units, not only in the preview: below the limit the health bar, its text and the ring turn red
 - Health text "Missing" shows the missing health instead of percent, and nothing at full health
 - Character window, Honor: the number beside the day's kills is called what it is, dishonorable kills; it was shown as honor
+- Character window: a tank's Defense shows its number again
+- Mail: the items in an open letter show their rarity, and the list of letters follows at once when you open or close one
 - Interface scale: choosing one in Shards no longer switches itself off when the game's "Use UI Scale" was off
 
 ## 0.2.4 (2026-12-28)

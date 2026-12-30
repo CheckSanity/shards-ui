@@ -263,7 +263,7 @@ function M:Toggle()
 end
 
 function M:Play(data)
-  ns:SafeCall("Emotes:play", DoEmote, data[3])
+  ns:SafeCall("Emotes:play", C_ChatInfo.PerformEmote, data[3])
   if self.db.closeOnPick then self.panel:Hide() end
 end
 

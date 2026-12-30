@@ -101,10 +101,10 @@ end
 -- a service by name, rank and level (indexes shift when the list changes)
 local function keyOf(s) return (s.name or "") .. "\001" .. (s.rank or "") .. "\001" .. (s.level or 0) end
 
--- a service's name, rank, kind (available / unavailable / used / header)
--- and expanded. The kind is found by value, not position, and in any letter
--- case: clients differ in what GetTrainerServiceInfo returns around it
-local KINDS = { available = true, unavailable = true, used = true, header = true }
+-- a service's name, rank and kind (available / unavailable / used). The kind is
+-- found by value, not position, and in any letter case: clients differ in what
+-- GetTrainerServiceInfo returns around it
+local KINDS = { available = true, unavailable = true, used = true }
 
 local function pack(ok, ...) return ok, select("#", ...), { ... } end
 
@@ -118,17 +118,17 @@ local function serviceInfo(i)
     if type(v) == "string" and KINDS[v:lower()] then
       if j <= 2 then rank = nil end
       if j == 1 then name = nil end
-      return name, rank, v:lower(), r[j + 1]
+      return name, rank, v:lower()
     end
   end
-  return name, rank, nil, nil
+  return name, rank, nil
 end
 
 M.serviceInfo, M.keyOf, M.isPet, M.money = serviceInfo, keyOf, isPet, money
 
 local rankOf -- a service's rank from its tooltip (below)
 
--- every service, headers left out: status available / upcoming / known,
+-- every service: status available / upcoming / known,
 -- and for upcoming ones the reason (chip) and its sort value
 function M:Collect()
   local list, level = {}, playerLevel()
@@ -142,7 +142,7 @@ function M:Collect()
       self.guessed = true -- M:Refresh asks again shortly
       kind =(Plain(call(GetTrainerServiceLevelReq, i)) or 0) > playerLevel() and "unavailable" or "available"
     end
-    if name and kind and kind ~= "header" then
+    if name and kind then
       local s = { index = i, name = name, rank = (rank and rank ~= "") and rank or nil, kind = kind }
       s.icon = call(GetTrainerServiceIcon, i)
       s.cost = Plain(call(GetTrainerServiceCost, i)) or 0
@@ -1477,12 +1477,6 @@ function M:OpenFilters()
       if self.savedFilters[t] == nil then self.savedFilters[t] = false end
       setFilter(t, true)
     end
-  end
-  -- collapsed groups hide their services: open them all
-  -- (from the bottom, so opening one doesn't move the ones still to open)
-  for i = (call(GetNumTrainerServices) or 0), 1, -1 do
-    local _, _, kind, expanded = serviceInfo(i)
-    if kind == "header" and not expanded then call(ExpandTrainerSkillLine, i) end
   end
 end
 

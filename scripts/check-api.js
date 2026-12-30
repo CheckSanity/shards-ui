@@ -34,6 +34,7 @@ for (const f of walk(addons, /\.(lua|xml)$/)) {
   if (/Blizzard_Deprecated/.test(f)) {
     for (const m of s.matchAll(/^\s*(?:function ([\w.]+)\s*\(|([A-Z][\w.]*)\s*=(?!=))/gm)) deprecated.set(m[1] || m[2], path.basename(f));
   } else {
+    if (/\.xml$/.test(f)) for (const m of s.matchAll(/\bname="(\w+)"/g)) real.add(m[1]); // a frame made in XML
     for (const m of s.matchAll(/(?<![\w.:"])((?:C_\w+\.)?[A-Z]\w+(?:\.\w+)?)\b/g)) real.add(m[1]);
   }
 }
