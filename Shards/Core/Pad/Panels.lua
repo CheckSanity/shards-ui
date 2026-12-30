@@ -10,6 +10,7 @@ local addonName, ns = ...
 --     ready = fn() -> bool            something in it (else it is skipped)
 --     open = fn(), close = fn()       unfold it and keep it at full strength; as it was
 --     tick = fn()                     optional: five times a second while it has the pad
+--                                     (with none open it looks once a second and when the focus changes)
 --     items, first, actions, scroll   as in Pad:Walk
 --   })
 --
@@ -26,6 +27,8 @@ local COMMAND = "TOGGLEUIFOCUS"
 local BUTTON = "ShardsPadFocusButton1"
 
 local current          -- the panel that has the pad
+local quick            -- the ticker while one has
+local check
 local owner, bound     -- the override bindings' frame; the keys on it now
 
 -- the keys of Blizzard's focus button
@@ -67,6 +70,7 @@ function Panels:Close()
   local p = current
   if not p then return end
   current = nil
+  if quick then quick:Cancel(); quick = nil end
   ns.Kit:CloseMenu()
   leave(p)
 end
@@ -77,6 +81,7 @@ function Panels:Next()
   local was, to = current, after(current)
   if not to then return self:Close() end
   current = to
+  quick = quick or C_Timer.NewTicker(0.2, function() ns:SafeCall("Pad:panels", check) end)
   ns:SafeCall("Pad:panel open", to.open)
   to.walk:Reset()
   to.win:Show()
@@ -97,7 +102,7 @@ local function bind(keys)
   for _, key in ipairs(keys or {}) do SetOverrideBindingClick(owner, true, key, BUTTON, "LeftButton") end
 end
 
-local function check()
+function check()
   if Pad:Locked() or not Pad:Live() then return end
   -- a window opened, the panel ran empty, or a touch gave the pad back to the game
   if current and (Pad:CountWindows(realWindow) > 0 or not ready(current) or not Pad:UIFocused()) then
@@ -115,11 +120,24 @@ local function start()
   b:EnableMouse(false)
   b:RegisterForClicks("AnyDown")
   b:SetScript("OnClick", function() ns:SafeCall("Pad:panel next", Panels.Next, Panels) end)
-  C_Timer.NewTicker(0.2, function() ns:SafeCall("Pad:panels", check) end)
-  -- the last moment before lockdown
+  C_Timer.NewTicker(1, function() ns:SafeCall("Pad:panels", check) end)
+  local due
+  Pad:OnChange(function()
+    if due then return end
+    due = true
+    C_Timer.After(0, function()
+      due = false
+      ns:SafeCall("Pad:panels", check)
+    end)
+  end)
+  -- the last moment before lockdown, and right after the fight
   local ev = CreateFrame("Frame")
   ev:RegisterEvent("PLAYER_REGEN_DISABLED")
-  ev:SetScript("OnEvent", function() bind(nil) end)
+  ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+  ev:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_REGEN_DISABLED" then return bind(nil) end
+    C_Timer.After(0.1, function() ns:SafeCall("Pad:panels", check) end)
+  end)
 end
 
 function Pad:AddPanel(p)

@@ -223,7 +223,7 @@ function Dock:Panel()
     if t == Dock.query then return end
     Dock.query = t
     Dock.list.offset = 0
-    Dock:Refresh()
+    Dock:Soon()
   end)
   p.search = eb
 
@@ -561,8 +561,8 @@ function Dock:Enable(module)
   self.module = module
   if self.events then return end
   local ev = CreateFrame("Frame")
-  for _, e in ipairs({ "MERCHANT_SHOW", "MERCHANT_UPDATE", "MERCHANT_CLOSED", "BAG_UPDATE_DELAYED",
-    "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED", "GET_ITEM_INFO_RECEIVED" }) do
+  for _, e in ipairs({ "MERCHANT_SHOW", "MERCHANT_UPDATE", "MERCHANT_CLOSED",
+    "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED" }) do
     pcall(ev.RegisterEvent, ev, e)
   end
   ev:SetScript("OnEvent", function(_, e)
@@ -575,6 +575,10 @@ function Dock:Enable(module)
     if e == "AUCTION_HOUSE_SHOW" then Dock.flash = nil end
     if e == "AUCTION_HOUSE_CLOSED" then Dock.searched = nil end
     Dock:Soon()
+  end)
+  D:Watch(function()
+    local ah = _G.AuctionHouseFrame
+    if MerchantFrame:IsShown() or (ah and ah:IsShown()) then Dock:Soon() end
   end)
   self.events = ev
 end

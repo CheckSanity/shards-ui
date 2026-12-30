@@ -94,9 +94,10 @@ local function give(frame)
   Pad:Hold(nil)
   if frame then Fight:Walk(frame).held = nil end
   catcher:SetShown(frame ~= nil)
+  Pad:Changed()
 end
 
--- who has the pad now: after a press, and every frame while there is a fight
+-- who has the pad now: after a press, and every frame while a window of ours is open in a fight
 local function settle()
   if not (Pad:Live() and Pad:Locked()) then
     wipe(order)
@@ -110,6 +111,7 @@ local function settle()
     give(not Pad:BlizzardFocused() and latest() or nil)
   end
   listener:SetShown(not Fight.win and not Pad:BlizzardFocused() and latest() ~= nil)
+  if not Fight.win and #order == 0 then watch:Hide() end -- the next one opened shows it again
 end
 
 local function isFocusKey(key)
@@ -136,6 +138,7 @@ local function onPress(key)
   elseif Fight.win then
     Fight:Walk(Fight.win):Press(key)
   end
+  Pad:Changed()
   settle()
 end
 

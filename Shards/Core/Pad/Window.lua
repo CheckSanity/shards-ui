@@ -58,14 +58,18 @@ local function onButton(frame, button)
         handled = true
       end
     end
+    if handled then Pad:Changed() end
   end
   if not InCombatLockdown() then frame:SetPropagateKeyboardInput(not handled) end
   return not handled -- passes the press on (this client reads the return value)
 end
 
 --------------------------------------------------------------------------
--- The driver: one frame, made with the first window. Every frame the markers and
--- glows; twenty times a second the keys and the hint bar.
+-- The driver: one frame, made with the first window, asleep while the pad plays the game.
+-- With a window in focus: every frame the markers and glows. The keys and the hint bar
+-- twenty times a second for a moment after a change (Pad:Changed, another element, the
+-- cursor, a setting) and while a held key fills its bar; else four times a second, for
+-- labels that change without a word.
 --------------------------------------------------------------------------
 
 --------------------------------------------------------------------------
@@ -103,6 +107,7 @@ function Pad:Aside(on)
     aside = nil
     for f, alpha in pairs(list) do f:SetAlpha(alpha) end
   end
+  self:Changed()
 end
 
 --------------------------------------------------------------------------
@@ -151,22 +156,40 @@ local function tick()
   Pad.Hints:Show(frame, cur)
 end
 
+local FAST, SLOW = 0.05, 0.25
+local BRISK = 0.2 -- seconds at the fast pace after a change
+
 local driver
 local function ensureDriver()
   if driver then return end
   driver = CreateFrame("Frame", nil, UIParent)
-  driver.elapsed = 0
+  driver.elapsed, driver.brisk = 0, BRISK
   driver:SetScript("OnUpdate", function(self, elapsed)
-    local cur = not aside and Pad:UIFocused() and Pad:Current() or nil
+    local focused = Pad:UIFocused()
+    local cur = not aside and focused and Pad:Current() or nil
     if cur and not (cur:IsVisible() and Pad:Live()) then cur = nil end
+    if cur ~= self.cur then self.cur, self.brisk = cur, BRISK end
     Pad.Focus:Update(cur, elapsed)
     self.elapsed = self.elapsed + elapsed
-    if self.elapsed < 0.05 then return end
+    self.brisk = math.max(0, self.brisk - elapsed)
+    if self.elapsed < ((self.brisk > 0 or Pad.Hints.holding) and FAST or SLOW) then return end
     self.elapsed = 0
     ns:SafeCall("Pad:tick", tick)
+    if not focused and self.brisk == 0 and not Pad.Focus:Busy() then self:Hide() end
   end)
+  Pad:OnChange(function()
+    driver.brisk = BRISK
+    driver:Show()
+  end)
+  -- these matter only with a window in focus: they don't wake it
+  local function brisk() driver.brisk = BRISK end
+  ns:RegisterCallback("SETTING_CHANGED", driver, brisk)
+  driver:RegisterEvent("CURSOR_CHANGED")
+  driver:RegisterEvent("PLAYER_REGEN_ENABLED")
   driver:RegisterEvent("PLAYER_REGEN_DISABLED")
-  driver:SetScript("OnEvent", function() Pad.Keys:Clear() end)
+  driver:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_REGEN_DISABLED" then Pad.Keys:Clear() else brisk() end
+  end)
 end
 
 -- A window of ours that Blizzard's navigation drives. On show / hide: FCM's FrameShown /

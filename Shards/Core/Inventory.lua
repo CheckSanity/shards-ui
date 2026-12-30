@@ -564,21 +564,41 @@ local function totalSlots(space)
   return total
 end
 
+local function samePack(a, b)
+  if not a or #a ~= #b then return false end
+  for i, x in ipairs(a) do
+    local y = b[i]
+    if x.l ~= y.l or x.c ~= y.c or x.f ~= y.f or x.b ~= y.b then return false end
+  end
+  return true
+end
+
+-- your own part of the index (Inventory.Owned) is out of date; the other characters' stays
+local function forgetMine()
+  if Inventory.ownedIndex then Inventory.ownedIndex[UnitName("player")] = nil end
+end
+
 -- containers report no slots during logout (and early login): a character
 -- always has a backpack, so an empty scan is never saved over real bags
 function Inventory.SaveBags(items, space)
   if totalSlots(space) == 0 then return end
   local c = ensurePlayer()
   if not c then return end
-  c.bags, c.bagSpace = pack(items), space
-  Inventory.ownedIndex = nil
+  c.bagSpace = space
+  local bags = pack(items)
+  if samePack(c.bags, bags) then return end
+  c.bags = bags
+  forgetMine()
 end
 
 function Inventory.SaveBank(items, space)
   local c = ensurePlayer()
   if not c then return end
-  c.bank, c.bankSpace, c.bankSaved = pack(items), space, time()
-  Inventory.ownedIndex = nil
+  c.bankSpace, c.bankSaved = space, time()
+  local bank = pack(items)
+  if samePack(c.bank, bank) then return end
+  c.bank = bank
+  forgetMine()
 end
 
 function Inventory.SaveMoney()
@@ -602,7 +622,7 @@ function Inventory.SaveWorn()
     if id then worn[id] = (worn[id] or 0) + 1 end
   end
   c.worn = worn
-  Inventory.ownedIndex = nil
+  forgetMine()
 end
 
 function Inventory.SaveMail()
@@ -620,7 +640,7 @@ function Inventory.SaveMail()
     end
   end
   c.mail, c.mailSaved = mail, time()
-  Inventory.ownedIndex = nil
+  forgetMine()
 end
 
 function Inventory.SaveAuctions()
@@ -633,7 +653,7 @@ function Inventory.SaveAuctions()
     if id and a.status ~= 1 then auction[id] = (auction[id] or 0) + (a.quantity or 1) end -- 1: sold
   end
   c.auction, c.auctionSaved = auction, time()
-  Inventory.ownedIndex = nil
+  forgetMine()
 end
 
 ns:RegisterEvent("PLAYER_EQUIPMENT_CHANGED", Inventory, function() Inventory.SaveWorn() end)
@@ -644,42 +664,42 @@ ns:RegisterEvent("OWNED_AUCTIONS_UPDATED", Inventory, function() Inventory.SaveA
 --------------------------------------------------------------------------
 -- Who has an item, and where: Inventory.Owned(itemID) ->
 --   { { name, class, isMe, total, bags, bank, worn, mail, auction }, ... }
--- From an index over every saved character on this realm, rebuilt after
--- any save (cheap: a few hundred items per character)
+-- From an index of each saved character on this realm; a save drops only yours
 --------------------------------------------------------------------------
 
-local function buildIndex()
+local function indexOf(name, c, isMe)
   local idx = {}
-  local s = store()
-  local realm, me = Inventory.PlayerKey()
-  for name, c in pairs(s and s[realm] or {}) do
-    local function add(id, where, n)
-      if not id then return end
-      idx[id] = idx[id] or {}
-      local e = idx[id][name]
-      if not e then
-        e = { name = name, class = c.class, isMe = name == me, total = 0 }
-        idx[id][name] = e
-      end
-      e[where] = (e[where] or 0) + n
-      e.total = e.total + n
+  local function add(id, where, n)
+    if not id then return end
+    local e = idx[id]
+    if not e then
+      e = { name = name, class = c.class, isMe = isMe, total = 0 }
+      idx[id] = e
     end
-    for _, it in ipairs(c.bags or {}) do add(idOf(it.l), "bags", it.c or 1) end
-    for _, it in ipairs(c.bank or {}) do add(idOf(it.l), "bank", it.c or 1) end
-    for id, n in pairs(c.worn or {}) do add(id, "worn", n) end
-    for id, n in pairs(c.mail or {}) do add(id, "mail", n) end
-    for id, n in pairs(c.auction or {}) do add(id, "auction", n) end
+    e[where] = (e[where] or 0) + n
+    e.total = e.total + n
   end
+  for _, it in ipairs(c.bags or {}) do add(idOf(it.l), "bags", it.c or 1) end
+  for _, it in ipairs(c.bank or {}) do add(idOf(it.l), "bank", it.c or 1) end
+  for id, n in pairs(c.worn or {}) do add(id, "worn", n) end
+  for id, n in pairs(c.mail or {}) do add(id, "mail", n) end
+  for id, n in pairs(c.auction or {}) do add(id, "auction", n) end
   return idx
 end
 
 function Inventory.Owned(itemID)
   if not itemID then return nil end
-  Inventory.ownedIndex = Inventory.ownedIndex or buildIndex()
-  local byName = Inventory.ownedIndex[itemID]
-  if not byName then return nil end
+  local index = Inventory.ownedIndex or {}
+  Inventory.ownedIndex = index
+  local s = store()
+  local realm, me = Inventory.PlayerKey()
   local list = {}
-  for _, e in pairs(byName) do table.insert(list, e) end
+  for name, c in pairs(s and s[realm] or {}) do
+    index[name] = index[name] or indexOf(name, c, name == me)
+    local e = index[name][itemID]
+    if e then table.insert(list, e) end
+  end
+  if #list == 0 then return nil end
   table.sort(list, function(a, b)
     if a.isMe ~= b.isMe then return a.isMe end
     return a.total > b.total

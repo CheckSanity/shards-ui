@@ -41,19 +41,20 @@ end
 -- kept: Questie builds the whole quest and NPC for each question
 local turnIn = {}
 function QD.TurnInName(id)
-  if turnIn[id] then return turnIn[id] end
+  if turnIn[id] ~= nil then return turnIn[id] or nil end
   if not QuestieLoader then return nil end
   local ok, name = pcall(function()
     local db = QuestieLoader:ImportModule("QuestieDB")
     local q = db and db.GetQuest and db.GetQuest(id)
-    local f = q and q.Finisher
+    if not q then error("not there yet") end -- (Questie still loads: asked again)
+    local f = q.Finisher
     if f and (f.Type == "monster" or f.Type == "npc") and db.GetNPC then
       local npc = db:GetNPC(f.Id)
       return npc and npc.name
     end
   end)
-  turnIn[id] = ok and name or nil
-  return turnIn[id]
+  if ok then turnIn[id] = name or false end -- false: known, but no NPC takes it
+  return ok and name or nil
 end
 
 -- player and quest positions in world coordinates (north, west), or nil
@@ -115,11 +116,15 @@ local function locate(q, pn, pw)
   end
 end
 
+-- the distances again. Returns false on another map (read the log again), else true
+-- and whether you moved since last time
 function QD:Locate(list)
   if playerMap() ~= list.map then return false end
   local pn, pw = playerWorld()
+  if pn and pn == list.pn and pw == list.pw then return true, false end
+  list.pn, list.pw = pn, pw
   for _, q in ipairs(list) do locate(q, pn, pw) end
-  return true
+  return true, true
 end
 
 -- keep(id, timers): nil keeps every quest
@@ -130,7 +135,7 @@ function QD:Collect(keep)
   local pn, pw = playerWorld()
   local map = playerMap()
   local places = mapPlaces(map)
-  list.map = map
+  list.map, list.pn, list.pw = map, pn, pw
   local timers = QD.Timers()
   local now = GetTime()
   for i = 1, n do

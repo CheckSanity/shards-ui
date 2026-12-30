@@ -363,9 +363,18 @@ function M:StyleFrame(frame)
     end
   end)
   self:HookLinks(frame)
+  -- lines never vanish one by one: the whole chat turns faint (M:Tick). Blizzard turns its
+  -- fading back on when a controller leaves the chat
+  frame:SetFading(false)
+  hooksecurefunc(frame, "UnfocusGamepad", function(f) f:SetFading(false) end)
 
   self:StyleTab(frame)
   if self.StyleEditBox then self:StyleEditBox(frame) end
+  if frame.editBox then
+    local function wake() M:Wake() end
+    frame.editBox:HookScript("OnEditFocusGained", wake)
+    frame.editBox:HookScript("OnEditFocusLost", wake)
+  end
   if self.AddJumpPill then self:AddJumpPill(frame) end
 end
 
@@ -530,6 +539,17 @@ function M:SizeTab(tab)
   tab.shardsSizing = nil
 end
 
+-- M[method], once on the next frame, however often it is asked for
+local queued = {}
+function M:Once(method)
+  if queued[method] then return end
+  queued[method] = true
+  C_Timer.After(0, function()
+    queued[method] = nil
+    ns:SafeCall("Chat:" .. method, self[method], self)
+  end)
+end
+
 function M:CompactTabs()
   for frame in pairs(self.frames) do
     self:SizeTab(_G[frame:GetName() .. "Tab"])
@@ -541,6 +561,12 @@ function M:UpdateTabs()
     local tab = _G[frame:GetName() .. "Tab"]
     if tab then self:UpdateTab(tab) end
   end
+end
+
+-- another tab in front: the pill and the input's channel follow
+function M:TabPicked()
+  self:UpdateTabs()
+  if self.ApplyTabChannelAll then self:ApplyTabChannelAll() end
 end
 
 local function shows(frame, group)
@@ -615,9 +641,28 @@ function M:Typing()
   return eb ~= nil
 end
 
+-- Ten times a second: is there anything to move? Then every frame until it is there.
+function M:StartTick()
+  local driver = CreateFrame("Frame")
+  driver:Hide()
+  driver:SetScript("OnUpdate", function(d, elapsed)
+    if not self:Tick(elapsed) then d:Hide() end
+  end)
+  self.driver = driver
+  C_Timer.NewTicker(0.1, function()
+    if not driver:IsShown() and self:Tick(0) then driver:Show() end
+  end)
+end
+
+-- on the next frame, not up to 0.1 s later
+function M:Wake()
+  if self.driver then self.driver:Show() end
+end
+
+-- one step; true while something still moves
 function M:Tick(elapsed)
   local typing = self:Typing()
-  local dockActive = false
+  local dockActive, moving = false, false
   for _, state in pairs(self.frames) do
     if state.frame:IsVisible() then
       local active = typing or overChat(state) or state.frame == self.padOpen
@@ -631,6 +676,7 @@ function M:Tick(elapsed)
         dark = want > dark and math.min(1, dark + elapsed * 5) or math.max(0, dark - elapsed * 2)
         shade.dark = dark
         shade:SetAlpha(0.25 + 0.25 * dark)
+        moving = moving or dark ~= want
       end
     end
   end
@@ -643,15 +689,10 @@ function M:Tick(elapsed)
   local faint = ns.Fade:Alpha(self.db) -- General page, or the module's own
   if dockActive then self.lastAwake = GetTime() end
   local quiet = GetTime() - math.max(self.lastAwake or 0, self.lastNews or 0) >= ns.Fade:Delay()
-  local current = self.uiAlpha or 1
-  self.uiAlpha = ns.Fade:Toward(current, (pinned or not quiet) and 1 or faint, elapsed)
-  if self.dockPanel then self.dockPanel:SetAlpha(self.uiAlpha) end
-  -- lines never vanish one by one (the frame's own line fading
-  -- is off): the messages follow the same faint level. Looked at every
-  -- time: Blizzard turns it back on when a controller leaves the chat
-  for frame in pairs(self.frames) do
-    if frame.SetFading and (not frame.GetFading or frame:GetFading()) then frame:SetFading(false) end
-  end
+  local current, target = self.uiAlpha, (pinned or not quiet) and 1 or faint
+  self.uiAlpha = ns.Fade:Toward(current or 1, target, elapsed)
+  if self.uiAlpha ~= target then moving = true end
+  if self.dockPanel and self.uiAlpha ~= current then self.dockPanel:SetAlpha(self.uiAlpha) end
   -- the input box too, unless you're typing in it
   for frame in pairs(self.frames) do
     local eb = frame.editBox or _G[frame:GetName() .. "EditBox"]
@@ -673,7 +714,7 @@ function M:Tick(elapsed)
     end
     self.settingTabs = false
   end
-  if self.UpdateButtons then self:UpdateButtons(elapsed) end
+  return self:UpdateButtons(elapsed) or moving
 end
 
 --------------------------------------------------------------------------
@@ -921,6 +962,7 @@ local GROUP_BLUE = { 0.4, 0.65, 1 } -- #66A6FF
 
 function M:ApplyGroupColors()
   if not ChatTypeInfo or not ChatTypeInfo.PARTY then return end
+  self.applyingColors = true -- each change fires UPDATE_CHAT_COLOR at once
   if self.db.groupBlue ~= false then
     ns.CVars:SetChatColor(self.name, "PARTY", GROUP_BLUE[1], GROUP_BLUE[2], GROUP_BLUE[3])
   else
@@ -930,6 +972,7 @@ function M:ApplyGroupColors()
   for chatType in pairs(GROUP_COLOR) do
     ns.CVars:SetChatColor(self.name, chatType, party.r, party.g, party.b)
   end
+  self.applyingColors = false
   self:UpdateTabs() -- the Group tab's label takes the colour too
 end
 
@@ -1034,12 +1077,17 @@ function M:KeepFonts()
   end
 end
 
-function M:ApplyAll()
-  self:ApplyOpacity()
+-- the text size of the lines and of the input boxes
+function M:ApplyText()
   self:ApplyFonts()
   for frame in pairs(self.frames) do
     if self.StyleEditBoxLook then self:StyleEditBoxLook(frame) end
   end
+end
+
+function M:ApplyAll()
+  self:ApplyOpacity()
+  self:ApplyText()
   if self.ApplyLines then self:ApplyLines() end
   self:ApplyGroupColors()
   self:ApplySize()
@@ -1063,24 +1111,19 @@ function M:OnEnable()
   local windows = CreateFrame("Frame")
   windows:RegisterEvent("UPDATE_CHAT_WINDOWS")
   windows:SetScript("OnEvent", function()
-    C_Timer.After(0, function() ns:SafeCall("Chat:fonts", self.KeepFonts, self) end)
+    self:Once("KeepFonts")
   end)
 
   -- tabs: selection and alerts
-  if FCFTab_UpdateColors then hooksecurefunc("FCFTab_UpdateColors", function() self:UpdateTabs() end) end
-  if FCFDock_UpdateTabs then hooksecurefunc("FCFDock_UpdateTabs", function() self:CompactTabs() end) end
-  if FCF_ResetTabWidths then hooksecurefunc("FCF_ResetTabWidths", function() self:CompactTabs() end) end
+  if FCFTab_UpdateColors then hooksecurefunc("FCFTab_UpdateColors", function(tab) self:UpdateTab(tab) end) end
+  if FCFDock_UpdateTabs then hooksecurefunc("FCFDock_UpdateTabs", function() self:Once("CompactTabs") end) end
+  if FCF_ResetTabWidths then hooksecurefunc("FCF_ResetTabWidths", function() self:Once("CompactTabs") end) end
   C_Timer.After(1, function() self:CompactTabs() end)
-  if FCF_Tab_OnClick then hooksecurefunc("FCF_Tab_OnClick", function() self:UpdateTabs() end) end
+  if FCF_Tab_OnClick then hooksecurefunc("FCF_Tab_OnClick", function() self:Once("UpdateTabs") end) end
   -- a tab picked by code (Group Mode on joining / leaving a group): the pill
   -- and the input's channel follow, as for a click
   if FCF_SelectDockFrame then
-    hooksecurefunc("FCF_SelectDockFrame", function()
-      C_Timer.After(0, function()
-        self:UpdateTabs()
-        if self.ApplyTabChannelAll then self:ApplyTabChannelAll() end
-      end)
-    end)
+    hooksecurefunc("FCF_SelectDockFrame", function() self:Once("TabPicked") end)
   end
   if FCF_StartAlertFlash then hooksecurefunc("FCF_StartAlertFlash", function(f) self:SetTabAlert(f, true) end) end
   if FCF_StopAlertFlash then hooksecurefunc("FCF_StopAlertFlash", function(f) self:SetTabAlert(f, false) end) end
@@ -1107,9 +1150,8 @@ function M:OnEnable()
   local colors = CreateFrame("Frame")
   pcall(colors.RegisterEvent, colors, "UPDATE_CHAT_COLOR")
   colors:SetScript("OnEvent", function(_, _, chatType)
-    if chatType == "PARTY" or GROUP_COLOR[chatType] then
-      ns:SafeCall("Chat:colors", self.ApplyGroupColors, self)
-    end
+    if self.applyingColors then return end
+    if chatType == "PARTY" or GROUP_COLOR[chatType] then self:Once("ApplyGroupColors") end
   end)
   if self.SetupLines then ns:SafeCall("Chat:lines", self.SetupLines, self) end
   if self.SetupInput then ns:SafeCall("Chat:input", self.SetupInput, self) end
@@ -1131,9 +1173,7 @@ function M:OnEnable()
   saver:RegisterEvent("PLAYER_LOGOUT")
   saver:SetScript("OnEvent", function() pcall(self.SaveHistory, self) end)
 
-  local ticker = CreateFrame("Frame")
-  ticker:SetScript("OnUpdate", function(_, elapsed) self:Tick(elapsed) end)
-  self.ticker = ticker
+  self:StartTick()
   self:UpdateTabs()
 end
 
@@ -1141,22 +1181,25 @@ end
 -- Settings: applied live
 --------------------------------------------------------------------------
 
+-- what a setting changes; false: read when it's needed
+local APPLY = {
+  size = "ApplySize", width = "ApplySize", height = "ApplySize", opacity = "ApplyOpacity", fontSize = "ApplyText",
+  groupBlue = "ApplyGroupColors", timestamps = "ApplyLines", classColors = "ApplyLines",
+  mentions = "ApplyLines", keywords = "ApplyLines", playerTips = "ApplyPlayers",
+  arrowHistory = "ApplyArrowKeys", tabChannel = "ApplyTabChannelAll",
+  shortChannels = false, itemLevels = false, webLinks = false, foldRepeats = false,
+  sound = false, keepHistory = false, groupRoster = false, groupRosterSound = false,
+  whisperSound = false, padKeyboard = false,
+}
+
 function M:OnSettingChanged(key)
   if key == "fadeIdle" or key == "fadeSource" or key == "fadedOpacity" then
     ns.Fade:PaintEyes()
     self.lastAwake, self.lastNews = 0, 0 -- seen at once, without the wait
     return
   end
-  if key == "arrowHistory" then
-    if self.ApplyArrowKeys then self:ApplyArrowKeys() end
-  elseif key == "tabChannel" then
-    if self.ApplyTabChannelAll then self:ApplyTabChannelAll() end
-  elseif key == "sound" or key == "keepHistory"
-      or key == "playerTips" or key == "groupRoster" or key == "groupRosterSound"
-      or key == "whisperSound" or key == "padKeyboard" then
-    return -- read when they're needed
-  else
-    self.lastAwake = GetTime() -- the change is seen, not faded
-    self:ApplyAll() -- size, opacity, text size, lines, mentions
-  end
+  local apply = APPLY[key]
+  if apply == false then return end
+  self.lastAwake = GetTime() -- the change is seen, not faded
+  self[apply or "ApplyAll"](self)
 end

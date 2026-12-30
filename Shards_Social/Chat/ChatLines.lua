@@ -406,6 +406,10 @@ local NEWS_STRINGS = {
     "ERR_DUNGEON_DIFFICULTY_CHANGED_S", "ERR_RAID_DIFFICULTY_CHANGED_S" },
 }
 local newsPatterns
+local newsByName = {} -- [string's name] = kind: screen texts come with it
+for kind, names in pairs(NEWS_STRINGS) do
+  for _, name in ipairs(names) do newsByName[name] = kind end
+end
 
 local function buildNewsPatterns()
   newsPatterns = {}
@@ -502,10 +506,13 @@ function M:SetupGroupNews()
       end
       return
     end
-    -- UI_*_MESSAGE: (type, text) on this client, (text) on older ones
-    local msg = event == "CHAT_MSG_SYSTEM" and a1 or (type(a2) == "string" and a2 or a1)
-    if type(msg) ~= "string" then return end
-    local kind = newsKind(msg)
+    local msg, kind
+    if event == "CHAT_MSG_SYSTEM" then
+      msg = a1
+      kind = type(msg) == "string" and newsKind(msg)
+    else -- UI_*_MESSAGE: its number, the text
+      msg, kind = a2, newsByName[(GetGameMessageInfo(a1)) or ""]
+    end
     if kind then
       ns:SafeCall("Chat:news", self.GroupNewsLine, self, msg, kind, event == "CHAT_MSG_SYSTEM")
     end

@@ -133,6 +133,11 @@ only in the middle: one already pushed when a window opens stays the game's unti
 when it closes stays ours until then. It lets go when the player goes back to walking (`isUIFocused` off), when a Blizzard window has focus, and when
 combat starts: bindings can't change then, and the player must be able to move.
 
+**Nothing polls while the pad plays the game.** Blizzard's `Gamepad.RefreshFrameFocus` and our own `ns.Pad:Changed()`
+(`Bridge.lua`; `Pad:Hold` and our keys call it) wake the sticks and the driver of `Window.lua`; both sleep again when no
+window has the focus. The hint bar and the keys follow at once after a change, else four times a second: code that changes
+what a key does or says without moving the focus calls `ns.Pad:Changed()` if that is too slow.
+
 **A fight closes every window** (`Core/Pad/Combat.lua`, user's call 2026-12-24: always, no setting). In the last moment
 before the combat rules hold; Shards windows as B closes them, Blizzard's through a secure snippet.
 

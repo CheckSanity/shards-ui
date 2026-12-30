@@ -366,6 +366,25 @@ end
 
 local function shortName(name) return Ambiguate and Ambiguate(name, "none") or name end
 
+-- friends and guild members online: { name, where from }. Kept a few seconds: a guild
+-- has hundreds, and every letter asks.
+local online, onlineAt = {}, 0
+local function peopleOnline()
+  if GetTime() - onlineAt < 5 then return online end
+  online, onlineAt = {}, GetTime()
+  for i = 1, C_FriendList.GetNumFriends() or 0 do
+    local info = C_FriendList.GetFriendInfoByIndex(i)
+    if info and info.connected then table.insert(online, { info.name, "friend" }) end
+  end
+  if IsInGuild() then
+    for i = 1, GetNumGuildMembers() or 0 do
+      local name, _, _, _, _, _, _, _, on = GetGuildRosterInfo(i)
+      if on then table.insert(online, { name, "guild" }) end
+    end
+  end
+  return online
+end
+
 -- people matching a prefix: { name to send, label, where from }
 function M:NameMatches(prefix)
   prefix = prefix:lower()
@@ -386,18 +405,9 @@ function M:NameMatches(prefix)
     local unit = group .. i
     if UnitExists(unit) then add(GetUnitName(unit, true), "group") end
   end
-  if C_FriendList and C_FriendList.GetNumFriends then
-    for i = 1, C_FriendList.GetNumFriends() or 0 do
-      local info = C_FriendList.GetFriendInfoByIndex(i)
-      if info and info.connected then add(info.name, "friend") end
-    end
-  end
-  if IsInGuild() and GetNumGuildMembers then
-    for i = 1, GetNumGuildMembers() or 0 do
-      local name, _, _, _, _, _, _, _, online = GetGuildRosterInfo(i)
-      if online then add(name, "guild") end
-      if #out >= MAX_SUGGEST then break end
-    end
+  for _, p in ipairs(peopleOnline()) do
+    if #out >= MAX_SUGGEST then break end
+    add(p[1], p[2])
   end
   return out
 end

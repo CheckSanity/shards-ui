@@ -75,6 +75,21 @@ function Pad:Call(method, frame, ...)
   if not ok then ns:LogError("Pad:" .. method, err) end
 end
 
+-- "Who has the pad" may have changed: Blizzard's window manager says so at the end of everything it
+-- does with the focus; Pad:Changed() says it for what only we know (Pad:Hold, a key of ours, a fight).
+-- fn runs inside Blizzard's call: it only marks things and wakes frames of ours.
+local listeners = {}
+function Pad:OnChange(fn)
+  if #listeners == 0 then
+    EventRegistry:RegisterCallback("Gamepad.RefreshFrameFocus", function() Pad:Changed() end, listeners)
+  end
+  listeners[#listeners + 1] = fn
+end
+
+function Pad:Changed()
+  for _, fn in ipairs(listeners) do fn() end
+end
+
 -- Blizzard's own window manager has the pad in one of its windows
 function Pad:BlizzardFocused()
   local m = fcm()
@@ -113,7 +128,11 @@ function Pad:CountWindows(count)
 end
 
 function Pad:IsListed(frame)
-  return self:CountWindows(function(f) return f == frame end) > 0
+  local m = fcm()
+  for _, f in ipairs(m and m.shownFrames or {}) do
+    if f == frame then return true end
+  end
+  return false
 end
 
 -- one of Blizzard's popups (a summons, "are you sure")
@@ -155,11 +174,13 @@ function Pad:NavButton()
 end
 
 -- the parts of Blizzard's arrow; nil: no navigation yet
+local arrow
 function Pad:NavArrow()
   local nav = _G.SmartNavigation
-  if not nav then return nil end
+  if arrow or not nav then return arrow end
   local parts = {}
   for _, key in ipairs({ "Icon", "Pointer" }) do parts[#parts + 1] = nav[key] end
+  if #parts == 2 then arrow = parts end -- they never change
   return parts
 end
 

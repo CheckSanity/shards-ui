@@ -633,7 +633,7 @@ function M:BuildProfession(body)
     M.query = text
     M.selected = nil
     M.list.offset = 0
-    M:Refresh()
+    M:Soon()
   end)
   eb:HookScript("OnEnter", function(self) ns.Hint:Show(self, "Search", "Recipe names and reagents.") end)
   eb:HookScript("OnLeave", function(self) ns.Hint:Hide(self) end)
@@ -1330,23 +1330,46 @@ function M:Refresh()
   if self.tab == "recipe" then self:FillRecipe(self:Selected(), cur) else self:FillQueue(cur) end
 end
 
-function M:Soon()
+-- a cooldown started or ended: the rows you see and the recipe beside them
+function M:RefreshCooldowns()
+  if not (self.ui and self.ui:IsVisible()) or self.view ~= "prof" then return end
+  self:FillList()
+  if self.tab == "recipe" then self:FillRecipe(self:Selected(), D:Current()) else self:FillQueue(D:Current()) end
+end
+
+-- once, on the next frame. cooldowns: only those changed.
+function M:Soon(cooldowns)
+  self.pendingAll = self.pendingAll or not cooldowns
   if self.pending then return end
   self.pending = true
   C_Timer.After(0, function()
-    M.pending = nil
-    ns:SafeCall("Professions:refresh", M.Refresh, M)
+    local all = M.pendingAll
+    M.pending, M.pendingAll = nil, nil
+    ns:SafeCall("Professions:refresh", all and M.Refresh or M.RefreshCooldowns, M)
   end)
 end
 
 -- read the open profession's recipes again (list updates, crafts, learning)
 function M:Read()
+  if C_TradeSkillUI.IsDataSourceChanging() then return self:Soon() end -- half a list: an update follows
   local cur, recipes = D:ReadOpen()
   if cur then
     self.recipes = recipes
     if self.wantProf then self.view, self.wantProf = "prof", nil end
   end
   self:Soon()
+end
+
+-- the game sends several updates at once (opening, a craft, a skill-up): one read
+function M:ReadSoon()
+  if self.pendingRead then return end
+  self.pendingRead = true
+  C_Timer.After(0, function()
+    M.pendingRead = nil
+    if not _G.ProfessionsFrame:IsShown() then return end -- OnShow reads
+    M.deafPages() -- rows Blizzard's lists made since
+    ns:SafeCall("Professions:read", M.Read, M)
+  end)
 end
 
 --------------------------------------------------------------------------
@@ -1424,7 +1447,7 @@ function M:BuildSkin()
 
   local ev = CreateFrame("Frame")
   for _, e in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED",
-    "SKILL_LINES_CHANGED", "NEW_RECIPE_LEARNED", "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED", "MERCHANT_SHOW",
+    "SKILL_LINES_CHANGED", "NEW_RECIPE_LEARNED", "MERCHANT_SHOW",
     "MERCHANT_CLOSED", "ADDON_ACTION_FORBIDDEN", "SPELL_UPDATE_COOLDOWN" }) do
     pcall(ev.RegisterEvent, ev, e)
   end
@@ -1438,12 +1461,12 @@ function M:BuildSkin()
     if e == "TRADE_SKILL_SHOW" then M.view = "prof"; M.wantProf = true end
     if e == "TRADE_SKILL_SHOW" or e == "TRADE_SKILL_LIST_UPDATE" or e == "TRADE_SKILL_DATA_SOURCE_CHANGED"
       or e == "NEW_RECIPE_LEARNED" or e == "SKILL_LINES_CHANGED" then
-      if M.deafPages then M.deafPages() end
-      C_Timer.After(0, function() ns:SafeCall("Professions:read", M.Read, M) end)
+      if tf:IsShown() then M:ReadSoon() end
       return
     end
-    if tf:IsShown() then M:Soon() end
+    if tf:IsShown() then M:Soon(e == "SPELL_UPDATE_COOLDOWN") end
   end)
+  D:Watch(function() if tf:IsShown() then M:Soon() end end)
   tf:HookScript("OnShow", function()
     M.flash = nil
     M.view = D:Current() and "prof" or "all"

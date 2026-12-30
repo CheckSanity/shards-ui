@@ -142,7 +142,7 @@ function Quick:Fill()
       if #o.rows > 0 then
         local schema = {}
         if not part then
-          part = { label = label, pages = {}, content = CreateFrame("Frame", nil, f.scroll) }
+          part = { label = label, specs = {}, width = width, content = CreateFrame("Frame", nil, f.scroll) }
           part.content:SetSize(width, 1)
           part.content:Hide()
           part.content.padWalk = true
@@ -151,9 +151,7 @@ function Quick:Fill()
           schema[1] = { section = label, desc = desc }
         end
         for _, row in ipairs(o.rows) do schema[#schema + 1] = row end
-        local page = ns.ConfigPage:Build(o.owner, schema, part.content, width)
-        page.onResize = function() self:Stack() end
-        table.insert(part.pages, page)
+        table.insert(part.specs, { owner = o.owner, schema = schema })
       end
     end
   end
@@ -173,6 +171,17 @@ function Quick:Fill()
     { { owner = Modules, rows = moduleRows() } })
   add("Start over", "Each asks first.", { { owner = ns.Reset, rows = shownRows(ns.Reset, ns.Reset.settings, {}) } })
   self:FillTabs()
+end
+
+-- a section's pages, made the first time it is opened
+function Quick:Build(part)
+  if part.pages then return end
+  part.pages = {}
+  for _, spec in ipairs(part.specs) do
+    local page = ns.ConfigPage:Build(spec.owner, spec.schema, part.content, part.width)
+    page.onResize = function() self:Stack() end
+    table.insert(part.pages, page)
+  end
 end
 
 local function paintTab(b)
@@ -215,16 +224,20 @@ end
 function Quick:Select(i)
   self.at = i
   local part, scroll = self.parts[i], self.frame.scroll
+  self:Build(part)
   for _, p in ipairs(self.parts) do p.content:SetShown(p == part) end
   for _, b in ipairs(self.tabs) do paintTab(b) end
   scroll:SetScrollChild(part.content)
   scroll:SetVerticalScroll(0)
+  self.filling = true -- placed once, below
   for _, page in ipairs(part.pages) do page:Refresh() end
+  self.filling = nil
   self:Stack()
   self.walk:Reset()
 end
 
 function Quick:Stack()
+  if self.filling then return end
   local part = self.parts[self.at]
   local y = 0
   for _, page in ipairs(part.pages) do
@@ -301,11 +314,10 @@ function Quick:Toggle()
   if self.frame and self.frame:IsShown() then self.frame:Hide() else self:Open() end
 end
 
-local function stale() Quick.stale = true end
-ns:RegisterCallback("MODULE_TOGGLED", Quick, stale)
-ns:RegisterCallback("PROFILE_CHANGED", Quick, stale)
+-- (a module switched on or off changes no rows before the reload)
+ns:RegisterCallback("PROFILE_CHANGED", Quick, function() Quick.stale = true end)
 -- a value set after a question (the buff reminder setup)
 ns:RegisterCallback("SETTING_CHANGED", Quick, function()
   if not (Quick.frame and Quick.frame:IsShown()) then return end
-  for _, page in ipairs(Quick.parts[Quick.at].pages) do page:Refresh() end
+  for _, page in ipairs(Quick.parts[Quick.at].pages) do page:Soon() end
 end)

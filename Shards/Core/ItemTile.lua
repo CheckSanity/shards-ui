@@ -210,6 +210,7 @@ function ItemTile.CreateOffline(parent)
   return b
 end
 
+local MARK_ICONS = { up = "arrow", side = "equal", no = "close" }
 local QUALITY_FALLBACK = { [2] = { 0.12, 1, 0 }, [3] = { 0, 0.44, 0.87 }, [4] = { 0.64, 0.21, 0.93 }, [5] = { 1, 0.5, 0 } }
 
 local function qualityColor(q)
@@ -220,29 +221,39 @@ local function qualityColor(q)
   if f then return f[1], f[2], f[3] end
 end
 
+-- does the tile look different from what it was given last? (remembers the new look)
+local function changed(b, ...)
+  local look = b.shLook
+  if not look then
+    look = {}
+    b.shLook = look
+  end
+  local differs = false
+  for i = 1, select("#", ...) do
+    local v = select(i, ...)
+    if look[i] ~= v then look[i], differs = v, true end
+  end
+  return differs
+end
+
+-- picked up or being moved: grey and dark
+function ItemTile.SetLocked(b, locked)
+  if b.shLocked == locked then return end
+  b.shLocked = locked
+  if b.live then SetItemButtonDesaturated(b, locked) end
+  if locked then b.tint:SetColorTexture(0, 0, 0, 0.55) end
+  b.tint:SetShown(locked)
+end
+
 -- Show an item record on a tile. opts = { size, showItemLevel, markNew,
--- isNew, dim }
+-- isNew, dim, noChip, noCoin }. Only what differs from before is drawn.
 function ItemTile.Set(b, item, opts)
   b.shItem = item
-  b:SetSize(opts.size, opts.size)
-
-  -- icon and (live) Blizzard state
-  if b.live then
-    if SetItemButtonTexture then SetItemButtonTexture(b, item.icon) elseif b.shIcon then b.shIcon:SetTexture(item.icon) end
-    if SetItemButtonDesaturated then SetItemButtonDesaturated(b, item.locked) end
-    if b.shCd and item.bag then
-      pcall(CooldownFrame_Set, b.shCd, C_Container.GetContainerItemCooldown(item.bag, item.slot))
-    end
-  else
-    b.shIcon:SetTexture(item.icon)
-    b.shIcon:SetDesaturated(false)
-  end
-
-  -- quality line
-  local r, g, bl = qualityColor(item.quality)
-  for _, t in ipairs(b.qline) do
-    if r then t:SetColorTexture(r, g, bl, 0.85) end
-    t:SetShown(r ~= nil)
+  b:SetAlpha(opts.dim and 0.25 or 1)
+  b:Show()
+  ItemTile.SetLocked(b, item.locked == true)
+  if b.live and b.shCd and item.bag then
+    pcall(CooldownFrame_Set, b.shCd, C_Container.GetContainerItemCooldown(item.bag, item.slot))
   end
 
   -- corner: stack count, or item level on gear
@@ -252,16 +263,33 @@ function ItemTile.Set(b, item, opts)
   elseif opts.showItemLevel and Inventory.IsGear(item) and (item.ilvl or 0) > 1 then
     corner = tostring(item.ilvl)
   end
+  -- chip: BoE or quest
+  local chip = not opts.noChip and ((item.quest or item.classID == 12) and "!" or Inventory.IsBoE(item) and "BoE") or nil
+  -- junk: coin dot
+  local junk = not opts.noCoin and Inventory.IsJunk(item) or false
+  -- gear: a corner mark for upgrade / sidegrade / not for you (downgrades
+  -- stay unmarked, so bags stay calm); your own bags only
+  local verdict = b.live and item.link and Inventory.IsGear(item) and ns.Gear and ns.Gear:Evaluate(item.link)
+  verdict = verdict and verdict.verdict ~= "down" and verdict.verdict or nil
+  local new = opts.markNew and opts.isNew or false
+  if not changed(b, opts.size, item.icon, item.quality, corner, chip, junk, verdict, new) then return end
+
+  b:SetSize(opts.size, opts.size)
+  if b.live then SetItemButtonTexture(b, item.icon) else b.shIcon:SetTexture(item.icon) end
+
+  -- quality line
+  local r, g, bl = qualityColor(item.quality)
+  for _, t in ipairs(b.qline) do
+    if r then t:SetColorTexture(r, g, bl, 0.85) end
+    t:SetShown(r ~= nil)
+  end
+
   b.corner:SetText(corner)
 
-  -- chip: BoE or quest
-  local chip
-  if item.quest or item.classID == 12 then
-    chip = "!"
+  if chip == "!" then
     b.chip:SetTextColor(0.09, 0.09, 0.1)
     b.chipBg:SetColorTexture(Theme:Color("warning"))
-  elseif Inventory.IsBoE(item) then
-    chip = "BoE"
+  elseif chip then
     b.chip:SetTextColor(Theme:Color("text"))
     b.chipBg:SetColorTexture(0.07, 0.07, 0.07, 0.85)
   end
@@ -272,32 +300,16 @@ function ItemTile.Set(b, item, opts)
   b.chip:SetShown(chip ~= nil)
   b.chipBg:SetShown(chip ~= nil)
 
-  -- junk: coin dot, a little grey
-  local junk = Inventory.IsJunk(item)
   b.coin:SetShown(junk)
 
-  -- gear: a corner mark for upgrade / sidegrade / not for you (downgrades
-  -- stay unmarked, so bags stay calm); your own bags only
-  local verdict = b.mark and b.live and item.link and Inventory.IsGear(item) and ns.Gear and ns.Gear:Evaluate(item.link)
-  if verdict and verdict.verdict ~= "down" then
-    local icon = ({ up = "arrow", side = "equal", no = "close" })[verdict.verdict]
-    b.mark:SetTexture(ns.Kit.ICONS .. icon)
-    b.mark:SetVertexColor(Theme:Color(ns.Gear.Color(verdict.verdict)))
-    b.mark:Show()
-  elseif b.mark then
-    b.mark:Hide()
+  if verdict then
+    b.mark:SetTexture(ns.Kit.ICONS .. MARK_ICONS[verdict])
+    b.mark:SetVertexColor(Theme:Color(ns.Gear.Color(verdict)))
   end
-
-  -- tint: locked while moving (unusable gear gets the red tint later: needs a
-  -- tooltip check on this client)
-  if item.locked then b.tint:SetColorTexture(0, 0, 0, 0.55) end
-  b.tint:SetShown(item.locked == true)
+  b.mark:SetShown(verdict ~= nil)
 
   -- new: glow until hovered
-  setShown(b.glow, opts.markNew and opts.isNew or false)
-
-  b:SetAlpha(opts.dim and 0.25 or 1)
-  b:Show()
+  setShown(b.glow, new)
 end
 
 -- Empty slot / free-space tile look (no item).

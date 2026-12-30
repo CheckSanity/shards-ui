@@ -141,16 +141,20 @@ function M:CreateCopyButton()
   self.copyButton = b
 end
 
--- called every frame by M:Tick: the copy button follows hover / typing
+-- from M:Tick: the copy button and the eye follow hover / typing. True while one moves.
+local function follow(b, active, elapsed)
+  if not b then return false end
+  local want = (active or b:IsMouseOver()) and 1 or 0
+  local a = b:GetAlpha()
+  if a == want then return false end
+  a = want > a and math.min(1, a + elapsed * 6) or math.max(0, a - elapsed * 1.5)
+  b:SetAlpha(a)
+  return a ~= want
+end
+
 function M:UpdateButtons(elapsed)
-  for _, b in ipairs({ self.copyButton, self.pinButton }) do
-    local want = (self.dockActive or b:IsMouseOver()) and 1 or 0
-    local a = b:GetAlpha()
-    if a ~= want then
-      a = want > a and math.min(1, a + elapsed * 6) or math.max(0, a - elapsed * 1.5)
-      b:SetAlpha(a)
-    end
-  end
+  local copy = follow(self.copyButton, self.dockActive, elapsed)
+  return follow(self.pinButton, self.dockActive, elapsed) or copy
 end
 
 -- the eye: chat always shown, or fading when idle (shared, Core/Fade.lua);

@@ -194,6 +194,26 @@ end
 -- Rows
 --------------------------------------------------------------------------
 
+-- a font only when it is another one: setting it lays the text out again
+local function setFont(fs, weight, size)
+  local file = Theme:Font(weight)
+  if fs.fontFile == file and fs.fontSize == size then return end
+  fs.fontFile, fs.fontSize = file, size
+  fs:SetFont(file, size, "")
+end
+
+-- a row's note line, at x, y
+local function placeNote(r, x, y)
+  local note = r.note
+  if note.atX ~= x or note.atY ~= y then
+    note.atX, note.atY = x, y
+    note:ClearAllPoints()
+    note:SetPoint("TOPLEFT", x, -y)
+    note:SetPoint("RIGHT", -8, 0)
+  end
+  note:Show()
+end
+
 local function line(row, i)
   local l = row.lines[i]
   if l then return l end
@@ -261,8 +281,10 @@ function M:Row(i)
   r.map:SetPoint("RIGHT", r.pin, "LEFT", -2, 0)
   r.dir = act("arrow", "Direction", M.ToggleDirection)
   r.dir:SetPoint("RIGHT", r.map, "LEFT", -2, 0)
-  r:SetScript("OnEnter", function(self) self.hl:SetShown(M.frame.panel:GetAlpha() > 0.2) end)
-  r:SetScript("OnLeave", function(self) self.hl:Hide() end)
+  -- (what the pointer is on: M:Look)
+  local function look() M.lookIn = 0 end
+  r:SetScript("OnEnter", look)
+  r:SetScript("OnLeave", look)
   r:SetScript("OnClick", function(self, button) ns:SafeCall("QuestTracker:click", M.Click, M, self, button) end)
   rows[i] = r
   return r
@@ -368,9 +390,9 @@ function M:FillRow(r, q, mode)
   -- text size (setting): fonts and line heights grow together
   local d = TEXT_SIZES[self.db.textSize or "normal"] or 0
   local lineH, titleH = LINE_H + d, TITLE_H + d
-  r.level:SetFont(Theme:Font("semibold"), 11 + d, "")
-  r.right:SetFont(Theme:Font("medium"), 11 + d, "")
-  r.note:SetFont(Theme:Font("semibold"), 11.5 + d, "")
+  setFont(r.level, "semibold", 11 + d)
+  setFont(r.right, "medium", 11 + d)
+  setFont(r.note, "semibold", 11.5 + d)
   local lr, lg, lb = difficulty(q.level)
   if q.complete then lr, lg, lb = Theme:Color("success")
   elseif q.failed then lr, lg, lb = Theme:Color("danger") end
@@ -386,8 +408,7 @@ function M:FillRow(r, q, mode)
   else
     r.title:SetTextColor(Theme:Color("text"))
   end
-  r.title:SetFont(Theme:Font(mode == "compact" and not q.complete and "medium" or "semibold"), 12.5 + d, "")
-  r.arrow:Hide()
+  setFont(r.title, mode == "compact" and not q.complete and "medium" or "semibold", 12.5 + d)
   r.mode = mode
   local flashing = self.flash[q.id] and self.flash[q.id].untill > GetTime()
 
@@ -400,19 +421,13 @@ function M:FillRow(r, q, mode)
   r.bar:Hide(); r.barFill:Hide(); r.note:Hide()
 
   if q.complete then
-    r.note:ClearAllPoints()
-    r.note:SetPoint("TOPLEFT", 31, -y)
-    r.note:SetPoint("RIGHT", -8, 0)
     local who = turnInName(q.id)
     r.note:SetText(Theme:Escape("success") .. (who and (L.turnIn .. who) or L.ready) .. "|r")
-    r.note:Show()
+    placeNote(r, 31, y)
     y = y + lineH
   elseif q.failed then
-    r.note:ClearAllPoints()
-    r.note:SetPoint("TOPLEFT", 31, -y)
-    r.note:SetPoint("RIGHT", -8, 0)
     r.note:SetText(Theme:Escape("danger") .. L.failed .. "|r")
-    r.note:Show()
+    placeNote(r, 31, y)
     y = y + lineH
   elseif mode ~= "compact" then
     -- the bar is the whole quest: every objective's count added up (a done one counts in full)
@@ -425,16 +440,19 @@ function M:FillRow(r, q, mode)
     for _, ob in ipairs(q.objectives) do
       n = n + 1
       local l = line(r, n)
-      l.text:SetFont(Theme:Font("medium"), 11.5 + d, "")
-      l.count:SetFont(Theme:Font("medium"), 11.5 + d, "")
-      l.dot:ClearAllPoints()
-      l.dot:SetPoint("TOPLEFT", 33, -(y + 6 + d / 2))
+      setFont(l.text, "medium", 11.5 + d)
+      setFont(l.count, "medium", 11.5 + d)
+      if l.y ~= y or l.d ~= d then
+        l.y, l.d = y, d
+        l.dot:ClearAllPoints()
+        l.dot:SetPoint("TOPLEFT", 33, -(y + 6 + d / 2))
+        l.text:ClearAllPoints()
+        l.text:SetPoint("TOPLEFT", 44, -y)
+        l.text:SetPoint("RIGHT", l.count, "LEFT", -6, 0)
+        l.count:ClearAllPoints()
+        l.count:SetPoint("TOPRIGHT", -8, -y)
+      end
       l.dot:SetColorTexture(Theme:Color(ob.done and "success" or "textMuted"))
-      l.text:ClearAllPoints()
-      l.text:SetPoint("TOPLEFT", 44, -y)
-      l.text:SetPoint("RIGHT", l.count, "LEFT", -6, 0)
-      l.count:ClearAllPoints()
-      l.count:SetPoint("TOPRIGHT", -8, -y)
       local name = ob.need > 1 and ob.name or (ob.text or ob.name)
       l.text:SetText(name)
       l.count:SetText(ob.need > 1 and (ob.have .. "/" .. ob.need) or "")
@@ -462,11 +480,8 @@ function M:FillRow(r, q, mode)
       y = y + 8
     end
     if flashing then
-      r.note:ClearAllPoints()
-      r.note:SetPoint("TOPLEFT", 44, -y)
-      r.note:SetPoint("RIGHT", -8, 0)
       r.note:SetText(Theme:Escape("primary") .. self.flash[q.id].text .. "|r")
-      r.note:Show()
+      placeNote(r, 44, y)
       y = y + lineH
     end
   end
@@ -824,7 +839,7 @@ function M:Diff(list)
         if was and ob.have > was then
           self.flash[q.id] = { untill = GetTime() + FLASH, obj = i,
             text = "+" .. (ob.have - was) .. " " .. (ob.name ~= "" and ob.name or "") }
-          C_Timer.After(FLASH + 0.05, function() M:Refresh() end)
+          C_Timer.After(FLASH + 0.05, function() M:Refresh(true) end)
         end
       end
     end
@@ -878,7 +893,7 @@ function M:Refresh(keep)
     all = self:Order(self:Collect())
     self:Diff(all)
     self.list = all
-    self.readAt = GetTime()
+    self.readAt, self.moved = GetTime(), nil
   end
 
   -- which quests show
@@ -1025,6 +1040,8 @@ function M:Refresh(keep)
   f:SetHeight(self:PanelHeight())
   self:ScrollBy(0)
   f:SetShown(#all > 0)
+  self:PaintArrows() -- (the rows may show other quests now)
+  self.lookIn = 0
 
   local focus
   for _, q in ipairs(all) do if q.id == self.focusId then focus = q end end
@@ -1055,7 +1072,7 @@ function M:UpdateItem(q)
 end
 
 --------------------------------------------------------------------------
--- Every frame: hover panel, row actions, combat fade, timers, arrows
+-- Pointing at it, fading, timers, arrows. Every frame only what moves.
 --------------------------------------------------------------------------
 
 -- under the mouse (QuestTrackerPad.lua: or the pad is in it)
@@ -1077,7 +1094,7 @@ function M:Reorder()
 end
 
 -- once a second: you moved, timers ran. The log itself is read again when a
--- quest event says so, and now and then for marks the game moved
+-- quest event says so, and now and then on the move, for marks the game moved
 local READ_AGAIN = 10
 function M:TickList(hover)
   local list, now = self.list, GetTime()
@@ -1091,10 +1108,13 @@ function M:TickList(hover)
     if q.deadline or q.dist then need = true end
   end
   if not need then return end
-  local folded = self:Folded()
+  local folded, moved = self:Folded(), false
   if not hover then
-    if late or now - (self.readAt or 0) >= READ_AGAIN or not QD:Locate(list) then return self:Refresh() end
-    if self:Reorder() then return self:Refresh(true) end
+    local same
+    same, moved = QD:Locate(list)
+    self.moved = self.moved or moved
+    if late or not same or (self.moved and now - (self.readAt or 0) >= READ_AGAIN) then return self:Refresh() end
+    if moved and self:Reorder() then return self:Refresh(true) end
   end
   if folded then
     if timed then self:Refresh(true) end
@@ -1102,56 +1122,83 @@ function M:TickList(hover)
   end
   -- pointed at: only the countdowns move, so rows don't jump
   for _, r in ipairs(self.rows) do
-    if r:IsShown() and r.quest and (r.quest.deadline or not hover) then self:SetRight(r, r.quest, r.mode) end
+    if r:IsShown() and r.quest and (r.quest.deadline or moved) then self:SetRight(r, r.quest, r.mode) end
   end
+  self:PaintArrows()
+end
+
+-- the arrows turn with you
+function M:PaintArrows()
+  local facing = Plain(GetPlayerFacing())
+  self.facing = facing
+  for _, r in ipairs(self.rows) do
+    if r:IsShown() then
+      local on = facing and r.arrowOn and r ~= self.overRow
+      if on then r.arrow:SetRotation(r.quest.bearing - facing) end
+      r.arrow:SetShown(on and true or false)
+    end
+  end
+end
+
+-- a row's buttons, in place of its right side while the pointer is on it
+local function paintOver(r)
+  local over = r == M.overRow
+  r.actions:SetShown(over)
+  r.right:SetShown(not over)
+  if not over then r.hl:Hide() end
+end
+
+-- ten times a second: where the pointer is, and what should show because of it
+local LOOK = 0.1
+function M:Look()
+  local f = self.frame
+  -- the meter under it opened or folded
+  if not self:Folded() and math.abs(f:GetHeight() - self:PanelHeight()) > 1 then
+    f:SetHeight(self:PanelHeight())
+    self:ScrollBy(0)
+  end
+  local hover = self:Pointed()
+  self.hover = hover
+  self.panelWant = (hover or self.db.background == "always") and 1 or 0
+  local panel = f.panel:GetAlpha() > 0.2
+  f.thumb:SetShown(f.thumb.want and panel or false)
+  -- the shared idle rules (Core/Fade.lua): unpinned, faint "Fade after" s after you
+  -- last pointed at it or an objective moved
+  if hover or self:Flashing() then self.lastAwake = GetTime() end
+  local idle = self.db.fadeIdle ~= false and GetTime() - (self.lastAwake or 0) >= ns.Fade:Delay()
+  self.alphaWant = idle and math.min(1, ns.Fade:Alpha(self.db)) or 1
+  local over
+  if hover and f.sf:IsMouseOver() then
+    for _, r in ipairs(self.rows) do
+      if r:IsShown() and r:IsMouseOver() then over = r break end
+    end
+  end
+  local was = self.overRow
+  if over ~= was then
+    self.overRow = over
+    if was then paintOver(was) end
+    if over then paintOver(over) end
+    self:PaintArrows()
+  end
+  if over then over.hl:SetShown(panel) end
 end
 
 function M:Tick(elapsed)
   local f = self.frame
-  self.acc = (self.acc or 0) + elapsed
-  -- the meter under it opened or folded
-  self.heightWait = (self.heightWait or 0) + elapsed
-  if self.heightWait > 0.2 then
-    self.heightWait = 0
-    if not self:Folded() and math.abs(f:GetHeight() - self:PanelHeight()) > 1 then
-      f:SetHeight(self:PanelHeight())
-      self:ScrollBy(0)
-    end
+  self.lookIn = (self.lookIn or 0) - elapsed
+  if self.lookIn <= 0 then
+    self.lookIn = LOOK
+    self:Look()
   end
-  local hover = self:Pointed()
-  local a = f.panel:GetAlpha()
-  local want = (hover or self.db.background == "always") and 1 or 0
+  local a, want = f.panel:GetAlpha(), self.panelWant
   if a ~= want then f.panel:SetAlpha(want > a and math.min(1, a + elapsed * 6) or math.max(0, a - elapsed * 4)) end
-  f.thumb:SetShown(f.thumb.want and f.panel:GetAlpha() > 0.2 or false)
-  local alpha = 1
-  -- the shared idle rules (Core/Fade.lua): unpinned, faint "Fade after" s after you
-  -- last pointed at it or an objective moved
-  if hover or self:Flashing() then self.lastAwake = GetTime() end
-  if self.db.fadeIdle ~= false and GetTime() - (self.lastAwake or 0) >= ns.Fade:Delay() then
-    alpha = math.min(alpha, ns.Fade:Alpha(self.db))
-  end
-  local cur = f:GetAlpha()
-  if math.abs(cur - alpha) > 0.01 then f:SetAlpha(ns.Fade:Toward(cur, alpha, elapsed)) end
-  local facing = Plain(GetPlayerFacing and GetPlayerFacing())
-  for _, r in ipairs(self.rows) do
-    if r:IsShown() then
-      local over = hover and r:IsMouseOver()
-      over = over and f.sf:IsMouseOver()
-      r.actions:SetShown(over and true or false)
-      r.right:SetShown(not over)
-      r.hl:SetShown(over and f.panel:GetAlpha() > 0.2 or false)
-      -- the arrow turns with you, every frame
-      if over or not facing or not r.arrowOn then
-        r.arrow:Hide()
-      else
-        r.arrow:SetRotation(r.quest.bearing - facing)
-        r.arrow:Show()
-      end
-    end
-  end
+  a, want = f:GetAlpha(), self.alphaWant
+  if math.abs(a - want) > 0.01 then f:SetAlpha(ns.Fade:Toward(a, want, elapsed)) end
+  if Plain(GetPlayerFacing()) ~= self.facing then self:PaintArrows() end
+  self.acc = (self.acc or 0) + elapsed
   if self.acc > 1 then
     self.acc = 0
-    self:TickList(hover)
+    self:TickList(self.hover)
   end
 end
 
@@ -1180,6 +1227,15 @@ local function parkTracker(tracker)
   park()
 end
 
+-- Parked, Blizzard's tracker would still lay itself out for every quest event: its modules
+-- hear no more. Not the frame's own events: they put new quests on the list (auto-watch).
+local function silence(tracker)
+  if not tracker or not tracker.modules or tracker.shardsSilent then return end
+  tracker.shardsSilent = true
+  for _, module in ipairs(tracker.modules) do module:UnregisterAllEvents() end
+  hooksecurefunc(tracker, "AddModule", function(_, module) module:UnregisterAllEvents() end)
+end
+
 -- Questie builds its tracker in steps, some time after login: when it isn't
 -- there yet, wait for the function that makes it.
 local questieHooked
@@ -1197,6 +1253,7 @@ end
 function M:HideOthers()
   if self.db.hideBlizzard then
     parkTracker(_G.ObjectiveTrackerFrame or _G.QuestWatchFrame or _G.WatchFrame)
+    silence(_G.ObjectiveTrackerFrame)
   end
   if self.db.hideQuestie then parkQuestie() end
 end
@@ -1235,21 +1292,29 @@ function M:OnEnable()
     pcall(ev.RegisterEvent, ev, e)
   end
   ev:RegisterUnitEvent("UNIT_QUEST_LOG_CHANGED", "player")
-  local queued = false
+  -- these change what shows, not the quests: laid out from the last read
+  local KEEP = { PLAYER_REGEN_DISABLED = true, PLAYER_REGEN_ENABLED = true, ZONE_CHANGED = true }
+  local queued, read = false, false
   ev:SetScript("OnEvent", function(_, event)
+    if event == "ADDON_LOADED" then ns:SafeCall("QuestTracker:hide", self.HideOthers, self) return end
     if event == "PLAYER_REGEN_ENABLED" and self.itemPending ~= nil then self:UpdateItem(self.itemPending) end
     if event == "PLAYER_REGEN_ENABLED" then self.combatOpen = nil end
     -- the list changes shape in and out of combat: start at the top, not mid-scroll
     if (event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED") and self.frame then
       self.frame.sf:SetVerticalScroll(0)
     end
-    if event == "PLAYER_ENTERING_WORLD" or event == "ADDON_LOADED" then ns:SafeCall("QuestTracker:hide", self.HideOthers, self) end
     if event == "PLAYER_ENTERING_WORLD" then
+      ns:SafeCall("QuestTracker:hide", self.HideOthers, self)
       self.showOutside = nil -- a new place: dungeon quests only again
       ns:SafeCall("QuestTracker:place", self.PlaceUnderMinimap, self)
     end
+    read = read or not KEEP[event]
     if queued then return end
     queued = true
-    C_Timer.After(0.1, function() queued = false; ns:SafeCall("QuestTracker:refresh", M.Refresh, M) end)
+    C_Timer.After(0.1, function()
+      local keep = not read
+      queued, read = false, false
+      ns:SafeCall("QuestTracker:refresh", M.Refresh, M, keep)
+    end)
   end)
 end

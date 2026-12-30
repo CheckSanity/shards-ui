@@ -53,7 +53,8 @@ local function text(parent, size, weight, colorKey)
   return fs
 end
 
-local function badgesFor(parent, id)
+-- fixed: without the one for its state (Home's tiles show that themselves)
+local function badgesFor(parent, id, fixed)
   local entry = Catalogue:Get(id)
   local list = {}
   if entry.experimental then table.insert(list, Widgets:Badge(parent, "Experimental", "warning")) end
@@ -62,7 +63,7 @@ local function badgesFor(parent, id)
     local name = (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[entry.class]) or entry.class
     table.insert(list, Widgets:Badge(parent, name, "class", entry.class))
   end
-  local st = ns.Packs:ModuleState(id)
+  local st = not fixed and ns.Packs:ModuleState(id) or "on"
   if st ~= "on" and st ~= "off" then table.insert(list, Widgets:Badge(parent, STATE_TEXT[st], "warning")) end
   return list
 end
@@ -92,11 +93,62 @@ end
 -- Pages
 --------------------------------------------------------------------------
 
+-- builders[key](f) makes a page. f.Renew: the page is kept for good and filled again each time it is
+-- shown or rebuilt (Home, search); the others are thrown away and made anew.
 local builders = {}
 
 -- Home: tiles ----------------------------------------------------------------
 
 Config.filter = "all"
+
+local TILE_COLS, TILE_GAP, TILE_H = 3, 8, 112
+local TILE_W = math.floor((CONTENT_W - TILE_GAP * (TILE_COLS - 1)) / TILE_COLS)
+
+local function moduleTile(f, m)
+  local tile = CreateFrame("Button", nil, f)
+  tile:SetSize(TILE_W, TILE_H)
+  tile.bg = tex(tile, "BACKGROUND", "settingsRow")
+  tile.bg:SetAllPoints()
+  tile:SetScript("OnEnter", function(self) paint(self.bg, "settingsRowHover") end)
+  tile:SetScript("OnLeave", function(self) paint(self.bg, "settingsRow") end)
+  tile:SetScript("OnClick", function() Config:ShowPage(m.id) end)
+  local icon = tile:CreateTexture(nil, "ARTWORK")
+  icon:SetSize(28, 28)
+  icon:SetPoint("TOPLEFT", 12, -12)
+  icon:SetTexture(iconOf(m.id))
+  icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+  local name = text(tile, 13, "semibold")
+  name:SetPoint("LEFT", icon, "RIGHT", 10, 0)
+  name:SetText(m.label)
+  tile.switch = Widgets:Switch(tile, function() return ns:IsModuleEnabled(m.id) end,
+    function(v) ns:SetModuleEnabled(m.id, v, true); Config:RebuildPage("home") end, true)
+  tile.switch:SetPoint("TOPRIGHT", -12, -17)
+  local sum = text(tile, 12, "medium", "textMuted")
+  sum:SetPoint("TOPLEFT", 12, -48)
+  sum:SetWidth(TILE_W - 24)
+  sum:SetText(m.summary)
+  if sum.SetMaxLines then sum:SetMaxLines(2) end
+  local badges = badgesFor(tile, m.id, true)
+  local state = Widgets:Badge(tile, "", "warning")
+  table.insert(badges, state)
+  local prev
+  for _, b in ipairs(badges) do
+    if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("BOTTOMLEFT", 12, 10) end
+    prev = b
+  end
+  function tile:Renew()
+    local on = ns:IsModuleEnabled(m.id)
+    icon:SetDesaturated(not on)
+    icon:SetAlpha(on and 1 or 0.6)
+    name:SetTextColor(Theme:Color(on and "text" or "textSecondary"))
+    self.switch:Refresh()
+    local st = ns.Packs:ModuleState(m.id)
+    local word = st ~= "on" and st ~= "off" and STATE_TEXT[st] or nil
+    state:SetShown(word ~= nil)
+    if word then state:Set(word, "warning") end
+  end
+  return tile
+end
 
 builders.home = function(f)
   local title = text(f, 20, "semibold", "text")
@@ -110,67 +162,44 @@ builders.home = function(f)
     function() return Config.filter end, function(v) Config.filter = v; Config:RebuildPage("home") end)
   filter:SetPoint("TOPRIGHT", 0, -2)
 
-  local y = 26 + plain(desc:GetStringHeight()) + 20
-  local cols, gap = 3, 8
-  local tileW = math.floor((CONTENT_W - gap * (cols - 1)) / cols)
-  for _, cat in ipairs(Catalogue.categories) do
-    local list = {}
-    for _, m in ipairs(Catalogue.modules) do
-      if m.category == cat.key and Catalogue:IsOffered(m.id) then
-        local on = ns:IsModuleEnabled(m.id)
-        if Config.filter == "all" or (Config.filter == "on") == on then table.insert(list, m) end
-      end
-    end
-    if #list > 0 then
-      local head = text(f, 13, "semibold", "textSecondary")
-      head:SetPoint("TOPLEFT", 0, -y)
-      local label = cat.label
-      if cat.key == "class" then
-        label = (UnitClass("player")) or label
-      end
-      head:SetText(label)
-      y = y + 22
-      for i, m in ipairs(list) do
-        local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
-        local tile = CreateFrame("Button", nil, f)
-        tile:SetSize(tileW, 112)
-        tile:SetPoint("TOPLEFT", col * (tileW + gap), -(y + row * (112 + gap)))
-        tile.bg = tex(tile, "BACKGROUND", "settingsRow")
-        tile.bg:SetAllPoints()
-        tile:SetScript("OnEnter", function(self) paint(self.bg, "settingsRowHover") end)
-        tile:SetScript("OnLeave", function(self) paint(self.bg, "settingsRow") end)
-        tile:SetScript("OnClick", function() Config:ShowPage(m.id) end)
-        local on = ns:IsModuleEnabled(m.id)
-        local icon = tile:CreateTexture(nil, "ARTWORK")
-        icon:SetSize(28, 28)
-        icon:SetPoint("TOPLEFT", 12, -12)
-        icon:SetTexture(iconOf(m.id))
-        icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        icon:SetDesaturated(not on)
-        icon:SetAlpha(on and 1 or 0.6)
-        local name = text(tile, 13, "semibold", on and "text" or "textSecondary")
-        name:SetPoint("LEFT", icon, "RIGHT", 10, 0)
-        name:SetText(m.label)
-        local sw = Widgets:Switch(tile, function() return ns:IsModuleEnabled(m.id) end,
-          function(v) ns:SetModuleEnabled(m.id, v, true); Config:RebuildPage("home") end, true)
-        sw:SetPoint("TOPRIGHT", -12, -17)
-        tile.switch = sw
-        local sum = text(tile, 12, "medium", "textMuted")
-        sum:SetPoint("TOPLEFT", 12, -48)
-        sum:SetWidth(tileW - 24)
-        sum:SetText(m.summary)
-        if sum.SetMaxLines then sum:SetMaxLines(2) end
-        local bs = badgesFor(tile, m.id)
-        local prev
-        for _, b in ipairs(bs) do
-          if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0) else b:SetPoint("BOTTOMLEFT", 12, 10) end
-          prev = b
+  local top = 26 + plain(desc:GetStringHeight()) + 20
+  local heads, tiles = {}, {}
+  function f:Renew()
+    filter:Refresh()
+    local y = top
+    for _, cat in ipairs(Catalogue.categories) do
+      local n = 0
+      for _, m in ipairs(Catalogue.modules) do
+        if m.category == cat.key and Catalogue:IsOffered(m.id) then
+          local tile = tiles[m.id]
+          local show = Config.filter == "all" or (Config.filter == "on") == ns:IsModuleEnabled(m.id)
+          if show then
+            if not tile then
+              tile = moduleTile(self, m)
+              tiles[m.id] = tile
+            end
+            local col, row = n % TILE_COLS, math.floor(n / TILE_COLS)
+            tile:SetPoint("TOPLEFT", col * (TILE_W + TILE_GAP), -(y + 22 + row * (TILE_H + TILE_GAP)))
+            tile:Renew()
+            n = n + 1
+          end
+          if tile then tile:SetShown(show) end
         end
       end
-      y = y + math.ceil(#list / cols) * (112 + gap) + 14
+      local head = heads[cat.key]
+      if n > 0 then
+        if not head then
+          head = text(self, 13, "semibold", "textSecondary")
+          head:SetText(cat.key == "class" and (UnitClass("player")) or cat.label)
+          heads[cat.key] = head
+        end
+        head:SetPoint("TOPLEFT", 0, -y)
+        y = y + 22 + math.ceil(n / TILE_COLS) * (TILE_H + TILE_GAP) + 14
+      end
+      if head then head:SetShown(n > 0) end
     end
+    setHeight(self, y)
   end
-  setHeight(f, y)
 end
 
 -- Module page ----------------------------------------------------------------
@@ -387,6 +416,13 @@ StaticPopupDialogs["SHARDS_RESET_LAYOUT"] = {
   hideOnEscape = true,
 }
 
+-- hover darkness: every painted object again, when the slider has stood still for a moment
+local shadeTimer
+local function shadeSoon()
+  if shadeTimer then shadeTimer:Cancel() end
+  shadeTimer = C_Timer.NewTimer(0.3, function() Theme:Repaint() end)
+end
+
 General.settings = {
   { section = "Screen", desc = "Shards follows the game's Gamepad UI switch (Options > Gamepad). With a gamepad the layout is fixed and there are fewer settings." },
   { key = "padSize", pad = "own", type = "choice", label = "Screen size", only = "pad",
@@ -425,7 +461,7 @@ General.settings = {
   { key = "uiScale", pad = "own", type = "range", label = "UI scale", min = 40, max = 115, step = 1, unit = "%",
     desc = "Linked with the game's UI Scale (Options > Graphics). Below 64% Shards applies it itself. Desktop and each gamepad size keep their own.",
     get = function() return math.floor(ns.Scale:Get() * 100 + 0.5) end,
-    set = function(_, v) ns.Scale:Set(v / 100) end,
+    set = function(_, v) ns.Scale:Set(v / 100, true) end,
     isDefault = function() return ns.Scale:IsDefault() end,
     reset = function() ns.Scale:Reset() end },
 
@@ -452,7 +488,7 @@ General.settings = {
     desc = "How long chat, the quest list, loot and the meter wait with nothing going on (no hover, typing or news) before they fade. Buffs, action bars and your unit frame fade as soon as you leave them." },
   { key = "hoverShade", type = "range", label = "Hover darkness", default = 45, min = 0, max = 80, step = 5, unit = "%",
     desc = "How much darker a list row gets under the mouse: the loot feed, the loot window and the quest list.",
-    apply = function() Theme:Repaint() end },
+    apply = function() shadeSoon() end },
 
   { section = "Tooltips", desc = "How long the cursor rests on something before its tooltip opens. Once one is open, the next opens at once; Alt skips any wait. \"What a spell does\" applies to the tooltip on auras, action buttons, bag items and buff reminders." },
   { key = "tooltipDelayWorld", type = "choice", label = "Units and objects", default = "INSTANT",
@@ -874,50 +910,67 @@ function Config:SearchResults(q)
   return results
 end
 
+-- one result (reused from search to search)
+local function resultRow(f)
+  local b = CreateFrame("Button", nil, f)
+  b:SetWidth(CONTENT_W)
+  b.bg = tex(b, "BACKGROUND", "settingsRow")
+  b.bg:SetAllPoints()
+  local path = text(b, 11, "medium", "textMuted")
+  path:SetPoint("TOPLEFT", 14, -9)
+  local label = text(b, 13, "semibold", "text")
+  label:SetPoint("TOPLEFT", path, "BOTTOMLEFT", 0, -3)
+  local d = text(b, 12, "medium", "textMuted")
+  d:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -3)
+  d:SetWidth(CONTENT_W - 28)
+  local r
+  function b:Fill(result)
+    r = result
+    path:SetText(r.path)
+    label:SetText(r.label)
+    d:SetText(r.desc)
+    paint(self.bg, self:IsMouseOver() and "settingsRowHover" or "settingsRow")
+    local h = 9 + plain(path:GetStringHeight()) + 3 + plain(label:GetStringHeight()) + 12
+    if r.desc ~= "" then h = h + 3 + plain(d:GetStringHeight()) end
+    self:SetHeight(h)
+  end
+  b:SetScript("OnEnter", function(self) paint(self.bg, "settingsRowHover") end)
+  b:SetScript("OnLeave", function(self) paint(self.bg, "settingsRow") end)
+  b:SetScript("OnClick", function()
+    Config.searchBox:SetText("")
+    Config.searchBox:ClearFocus()
+    if r.layout and r.owner then
+      ns.EditMode:Enter(r.owner, r.layout) -- size and look: edited on the frame itself
+    else
+      Config:ShowPage(r.page, r.find)
+    end
+  end)
+  return b
+end
+
 builders.search = function(f)
-  local q = Config.query or ""
   local title = text(f, 20, "semibold", "text")
   title:SetPoint("TOPLEFT", 0, 0)
   title:SetText("Search")
-  local results = Config:SearchResults(q)
   local count = text(f, 12, "medium", "textMuted")
   count:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
-  count:SetText(#results > 0 and (#results .. " settings match \"" .. q .. "\"") or ("Nothing matches \"" .. q .. "\"."))
-  local y = 56
-  for i, r in ipairs(results) do
-    if i > 40 then break end
-    local b = CreateFrame("Button", nil, f)
-    b:SetPoint("TOPLEFT", 0, -y)
-    b:SetWidth(CONTENT_W)
-    b.bg = tex(b, "BACKGROUND", "settingsRow")
-    b.bg:SetAllPoints()
-    local path = text(b, 11, "medium", "textMuted")
-    path:SetPoint("TOPLEFT", 14, -9)
-    path:SetText(r.path)
-    local label = text(b, 13, "semibold", "text")
-    label:SetPoint("TOPLEFT", path, "BOTTOMLEFT", 0, -3)
-    label:SetText(r.label)
-    local d = text(b, 12, "medium", "textMuted")
-    d:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -3)
-    d:SetWidth(CONTENT_W - 28)
-    d:SetText(r.desc)
-    local h = 9 + plain(path:GetStringHeight()) + 3 + plain(label:GetStringHeight()) + 12
-    if r.desc ~= "" then h = h + 3 + plain(d:GetStringHeight()) end
-    b:SetHeight(h)
-    b:SetScript("OnEnter", function(self) paint(self.bg, "settingsRowHover") end)
-    b:SetScript("OnLeave", function(self) paint(self.bg, "settingsRow") end)
-    b:SetScript("OnClick", function()
-      Config.searchBox:SetText("")
-      Config.searchBox:ClearFocus()
-      if r.layout and r.owner then
-        ns.EditMode:Enter(r.owner, r.layout) -- size and look: edited on the frame itself
-      else
-        Config:ShowPage(r.page, r.find)
-      end
-    end)
-    y = y + h + 2
+  local rows = {}
+  function f:Renew()
+    local q = Config.query or ""
+    local results = Config:SearchResults(q)
+    count:SetText(#results > 0 and (#results .. " settings match \"" .. q .. "\"") or ("Nothing matches \"" .. q .. "\"."))
+    local y, shown = 56, math.min(#results, 40)
+    for i = 1, shown do
+      local b = rows[i] or resultRow(self)
+      rows[i] = b
+      b:SetPoint("TOPLEFT", 0, -y)
+      b:Fill(results[i])
+      b:Show()
+      y = y + b:GetHeight() + 2
+    end
+    for i = shown + 1, #rows do rows[i]:Hide() end
+    setHeight(self, y)
   end
-  setHeight(f, y)
 end
 
 --------------------------------------------------------------------------
@@ -947,8 +1000,14 @@ function Config:ShowPage(key, find)
   key = pageKey(key)
   if not (builders[key] or Catalogue:Get(key)) then key = "home" end
   if self.current and self.pages[self.current] then self.pages[self.current]:Hide() end
-  local f = self.pages[key] or self:BuildPage(key)
+  local cached = self.pages[key]
+  local f = cached or self:BuildPage(key)
   self.current = key
+  if f.Renew then
+    ns:SafeCall("config:" .. key, f.Renew, f)
+  elseif cached and f.schemaPage then
+    f.schemaPage:Refresh() -- a value may have changed elsewhere since
+  end
   self.frame.scroll:SetScrollChild(f)
   f:Show()
   self.frame.scroll:SetVerticalScroll(0)
@@ -968,7 +1027,7 @@ end
 function Config:RebuildPage(key)
   key = pageKey(key)
   local f = self.pages[key]
-  if f then
+  if f and not f.Renew then
     f:Hide()
     f:SetParent(nil)
     self.pages[key] = nil
@@ -984,10 +1043,10 @@ function Config:RebuildPage(key)
   end
 end
 
--- every cached page goes (after a module switch, badges and cards change)
+-- every cached page goes (another profile)
 function Config:RebuildAll()
   for key, f in pairs(self.pages) do
-    if key ~= self.current then f:Hide(); f:SetParent(nil); self.pages[key] = nil end
+    if key ~= self.current and not f.Renew then f:Hide(); f:SetParent(nil); self.pages[key] = nil end
   end
   if self.current then self:RebuildPage(self.current) end
 end
@@ -1184,11 +1243,16 @@ function Config:Create()
   search:SetScript("OnTextChanged", function(self, user)
     local q = strtrim(self:GetText() or "")
     self.ph:SetShown(q == "" and not self:HasFocus())
+    if self.timer then self.timer:Cancel(); self.timer = nil end
     if not user then return end
     if #q >= 2 then
-      Config.query = q
-      Config:RebuildPage("search")
-      if Config.current ~= "search" then Config:ShowPage("search") end
+      -- when the typing pauses, not at every letter
+      self.timer = C_Timer.NewTimer(0.15, function()
+        self.timer = nil
+        if not Config.frame:IsShown() then return end
+        Config.query = q
+        Config:ShowPage("search")
+      end)
     elseif Config.current == "search" then
       Config:ShowPage(Config.lastPage or "home")
     end
@@ -1271,12 +1335,12 @@ ns:RegisterCallback("RELOAD_PENDING", Config, function()
   if Config.bannerDismissed and Config.bannerDismissed ~= ns.Reload:Count() then Config.bannerDismissed = nil end
   Config:UpdateBanner()
 end)
-ns:RegisterCallback("MODULE_TOGGLED", Config, function()
+ns:RegisterCallback("MODULE_TOGGLED", Config, function(_, _, id)
   if not Config.frame then return end
   Config:RefreshSidebar()
-  -- cached pages show module state: drop them (the visible one is rebuilt by its caller)
+  -- its page shows its state: drop it (the visible one is rebuilt by its caller), and those that aren't a module's
   for key, f in pairs(Config.pages) do
-    if key ~= Config.current then f:Hide(); f:SetParent(nil); Config.pages[key] = nil end
+    if key ~= Config.current and not f.Renew and (key == id or not Catalogue:Get(key)) then f:Hide(); f:SetParent(nil); Config.pages[key] = nil end
   end
 end)
 ns:RegisterCallback("PROFILES_CHANGED", Config, function()

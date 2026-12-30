@@ -44,13 +44,25 @@ function Scale:Apply()
   end)
 end
 
--- Set from Shards' config: store it, mirror it into the game's setting.
-function Scale:Set(value)
+-- Set from Shards' config: store it, mirror it into the game's setting. later: a slider on its
+-- way, applied when it has stood still for a moment (each time lays out the whole interface).
+function Scale:Set(value, later)
   value = math.max(self.MIN, math.min(self.MAX, value))
   local g = general()
   g.useCustomScale = true
   g.uiScale = value
+  if self.timer then self.timer:Cancel(); self.timer = nil end
+  if not later then return self:Write() end
+  self.timer = C_Timer.NewTimer(0.3, function()
+    self.timer = nil
+    self:Write()
+  end)
+end
+
+function Scale:Write()
   ns:RunAfterCombat(function()
+    if not self:IsOverridden() then return end -- given back to the game meanwhile
+    local value = general().uiScale
     local cvarValue = math.max(self.GAME_MIN, math.min(self.GAME_MAX, value))
     self.lastCVar = cvarValue -- so our own write isn't mistaken for the user moving the game slider
     self.synced = true

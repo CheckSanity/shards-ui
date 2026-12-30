@@ -277,14 +277,24 @@ local function quickRow()
   return row
 end
 
+-- is one of these another than last time? (kept in store)
+local function differs(store, ...)
+  local other = false
+  for i = 1, select("#", ...) do
+    local v = select(i, ...)
+    if IsSecret(v) then v = "?" elseif v == nil then v = false end
+    if store[i] ~= v then store[i], other = v, true end
+  end
+  return other
+end
+
 -- what the row shows: drawn again when it changes ("/g " typed, another tab, a group joined)
-local function quickSig()
+local quickShown = {}
+local function quickChanged()
   local box = eb()
-  if not box then return "" end
-  local function word(v) return IsSecret(v) and "?" or tostring(v) end
-  return table.concat({ word(box:GetAttribute("chatType")), word(box:GetAttribute("channelTarget")),
-    word(box:GetAttribute("tellTarget")), word(M.lastWhisper and M.lastWhisper[1]),
-    word(IsInGroup()), word(IsInRaid()), word(IsInGuild()) }, "\1")
+  if not box then return false end
+  return differs(quickShown, box:GetAttribute("chatType"), box:GetAttribute("channelTarget"),
+    box:GetAttribute("tellTarget"), M.lastWhisper and M.lastWhisper[1], IsInGroup(), IsInRaid(), IsInGuild())
 end
 
 -- where to talk: the menu's choices as keys, three in a row
@@ -315,7 +325,7 @@ function fill()
   else
     local lang = LAYOUTS[M.db.padLang] and M.db.padLang or "en"
     local layout = kb.symbols and LAYOUTS.symbols or LAYOUTS[lang]
-    kb.quickSig = quickSig()
+    quickChanged() -- (it is drawn as of now)
     r = r + 1
     fillRow(r, y, STRIP, quickRow())
     y = y + STRIP + GAP
@@ -609,6 +619,7 @@ function M:PadPose(text)
     if kb and currentKey() then currentKey():SetKitFocus(false) end
   end
   self.posed = text
+  self:Wake()
 end
 
 -- really open: only the player can close it (B)
@@ -759,6 +770,8 @@ function M:PadTextSizes()
   end
 end
 
+local legendShown = {} -- what the legend was drawn for (drawLegend)
+
 local function setOpen(frame)
   local was = M.padOpen
   -- the chat or another window, never both
@@ -789,12 +802,16 @@ local function setOpen(frame)
       kb:Show()
     else
       setKeyboard(false)
-      kb.shift, kb.row, kb.col, kb.legendSig = 0, HOME, 1, nil
+      kb.shift, kb.row, kb.col = 0, HOME, 1
       kb:Hide()
       M.typedByHand, M.touchHold, M.touchAt, M.draft, M.closeAsked = nil, nil, nil, nil, nil
       -- closed without the focus: empty, as when Blizzard closes it
       local box = was.editBox
       if box and not box:HasFocus() then box:SetText("") end
+      -- the scroll glyph is shared by every window: given back
+      if M.padHintHidden and _G.GamepadScrollBarHint then _G.GamepadScrollBarHint:SetAlpha(1) end
+      M.padHintHidden = nil
+      wipe(legendShown)
     end
   end
 end
@@ -838,12 +855,9 @@ local function dressBox(box, strata)
 end
 
 local function drawLegend()
-  local list = legend()
-  local sig = ""
-  for _, e in ipairs(list) do sig = sig .. e[1] .. e[2] end
-  if sig ~= kb.legendSig then
-    kb.legendSig = sig
-    kb.legend:Set(list)
+  local mine = M.posed ~= nil or ns.Pad:HasFocus(M.padOpen) and true or false
+  if differs(legendShown, mine, kb.on, kb.view, kb.shift == 2, kb.paged, suggesting() and true or false) then
+    kb.legend:Set(legend())
   end
 end
 
@@ -862,7 +876,7 @@ local function drawPose()
   drawLegend()
 end
 
--- every frame, from M:Tick
+-- from M:Tick: every frame while the chat is open
 function M:PadTick()
   if not self.padHolder then return end
   -- the bars were built or resized, or the UI scale or the screen changed
@@ -905,7 +919,7 @@ function M:PadTick()
   local on = self.db.padKeyboard ~= false and not self.typedByHand and not frame.isGamepadMenuOpen
     and (not InCombatLockdown() or self.touched)
   setKeyboard(on and true or false)
-  if kb.on and kb.view == "keys" and kb.quickSig ~= quickSig() then fill() end
+  if kb.on and kb.view == "keys" and quickChanged() then fill() end
   -- the marked key: only while the chat has the pad
   local held = ns.Pad.held
   if focused and kb.on then
@@ -918,14 +932,6 @@ function M:PadTick()
   if _G.GamepadScrollBarHint then _G.GamepadScrollBarHint:SetAlpha(0) end
   self.padHintHidden = true
   drawLegend()
-end
-
--- the glyph is shared by every window: given back when the chat closes
-local function returnHint()
-  if M.padHintHidden and not M.padOpen then
-    M.padHintHidden = nil
-    if _G.GamepadScrollBarHint then _G.GamepadScrollBarHint:SetAlpha(1) end
-  end
 end
 
 -- the panel's outline at rest: what the loot feed sits on, open or not
@@ -965,8 +971,6 @@ function M:PadSetup()
 
   applyStyle()
   self:ApplyPadLayout()
-  local closer = CreateFrame("Frame")
-  closer:SetScript("OnUpdate", returnHint)
   local press = CreateFrame("Frame")
   press:RegisterEvent("GLOBAL_MOUSE_DOWN")
   press:RegisterEvent("PLAYER_REGEN_DISABLED")
@@ -1022,7 +1026,7 @@ end
 local tick = M.Tick
 function M:Tick(elapsed)
   self:PadTick()
-  tick(self, elapsed)
+  return tick(self, elapsed) or self.padOpen ~= nil or self.posed ~= nil
 end
 
 -- copy and the eye are for the mouse: they'd sit on the tabs' row for nothing
@@ -1039,8 +1043,13 @@ end
 
 local keepFonts = M.KeepFonts
 function M:KeepFonts()
-  if self.padOpen then return self:ApplyFonts() end -- (the size at rest isn't what shows now)
-  keepFonts(self)
+  if not self.padOpen then return keepFonts(self) end
+  -- the size at rest isn't what shows now
+  local want = openSizes().lines
+  for frame, state in pairs(self.frames) do
+    local _, size = frame:GetFont()
+    if state.docked and size and math.abs(size - want) > 0.5 then return self:PadTextSizes() end
+  end
 end
 
 -- another width: the tabs may come or go with it

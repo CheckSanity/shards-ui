@@ -170,7 +170,7 @@ function M:PadTab(step)
   self.filter = FILTERS[(at - 1 + step) % #FILTERS + 1]
   self.padQuest, self.scrollY = nil, 0
   self.walk:Reset()
-  self:RenderList()
+  self:RenderList(true)
 end
 
 --------------------------------------------------------------------------

@@ -7,6 +7,7 @@ local addonName, ns = ...
 --   local page = ns.ConfigPage:Build(owner, schema, parent, width)
 --   page:Layout() -> height     (rows shown by show() may change it)
 --   page:Refresh()              re-read every value
+--   page:Soon()                 the same once, on the next frame: however many changes came
 --
 -- owner: a module, or a table with .name and .db (General, Advanced).
 -- parent.stacked (a small screen): a row's text takes the whole width and a wide
@@ -26,7 +27,7 @@ local function controlFor(owner, row, parent, page)
   local function get(key) return Settings:Get(owner, row, key) end
   local function set(v, key)
     Settings:Set(owner, row, v, key)
-    page:Refresh()
+    page:Soon()
   end
   local t = row.type
   if t == "toggle" then
@@ -61,7 +62,7 @@ local function controlFor(owner, row, parent, page)
   elseif t == "button" then
     local b = Kit:Button(parent, row.button or row.label, row.variant or "secondary", function()
       if row.func then ns:SafeCall(owner.name .. ":" .. (row.button or "button"), row.func, owner) end
-      page:Refresh()
+      page:Soon()
     end)
     function b:Refresh() end
     function b:SetActive(v) self:SetEnabled(v) end
@@ -108,7 +109,7 @@ local function padRow(page, f, owner, row)
           for _, o in ipairs(Settings:Options(owner, row)) do
             items[#items + 1] = { text = o[2], checked = Settings:Get(owner, row) == o[1], func = function()
               Settings:Set(owner, row, o[1])
-              page:Refresh()
+              page:Soon()
             end }
           end
           Kit:Menu(control, items, { width = 180 })
@@ -164,7 +165,7 @@ local function buildRow(page, owner, row, section)
   if row.type ~= "button" and row.type ~= "note" then
     f.reset = Kit:Button(f, "Reset", "ghost", function()
       Settings:Reset(owner, row)
-      page:Refresh()
+      page:Soon()
     end, RESET_W)
     if f.below then f.reset:SetPoint("BOTTOMRIGHT", -6, 12) else f.reset:SetPoint("RIGHT", -6, 0) end
   end
@@ -246,7 +247,7 @@ local function buildHeader(page, owner, section)
   f.desc:SetText(section.desc or "")
   if section.toggle then
     f.switch = Widgets:Switch(page.frame, function() return Settings:Get(owner, section, section.toggle) end,
-      function(v) Settings:Set(owner, section, v, section.toggle); page:Refresh() end)
+      function(v) Settings:Set(owner, section, v, section.toggle); page:Soon() end)
     f.switch:SetParent(f)
     f.switch:SetPoint("TOPRIGHT", -6, 0)
   end
@@ -325,14 +326,19 @@ local function visible(owner, spec)
   return not spec.show or spec.show(owner) ~= false
 end
 
+local function isUp(page, it)
+  return visible(page.owner, it.section) and (it.kind ~= "row" or visible(page.owner, it.row))
+    and not (it.row and it.row.advanced and not page.advanced)
+end
+
 -- place everything top to bottom; returns the height
 function Mixin_:Layout()
   local y, prevKind = 0, nil
   local head = 0 -- the pad on a section's first row: its title shows too
   local width = self.width
   for _, it in ipairs(self.items) do
-    local show = visible(self.owner, it.section) and (it.kind ~= "row" or visible(self.owner, it.row))
-      and not (it.row and it.row.advanced and not self.advanced)
+    local show = isUp(self, it)
+    it.up = show
     it.frame:SetShown(show)
     if show then
       if it.kind == "header" then
@@ -351,6 +357,7 @@ function Mixin_:Layout()
       y = y + plain(it.frame:GetHeight())
       prevKind = it.kind
       local h = plain(it.frame:GetHeight())
+      it.tall = h
       if it.kind == "row" then it.frame.padMargin = math.max(26, head + 12) end
       head = it.kind == "header" and h or 0
     end
@@ -370,10 +377,30 @@ function Mixin_:HasAdvanced()
   return false
 end
 
+-- the same rows are up and every drawn block is as tall as when it was placed
+function Mixin_:IsPlaced()
+  if not self.height then return false end
+  for _, it in ipairs(self.items) do
+    if isUp(self, it) ~= it.up then return false end
+    if it.up and it.kind == "block" and plain(it.frame:GetHeight()) ~= it.tall then return false end
+  end
+  return true
+end
+
+function Mixin_:Soon()
+  if self.due then return end
+  self.due = true
+  C_Timer.After(0, function()
+    if self.due then ns:SafeCall("Page:refresh", self.Refresh, self) end
+  end)
+end
+
 function Mixin_:Refresh()
+  self.due = nil
   for _, it in ipairs(self.items) do
     if it.frame.Refresh then it.frame:Refresh() end
   end
+  if self:IsPlaced() then return end
   local h = self.height
   self:Layout()
   if self.onResize and h ~= self.height then self.onResize(self.height) end

@@ -927,9 +927,11 @@ function Window:Refresh()
     end
   end
 
-  -- hide last layout
-  for _, b in ipairs(self.shown) do b:Hide() end
-  wipe(self.shown)
+  -- the tiles of the last layout: those still in use stay up, the rest go at the end
+  local before = self.shown
+  self.shown = {}
+  self.layoutGen = (self.layoutGen or 0) + 1
+  local gen = self.layoutGen
   for _, h in ipairs(self.headers) do h:Hide() end
 
   local size, cols = db.slotSize, db.columns
@@ -937,7 +939,8 @@ function Window:Refresh()
   local width = cols * step - GAP
   local COL_GAP = 18
   local offlineIndex, headerIndex = 0, 0
-  local tileOpts = { size = size, showItemLevel = db.showItemLevel, markNew = db.markNew }
+  local tileOpts = { size = size, showItemLevel = db.showItemLevel, markNew = db.markNew,
+    noChip = db.showMarks == false, noCoin = db.junkCoin == false }
 
   -- pass 1: measure every section (and the free-space block)
   local normal = space[0] or { free = 0, total = 0 }
@@ -994,8 +997,13 @@ function Window:Refresh()
   local x, y, wrap = 0, 0, cols
   local function place(b, i)
     local col, row = (i - 1) % wrap, math.floor((i - 1) / wrap)
-    b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", self.content, "TOPLEFT", x + col * step, -(y + row * step))
+    local px, py = x + col * step, -(y + row * step)
+    if b.placedX ~= px or b.placedY ~= py then
+      b.placedX, b.placedY = px, py
+      b:ClearAllPoints()
+      b:SetPoint("TOPLEFT", self.content, "TOPLEFT", px, py)
+    end
+    b.layoutGen = gen
     table.insert(self.shown, b)
   end
 
@@ -1068,14 +1076,13 @@ function Window:Refresh()
             tileOpts.isNew = item.isNew
             tileOpts.dim = not Inventory.Matches(item, self.query)
             ItemTile.Set(b, item, tileOpts)
-            if db.showMarks == false then b.chip:Hide(); b.chipBg:Hide() end
-            if db.junkCoin == false then b.coin:Hide() end
             place(b, i)
           end
         end
       end
     end
   end
+  for _, b in ipairs(before) do if b.layoutGen ~= gen then b:Hide() end end
   local contentWidth = two and (width * 2 + COL_GAP) or width
 
   -- footer: free space per bag kind
@@ -1388,6 +1395,34 @@ function Window:UpdateCooldowns()
   end
 end
 
+-- an item was picked up or put down: only its tile changes. A swap or a sale brings
+-- BAG_UPDATE_DELAYED too.
+function M:UpdateLock(bag, slot)
+  if not slot then return end -- one you wear
+  for _, w in ipairs({ self.bags, self.bank }) do
+    local holder = w:IsShown() and not w:IsOffline() and w.holders[bag]
+    local b = holder and holder.tiles[slot]
+    local item = b and b:IsShown() and b.shItem
+    if item and item.bag == bag and item.slot == slot then
+      local info = C_Container.GetContainerItemInfo(bag, slot)
+      item.locked = info and Plain(info.isLocked) and true or false
+      ItemTile.SetLocked(b, item.locked)
+    end
+  end
+end
+
+-- is an item on screen still waiting for its name?
+function M:Awaits(itemID)
+  for _, w in ipairs({ self.bags, self.bank }) do
+    if w:IsShown() then
+      for _, item in ipairs(w.items or {}) do
+        if item.pending and item.itemID == itemID then return true end
+      end
+    end
+  end
+  return false
+end
+
 function M:QueueRefresh(delay)
   if self.refreshQueued then return end
   self.refreshQueued = true
@@ -1539,7 +1574,7 @@ end
 -- Events
 --------------------------------------------------------------------------
 
-function M:OnEvent(event, arg1)
+function M:OnEvent(event, arg1, arg2)
   if event == "BAG_UPDATE_DELAYED" and not Inventory.IsSeeded() then
     -- container info can be empty at login: the first full update seeds "New"
     self:PrebuildTiles()
@@ -1554,13 +1589,14 @@ function M:OnEvent(event, arg1)
     end
     return
   end
-  if event == "BAG_UPDATE_DELAYED" or event == "ITEM_LOCK_CHANGED" or event == "BAG_CONTAINER_UPDATE"
+  if event == "ITEM_LOCK_CHANGED" then return self:UpdateLock(arg1, arg2) end
+  if event == "BAG_UPDATE_DELAYED" or event == "BAG_CONTAINER_UPDATE"
       or event == "PLAYERBANKSLOTS_CHANGED"
       or event == "BANK_TABS_CHANGED" or event == "BANK_TAB_SETTINGS_UPDATED"
       or event == "PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED" then
     self:QueueRefresh()
   elseif event == "GET_ITEM_INFO_RECEIVED" then
-    self:QueueRefresh(0.3)
+    if arg2 and self:Awaits(arg1) then self:QueueRefresh(0.3) end
   elseif event == "PLAYER_MONEY" then
     Inventory.SaveMoney()
     if self.bags:IsShown() then self.bags:UpdateHeader() end

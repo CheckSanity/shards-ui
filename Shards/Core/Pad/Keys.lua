@@ -7,7 +7,8 @@ local Pad = ns.Pad
 local Keys = {}
 Pad.Keys = Keys
 
-local owner, bindSig, lastClaim -- the frame the bindings are on, what is bound, when a lost key was taken back
+local owner, lastClaim -- the frame the bindings are on, when a lost key was taken back
+local bound = {}       -- [key] = the action it is bound to
 local function bindOwner()
   owner = owner or CreateFrame("Frame")
   return owner
@@ -35,15 +36,19 @@ local function keyButton(key)
   b:SetScript("OnClick", function(_, _, down)
     local fn
     if down == false then fn = keyReleases[key] else fn = keyHandlers[key] end
-    if fn then ns:SafeCall("Pad:key " .. key, fn, key) end
+    if fn then
+      ns:SafeCall("Pad:key " .. key, fn, key)
+      Pad:Changed() -- the hints may say something else now
+    end
   end)
   keyButtons[key] = b
   return b
 end
 
 function Keys:Bind(frame, cur)
+  if InCombatLockdown() then return end
   local want
-  if frame and not InCombatLockdown() then
+  if frame then
     local opts = Pad.Windows.Opts(frame)
     for key, s in pairs(opts.secure or {}) do
       -- target(cur): the secure button to click, when it isn't the element itself
@@ -67,34 +72,35 @@ function Keys:Bind(frame, cur)
       end
     end
   end
-  local sig = want and frame and tostring(frame) or ""
-  for key, v in pairs(want or {}) do sig = sig .. key .. v[1] .. v[2] end
-  if InCombatLockdown() then return end
+  local owner = bindOwner()
+  -- only the keys that differ: a frame of our own, nothing else of ours is on it
+  for key in pairs(bound) do
+    if not (want and want[key]) then
+      SetOverrideBinding(owner, true, key, nil)
+      bound[key] = nil
+    end
+  end
   -- Blizzard re-applies its binding stack on focus changes and wins a key
   -- both bind (the latest binding wins): a key of ours it took is set again,
   -- at most four times a second. Only the keys we want: B and the rest stay
   -- Blizzard's own.
-  local lost = false
+  local claim = not lastClaim or GetTime() - lastClaim >= 0.25
   for key, v in pairs(want or {}) do
-    if GetBindingAction and GetBindingAction(key, true) ~= ("CLICK " .. v[1] .. ":" .. v[2]) then lost = true end
-  end
-  if sig == bindSig and not lost then return end
-  if sig == bindSig and lost then
-    if lastClaim and GetTime() - lastClaim < 0.25 then return end
-    lastClaim = GetTime()
-  end
-  local owner = bindOwner()
-  ClearOverrideBindings(owner) -- a frame of our own: nothing else of ours is on it
-  bindSig = sig
-  if want then
-    for key, v in pairs(want) do SetOverrideBindingClick(owner, true, key, v[1], v[2]) end
+    local action = "CLICK " .. v[1] .. ":" .. v[2]
+    local lost = bound[key] == action and GetBindingAction(key, true) ~= action
+    if bound[key] ~= action or (lost and claim) then
+      if lost then lastClaim = GetTime() end
+      SetOverrideBinding(owner, true, key, nil)
+      SetOverrideBindingClick(owner, true, key, v[1], v[2])
+      bound[key] = action
+    end
   end
 end
 
 -- combat starts: last chance before lockdown
 function Keys:Clear()
   if owner then ClearOverrideBindings(owner) end
-  bindSig = nil
+  wipe(bound)
 end
 
 -- A pet spell's auto-cast from a pad key: turning it is the game's to do, so a

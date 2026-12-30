@@ -153,8 +153,9 @@ end
 
 local bar, sigShown
 
--- the bar for the window in focus (nil: none), up to date
+-- the bar for the window in focus (nil: none), up to date. Hints.holding: a held key's bar is filling
 function Hints:Show(frame, cur)
+  self.holding = false
   if not bar then
     if not frame then return end
     bar = buildHintBar()
@@ -196,6 +197,7 @@ function Hints:Show(frame, cur)
     else bar:SetPoint("TOP", frame, "BOTTOM", 0, -8) end
   end
   local held = opts.progress and opts.progress()
+  self.holding = held ~= nil
   bar.fill:SetShown(held ~= nil)
   if held then bar.fill:SetWidth(math.max(1, bar:GetWidth() * held)) end
   bar:Show()

@@ -271,14 +271,19 @@ end
 -- Setup
 --------------------------------------------------------------------------
 
+-- it listens only while player cards are on
+function M:ApplyPlayers()
+  local f = self.playersFrame
+  if not f then return end
+  f:UnregisterAllEvents()
+  if self.db.playerTips == false then return end
+  for _, e in ipairs(CHAT_EVENTS) do pcall(f.RegisterEvent, f, e) end
+  for _, e in ipairs({ "WHO_LIST_UPDATE", "CHAT_MSG_SYSTEM", "UPDATE_MOUSEOVER_UNIT", "PLAYER_TARGET_CHANGED",
+    "NAME_PLATE_UNIT_ADDED" }) do f:RegisterEvent(e) end
+end
+
 function M:SetupPlayers()
   local f = CreateFrame("Frame")
-  for _, e in ipairs(CHAT_EVENTS) do pcall(f.RegisterEvent, f, e) end
-  pcall(f.RegisterEvent, f, "WHO_LIST_UPDATE")
-  pcall(f.RegisterEvent, f, "CHAT_MSG_SYSTEM")
-  pcall(f.RegisterEvent, f, "UPDATE_MOUSEOVER_UNIT")
-  pcall(f.RegisterEvent, f, "PLAYER_TARGET_CHANGED")
-  pcall(f.RegisterEvent, f, "NAME_PLATE_UNIT_ADDED")
   -- the who list is read only after a /who went out (shift-click, /who,
   -- the Who window), so older results never look fresh
   local sentAt -- when the last /who went out; answers count for 5 s
@@ -287,7 +292,6 @@ function M:SetupPlayers()
   elseif SendWho then hooksecurefunc("SendWho", sent) end
   local function waiting() return sentAt and GetTime() - sentAt < 5 end
   f:SetScript("OnEvent", function(_, event, a1, a2, ...)
-    if self.db.playerTips == false then return end
     if event == "WHO_LIST_UPDATE" then
       if waiting() then sentAt = nil; fromWho() end
     elseif event == "CHAT_MSG_SYSTEM" then
@@ -306,6 +310,7 @@ function M:SetupPlayers()
     end
   end)
   self.playersFrame = f
+  self:ApplyPlayers()
   self:SetupWhoEcho()
 end
 

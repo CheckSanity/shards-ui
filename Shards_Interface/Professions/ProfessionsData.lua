@@ -40,6 +40,44 @@ D.call = call
 local TS = function() return C_TradeSkillUI end
 
 --------------------------------------------------------------------------
+-- What was worked out already, kept until the game says it changed (D:Watch)
+--------------------------------------------------------------------------
+
+local counts = { [true] = {}, [false] = {} } -- [profession open][recipe] = how many you can make
+local shopping  -- D:Shopping
+local listed    -- D:List
+local recipeIndex -- [recipe] = { recipe, line } of every saved profession
+local fixed = {} -- [recipe] = its record: name, reagents and result never change
+local waiting = {} -- [item] = true: its name was asked for and isn't here yet; false: it failed
+
+local function bagsChanged()
+  wipe(counts[true]); wipe(counts[false])
+  shopping = nil
+end
+
+-- fn(what): "bags" (what you can make changed), "item" (an item someone waited for is here)
+local watchers
+function D:Watch(fn)
+  if watchers then table.insert(watchers, fn) return end
+  watchers = { fn }
+  local ev = CreateFrame("Frame")
+  for _, e in ipairs({ "BAG_UPDATE_DELAYED", "GET_ITEM_INFO_RECEIVED", "SKILL_LINES_CHANGED", "SPELLS_CHANGED" }) do
+    ev:RegisterEvent(e)
+  end
+  ev:SetScript("OnEvent", function(_, e, itemID, success)
+    if e == "SKILL_LINES_CHANGED" or e == "SPELLS_CHANGED" then listed = nil return end
+    if e == "BAG_UPDATE_DELAYED" then
+      bagsChanged()
+    else
+      if not waiting[itemID] then return end
+      waiting[itemID] = not success and false or nil -- (one that fails isn't asked for again)
+      if not success then return end
+    end
+    for _, w in ipairs(watchers) do ns:SafeCall("Professions:watch", w, e == "BAG_UPDATE_DELAYED" and "bags" or "item") end
+  end)
+end
+
+--------------------------------------------------------------------------
 -- Saved data
 --------------------------------------------------------------------------
 
@@ -81,7 +119,12 @@ end
 --------------------------------------------------------------------------
 
 function D:ItemName(itemID)
-  return (call(C_Item.GetItemNameByID, itemID))
+  local name = call(C_Item.GetItemNameByID, itemID)
+  if not name and waiting[itemID] == nil then
+    waiting[itemID] = true
+    C_Item.GetItemInfo(itemID) -- asks the game for it: GET_ITEM_INFO_RECEIVED
+  end
+  return name
 end
 
 function D:ItemIcon(itemID)
@@ -95,6 +138,7 @@ end
 -- nil until the game has loaded the item
 function D:ItemLink(itemID)
   local _, link = call(C_Item.GetItemInfo, itemID)
+  if not link and waiting[itemID] == nil then waiting[itemID] = true end
   return link
 end
 
@@ -143,6 +187,7 @@ function D:PickupSpell(s)
 end
 
 function D:List()
+  if listed then return listed end
   local out = {}
   if type(GetProfessions) ~= "function" then return out end
   -- every return (call() keeps only four): prim1, prim2, then secondaries
@@ -165,6 +210,7 @@ function D:List()
       end
     end
   end
+  if watchers then listed = out end
   return out
 end
 
@@ -220,6 +266,23 @@ local function reagentsOf(recipeID)
   return uses, s
 end
 
+-- a recipe's record; made once, its changing parts are filled in by ReadOpen
+local function recordOf(id, info)
+  local r = fixed[id]
+  if r then return r end
+  local uses, s = reagentsOf(id)
+  local out = s and s.outputItemID
+  if not out then
+    local o = call(TS().GetRecipeOutputItemData, id)
+    out = o and o.itemID
+  end
+  r = { id = id, name = info.name, icon = info.icon, cat = categoryName(info.categoryID),
+    trivial = Plain(info.maxTrivialLevel), out = out, qmin = s and s.quantityMin, uses = uses,
+    enchant = info.isEnchantingRecipe or nil }
+  if s and #uses > 0 and (info.name or "") ~= "" then fixed[id] = r end -- (else not loaded yet)
+  return r
+end
+
 function D:ReadOpen()
   local cur = self:Current()
   if not cur then return nil end
@@ -231,15 +294,9 @@ function D:ReadOpen()
   for _, id in ipairs(ids) do
     local info = call(ts.GetRecipeInfo, id)
     if info and info.learned and not info.isDummyRecipe and not info.isSalvageRecipe and not info.isGatheringRecipe then
-      local uses, s = reagentsOf(id)
-      local out = s and s.outputItemID
-      if not out then
-        local o = call(ts.GetRecipeOutputItemData, id)
-        out = o and o.itemID
-      end
-      table.insert(recipes, { id = id, name = info.name, icon = info.icon, cat = categoryName(info.categoryID),
-        diff = info.relativeDifficulty, trivial = Plain(info.maxTrivialLevel), ups = Plain(info.numSkillUps),
-        out = out, qmin = s and s.quantityMin, uses = uses, enchant = info.isEnchantingRecipe or nil })
+      local r = recordOf(id, info)
+      r.diff, r.ups = info.relativeDifficulty, Plain(info.numSkillUps)
+      table.insert(recipes, r)
       local cd = Plain(call(ts.GetRecipeCooldown, id))
       if cd and cd > 0 then cooldowns[id] = now + cd end
     end
@@ -254,30 +311,45 @@ function D:ReadOpen()
     end
     p.recipes, p.cooldowns = recipes, cooldowns
   end
+  recipeIndex = nil
+  bagsChanged()
   return cur, recipes
 end
 
 -- a saved recipe by id (any profession of yours)
 function D:Recipe(id)
-  local me = self:Store()
-  for line, p in pairs(me and me.profs or {}) do
-    for _, r in ipairs(p.recipes or {}) do
-      if r.id == id then return r, line end
+  if not recipeIndex then
+    recipeIndex = {}
+    local me = self:Store()
+    for line, p in pairs(me and me.profs or {}) do
+      for _, r in ipairs(p.recipes or {}) do recipeIndex[r.id] = { r, line } end
     end
   end
+  local e = recipeIndex[id]
+  if e then return e[1], e[2] end
 end
 
 -- how many you can make now: the game's count for the open profession,
 -- else worked out from your bags
-function D:Craftable(r, isOpen)
+local function craftable(r, isOpen)
   if isOpen then
     local n = Plain(call(TS().GetCraftableCount, r.id))
     if n then return n end
   end
   if not r.uses or #r.uses == 0 then return 0 end
   local n = math.huge
-  for _, u in ipairs(r.uses) do n = math.min(n, math.floor(self:Bags(u[1]) / u[2])) end
+  for _, u in ipairs(r.uses) do n = math.min(n, math.floor(D:Bags(u[1]) / u[2])) end
   return n == math.huge and 0 or n
+end
+
+function D:Craftable(r, isOpen)
+  local known = counts[isOpen and true or false]
+  local n = known[r.id]
+  if not n then
+    n = craftable(r, isOpen)
+    if watchers then known[r.id] = n end
+  end
+  return n
 end
 
 -- seconds left on a recipe's cooldown (live when open, else saved)
@@ -311,6 +383,7 @@ function D:Queue()
 end
 
 function D:QueueAdd(id, line, n)
+  shopping = nil
   local q = self:Queue()
   for _, e in ipairs(q) do
     if e.id == id then e.n = e.n + (n or 1); return end
@@ -319,12 +392,14 @@ function D:QueueAdd(id, line, n)
 end
 
 function D:QueueRemove(id)
+  shopping = nil
   local q = self:Queue()
   for i = #q, 1, -1 do if q[i].id == id then table.remove(q, i) end end
 end
 
 -- one cast of a queued recipe landed
 function D:QueueDone(id, n)
+  shopping = nil
   local q = self:Queue()
   for i = #q, 1, -1 do
     if q[i].id == id then
@@ -335,11 +410,15 @@ function D:QueueDone(id, n)
   end
 end
 
-function D:QueueClear() wipe(self:Queue()) end
+function D:QueueClear()
+  shopping = nil
+  wipe(self:Queue())
+end
 
 -- every reagent the queue needs: { itemID, need, have, missing, bank, alt }
 -- (still missing first)
 function D:Shopping()
+  if shopping then return shopping end
   local need, order = {}, {}
   for _, e in ipairs(self:Queue()) do
     local r = self:Recipe(e.id)
@@ -359,6 +438,7 @@ function D:Shopping()
     if (a.missing > 0) ~= (b.missing > 0) then return a.missing > 0 end
     return false
   end)
+  if watchers then shopping = list end
   return list
 end
 

@@ -181,6 +181,7 @@ function M:BuildPanel(wm)
   p:SetScript("OnHide", function()
     M.pageId = nil
     M:ClearHighlight()
+    M:UpdateTicker()
   end)
 
   for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "SUPER_TRACKING_CHANGED",
@@ -210,7 +211,7 @@ function M:BuildPanel(wm)
 end
 
 function M:QueueRefresh()
-  if self.refreshQueued then return end
+  if self.refreshQueued or not (self.panel and self.panel:IsVisible()) then return end -- (shown, it reads the log)
   self.refreshQueued = true
   C_Timer.After(0.05, function()
     M.refreshQueued = nil
@@ -263,7 +264,7 @@ function M:BuildList(p)
     local t = b:GetText() or ""
     hint:SetShown(t == "")
     M.search = t ~= "" and t:lower() or nil
-    M:RenderList()
+    M:RenderList(true)
   end)
   box:SetScript("OnEscapePressed", function(b) b:SetText(""); b:ClearFocus() end)
   box:SetScript("OnEnterPressed", function(b) b:ClearFocus() end)
@@ -281,7 +282,7 @@ function M:BuildList(p)
   for _, key in ipairs({ "all", "ready", "here", "group" }) do
     local b = Kit:Button(list, L[key], "secondary", function()
       M.filter = key
-      M:RenderList()
+      M:RenderList(true)
     end)
     b:SetHeight(CHIP_H)
     if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0)
@@ -345,16 +346,16 @@ function M:SortMenu(owner)
   local db = self.db
   local function opt(key, text)
     return { text = text, checked = function() return db.sort == key end,
-      func = function() db.sort = key; M:RenderList() end }
+      func = function() db.sort = key; M:RenderList(true) end }
   end
   Kit:Menu(owner, {
     { text = L.sortBy, isTitle = true },
     opt("zone", L.zone), opt("level", L.level),
     { divider = true },
     { text = "Ready to turn in first", checked = function() return db.readyFirst end,
-      func = function() db.readyFirst = not db.readyFirst; M:RenderList() end, keepOpen = true },
+      func = function() db.readyFirst = not db.readyFirst; M:RenderList(true) end, keepOpen = true },
     { text = "Quest levels", checked = function() return db.levels end,
-      func = function() db.levels = not db.levels; M:RenderList() end, keepOpen = true },
+      func = function() db.levels = not db.levels; M:RenderList(true) end, keepOpen = true },
   }, { anchor = "BOTTOMLEFT", relPoint = "TOPLEFT", y = 2, width = 190 })
 end
 
@@ -386,7 +387,7 @@ function M:Header(i)
   h:SetScript("OnClick", function(s)
     if not s.zone then return end
     M.db.collapsed[s.zone] = not M.db.collapsed[s.zone] or nil
-    M:RenderList()
+    M:RenderList(true)
   end)
   h.padShape, h.padClip = "row", true
   h.padActions = function(s)
@@ -546,7 +547,7 @@ function M:Passes(q, zone)
   return true
 end
 
--- keep: the quests read last time, laid out again (the pad moved to a row)
+-- keep: the quests read last time, laid out again (another filter or order, the pad moved to a row)
 function M:RenderList(keep)
   if not self.list then return end
   self.list:Show()

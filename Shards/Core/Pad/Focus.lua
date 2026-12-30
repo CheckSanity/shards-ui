@@ -31,6 +31,7 @@ function Pad:Hold(widget)
     local enter = widget.padEnter or widget:GetScript("OnEnter")
     if enter then pcall(enter, widget) end
   end
+  self:Changed()
 end
 
 -- the element the pad is on: a window's held one, else SmartNavigation's
@@ -165,6 +166,7 @@ end
 -- in a scrolled list carry theirs (padClip: the list clips it); anything
 -- else, Blizzard's buttons included, gets one of ours laid over it.
 local markers = setmetatable({}, { __mode = "k" })
+local lit = {} -- those on the screen now: one in, one or two fading out
 
 local function markerFor(w)
   local mk = markers[w]
@@ -200,6 +202,7 @@ function Focus:Mark(cur)
   if ringFor then
     local mk = markerFor(ringFor)
     mk.host:Show()
+    lit[ringFor] = mk
   end
 end
 
@@ -215,21 +218,25 @@ end
 local function glide(elapsed)
   local target = state.ringTarget
   local busy = false
-  for w, mk in pairs(markers) do
+  for w, mk in pairs(lit) do
     local host = mk.host
-    if host:IsShown() then
-      local on = w == target and w:IsVisible()
-      if on then
-        local disabled = w.IsEnabled and not w:IsEnabled()
-        mk:SetState(GetCursorInfo() and "holding" or disabled and "disabled" or "focus")
-      end
-      local a = host:GetAlpha()
-      -- the element itself gone (its window closed, a list scrolled it away):
-      -- its marker goes at once, no fade left hanging in the air
-      if not w:IsVisible() then a = 0 end
-      if on then a = math.min(1, a + elapsed / FADE_IN) else a = math.max(0, a - elapsed / FADE_OUT) end
-      host:SetAlpha(a)
-      if a == 0 and not on then host:Hide() else busy = true end
+    local on = w == target and w:IsVisible()
+    if on then
+      local disabled = w.IsEnabled and not w:IsEnabled()
+      mk:SetState(GetCursorInfo() and "holding" or disabled and "disabled" or "focus")
+    end
+    local was = host:GetAlpha()
+    local a = was
+    -- the element itself gone (its window closed, a list scrolled it away):
+    -- its marker goes at once, no fade left hanging in the air
+    if not w:IsVisible() then a = 0 end
+    if on then a = math.min(1, a + elapsed / FADE_IN) else a = math.max(0, a - elapsed / FADE_OUT) end
+    if a ~= was then host:SetAlpha(a) end
+    if a == 0 and w ~= target then
+      host:Hide()
+      lit[w] = nil
+    else
+      busy = true
     end
   end
   state.ringBusy = busy
@@ -278,12 +285,13 @@ local function winGlide(elapsed)
   for win, g in pairs(glows) do
     if g:IsShown() then
       local want = (win == target and win:IsVisible()) and 1 or 0
-      local a = g:GetAlpha()
+      local was = g:GetAlpha()
+      local a = was
       -- the window closed: its glow goes with it, at once
       if not win:IsVisible() then a = 0 end
       if want > a then a = math.min(1, a + elapsed / WIN_FADE_IN)
       elseif want < a then a = math.max(0, a - elapsed / WIN_FADE_OUT) end
-      g:SetAlpha(a)
+      if a ~= was then g:SetAlpha(a) end
       if a == 0 and want == 0 then g:Hide() else busy = true end
     end
   end
@@ -292,6 +300,11 @@ end
 
 -- the window the glow goes to (nil: none)
 function Focus:SetWindow(win) state.winTarget = win end
+
+-- something is lit or still fading
+function Focus:Busy()
+  return (state.ringTarget or state.winTarget or state.ringBusy or state.winBusy) and true or false
+end
 
 -- every frame: a new focus is seen at once and the markers fade smoothly
 function Focus:Update(cur, elapsed)

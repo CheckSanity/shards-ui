@@ -391,7 +391,7 @@ local STEPS = {
       y = y + 10 + cards(f, y, {
         { "fade", "Fade when idle (recommended)", "Only what is going on stays bright" },
         { "shown", "Always shown", "Everything stays bright" },
-      }, 2, 50, seeing, function(v) see(v); Setup:RefreshStep() end)
+      }, 2, 50, seeing, function(v) see(v); Setup:RefreshSoon() end)
       return y + rows(f, y, SEE)
     end,
     summary = function()
@@ -766,6 +766,16 @@ function Setup:RefreshStep()
   for _, fn in ipairs(self.content and self.content.refreshers or {}) do fn() end
 end
 
+-- the same once, on the next frame: a card may set several rows
+function Setup:RefreshSoon()
+  if self.due then return end
+  self.due = true
+  C_Timer.After(0, function()
+    self.due = nil
+    if self.frame and self.frame:IsShown() then ns:SafeCall("Setup:refresh", self.RefreshStep, self) end
+  end)
+end
+
 function Setup:Next()
   local step = self.list[self.at]
   if step.key == "done" then return self:Finish() end
@@ -903,7 +913,7 @@ end
 
 -- a switch flipped: the cards above it follow
 ns:RegisterCallback("SETTING_CHANGED", Setup, function()
-  if Setup.frame and Setup.frame:IsShown() then Setup:RefreshStep() end
+  if Setup.frame and Setup.frame:IsShown() then Setup:RefreshSoon() end
 end)
 
 ns:RegisterEvent("PLAYER_REGEN_DISABLED", Setup, function()
