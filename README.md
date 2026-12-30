@@ -3,8 +3,9 @@
 
 # Shards UI
 
-**One calm interface for World of Warcraft.** Frames, bars, bags, chat, quests and windows share one look, fade when nothing is
-going on, and work with a mouse, a gamepad or a handheld. One download, no other addons needed.
+**Shards UI replaces the interface of World of Warcraft, and much of what you would otherwise install one by one is already in it:**
+sorted bags, the banks of your other characters, click casting, gear comparison, nameplates, a crafting queue, fishing and more. It all shares one look and works with a
+mouse, a gamepad or a handheld. Any part can be switched off, and the game's own comes back.
 
 [Install](#install) · [What it does](#what-it-does) · [Gamepad and handheld](#gamepad-and-handheld) ·
 [Report a problem](#something-is-broken) · [Help out](#help-the-project) · [What changed](CHANGELOG.md)
@@ -14,72 +15,96 @@ going on, and work with a mouse, a gamepad or a handheld. One download, no other
 > This is an early version: expect rough edges, and please tell us about them.
 
 <!-- shot: desktop-party | Shards UI in a five-player group -->
-![Shards UI in a five-player group](store/shots/01-desktop-party.jpg)
 
 ## What it does
 
-### Fighting
+### Choose how it looks
 
-- Player, target, focus, pet, party and raid frames, with incoming heals and debuffs you can remove
-- Click casting on group frames: mouse buttons, wheel, Shift, Ctrl and Alt
-- Action bars in five layouts, with drawers for what you rarely press. Your spells and key bindings carry over
-- Nameplates, cast bars, combat text, a damage meter and reminders for missing buffs
+Two skins: Old bronze, with worn metal around bars and buttons, and Simple, flat and plain. Three sets of fonts go with either.
 
-<!-- shot: desktop-raid | Raid frames for 20 players and the damage meter -->
-![Raid frames for 20 players and the damage meter](store/shots/03-desktop-raid.jpg)
-<!-- shot: desktop-plates | Nameplates: the target stands out -->
-![Nameplates: the target stands out](store/shots/10-desktop-plates.png)
+<!-- shot: skins | The two skins side by side -->
 
-### Items
+### Arrange it your way
 
-- One bag window sorted by category, with search such as `boe`, `epic+` or `ilvl>60`
-- Your bank and your other characters' bags, to look at from anywhere
-- Item tooltips that say whether something is an upgrade for you
-- A loot feed, compact roll cards, junk selling and repair
+Five action bar layouts, with drawers for what you rarely press. The party as a column or a row above your bars, the raid at the side or in the
+middle. Move any frame in Edit Mode. Your spells and key bindings carry over.
 
-<!-- shot: desktop-bags | The bag window, sorted by category -->
-![The bag window, sorted by category](store/shots/07-desktop-bags.jpg)
-<!-- shot: desktop-loot | The loot feed and roll cards -->
-![The loot feed and roll cards](store/shots/11-desktop-loot.png)
+<!-- shot: bars | The five action bar layouts -->
+<!-- shot: groups | Party and raid in different places -->
 
-### Quests, spells and professions
+### Click casting
 
-- Quest windows, a tracker that puts the nearest quest first, and a world map with your quests beside it
-- Every spell on one list, with what is missing from your bars or still on an old rank
-- All professions in one window, with a crafting queue and its shopping list
+Cast on a party member by clicking their frame: mouse buttons, the wheel or keys of your choice, with Shift, Ctrl and Alt. It uses your highest rank
+unless you pick one. Priests, druids, paladins and shamans can start from a suggested set.
+
+<!-- shot: desktop-clickcast | The click casting page -->
+
+### Bags, banks and all your characters
+
+One window sorted by category, with search such as `boe`, `epic+` or `ilvl>60`. Look into your bank and your other characters' bags from anywhere. An
+item's tooltip says how many you have and who has them.
+
+<!-- shot: bank | Bags and bank, away from the bank -->
+<!-- shot: characters | All your characters and their gold -->
+
+### Is it better than mine?
+
+Gear is compared with what you wear, slot by slot, for your class and role: in tooltips, loot, rolls, quest rewards and the character window.
+
+<!-- shot: desktop-itemtip | An item compared with the one you wear -->
+
+### Character and inspect
+
+Your items by name, with what needs repair and what has something better in your bags. Inspect someone and their gear and talents open in
+the same window, beside your own numbers.
+
+<!-- shot: desktop-character | The character window -->
+<!-- shot: desktop-inspect | Inspecting another player -->
+
+### Professions
+
+All of them in one window. Queue what you want to make, and the shopping list follows you to merchants and the Auction House.
+
+<!-- shot: desktop-professions | Professions and the crafting queue -->
+<!-- shot: desktop-auction | The shopping list at the Auction House -->
+
+### Map and quests
+
+Your quests and the page of each one are beside the map. The tracker on the screen puts the nearest quest first.
 
 <!-- shot: desktop-map | The world map with the quest list -->
-<!-- shot: desktop-spellbook | The spellbook -->
-<!-- shot: desktop-professions | Professions and the crafting queue -->
 
-### Quiet when you are
+### Buff reminders
 
-Chat, quest list, loot, meter and your own frame fade after a few seconds of nothing, and come back when you need them. Or
-switch the fading off.
+Missing buffs, forms, poisons, pet and reagents show as icons. Click one to cast it.
 
-<!-- shot: desktop-quiet | The same screen when nothing is going on -->
-![The same screen when nothing is going on](store/shots/04-desktop-quiet.jpg)
+<!-- shot: desktop-buffs | Buff reminders -->
+
+### And the rest
+
+- **Frames:** player, target, focus, pet, party and raid, with incoming heals and debuffs you can remove; cast bars, breath bar, your buffs
+- **Fighting:** nameplates, a damage meter, combat text, stance, pet and totem bars, a hawk tracker for hunters
+- **Items:** a loot feed and compact roll cards, fast looting, junk selling and repair, merchants on one list, a mailbox with previews
+- **Fishing:** cast it and your best pole goes on; stop, and your weapons return
+- **Spells:** a spellbook on one list, with what is missing from your bars or still on an old rank; trainers with what it all costs
+- **Chat and people:** short channel tags, mentions, links and copying, speech bubbles, emotes with icons, a friends window
+- **The rest:** minimap, tooltips, quest and dialogue windows, a strip at the top with your experience and the game menu, settings you can export and import
 
 ### Only what you like
 
-Every part has its own switch. Turn one off and the game's own comes back. Parts you don't use aren't loaded.
+Every part has its own switch. Turn one off and the game's own comes back. Parts you don't use aren't loaded. The HUD can fade while nothing is going on, or stay as it is.
 
 <!-- shot: desktop-settings | The settings window -->
-![The settings window](store/shots/15-desktop-settings.jpg)
 
 ## Gamepad and handheld
 
 Turn on the game's own **Gamepad UI** (Options > Gamepad) and Shards UI changes with it: gamepad bars and rings, windows you walk
-with the D-pad, hints for the buttons. **A** acts, **B** goes back. Pick your screen size (monitor, laptop or handheld) and
-each has sizes made for it.
+with the D-pad, hints for the buttons, letters on the screen for the chat. **A** acts, **B** goes back. Pick your screen size (monitor, laptop or handheld) and each has
+sizes made for it.
 
 <!-- shot: handheld-party | Shards UI on a handheld -->
-![Shards UI on a handheld](store/shots/02-handheld-party.png)
 <!-- shot: handheld-bags | Bags on a handheld -->
-![Bags on a handheld](store/shots/05-handheld-bags.png)
 <!-- shot: handheld-chat | Writing in the chat with the on-screen keyboard -->
-![Writing in the chat with the on-screen keyboard](store/shots/06-handheld-chat.png)
-<!-- shot: handheld-wheel | The menu wheel -->
 
 ## Install
 

@@ -187,7 +187,7 @@ local settings = {
     desc = "Who gets a thin power bar in a raid.",
     options = { { "healers", "Healers" }, { "mana", "Mana users" }, { "none", "Nobody" } } },
   { key = "raidValue", type = "choice", label = "Health text", default = "none",
-    desc = "Numbers on raid tiles. None keeps them calm; the bar says enough.",
+    desc = "Numbers on raid tiles. None leaves only the bar.",
     options = { { "none", "None" }, { "deficit", "Missing" }, { "percent", "Percent" } } },
   { key = "raidHighlight", type = "choice", label = "Class colour", default = "strip",
     desc = "Strip: a thin class-coloured edge and the name in class colour. Name: only the name. None: white names.",

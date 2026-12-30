@@ -1,39 +1,93 @@
 ![Shards UI](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/art/banner.png)
 
-**Shards UI replaces the whole interface with one calm, matching set.** Frames, bars, bags, chat, quests and windows share
-one look, fade when nothing is going on, and work with a mouse, a gamepad or a handheld. One download, no other addons needed.
+**Shards UI replaces the interface of World of Warcraft, and much of what you would otherwise install one by one is already in it:**
+sorted bags, the banks of your other characters, click casting, gear comparison, nameplates, a crafting queue, fishing and more. It all shares one look and works with a
+mouse, a gamepad or a handheld. Any part can be switched off, and the game's own comes back.
 
 > **For the Forever client (interface 16001).** Retail and other Classic versions are not supported yet.
 > This is an early version: please [report what breaks](https://github.com/CheckSanity/shards-ui/issues/new/choose).
 
-## What you get
+![Shards UI in a five-player group](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/01-desktop-party.jpg)
 
-**Fighting**
-- Player, target, focus, pet, party and raid frames, with incoming heals and debuffs you can remove
-- Click casting on group frames
-- Action bars in five layouts, with drawers for what you rarely press. Your spells and key bindings carry over
-- Nameplates, cast bars, combat text, a damage meter and reminders for missing buffs
+## Choose how it looks
 
-**Items**
-- One bag window sorted by category, with search such as `boe`, `epic+` or `ilvl>60`
-- Your bank and your other characters' bags, to look at from anywhere
-- Item tooltips that say whether something is an upgrade for you
-- A loot feed, compact roll cards, junk selling and repair
+Two skins: Old bronze, with worn metal around bars and buttons, and Simple, flat and plain. Three sets of fonts go with either.
 
-**The world**
-- Quest windows, a quest tracker that puts the nearest quest first, and a world map with your quests beside it
-- Spellbook, trainers, professions with a crafting queue and shopping list, character window, mailbox
-- Chat, tooltips, minimap, and a thin strip at the top with your experience and the game menu
+![The two skins side by side](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/02-skins.jpg)
+
+## Arrange it your way
+
+Five action bar layouts, with drawers for what you rarely press. The party as a column or a row above your bars, the raid at the side or in the
+middle. Move any frame in Edit Mode. Your spells and key bindings carry over.
+
+![The five action bar layouts](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/03-bars.jpg)
+
+## Click casting
+
+Cast on a party member by clicking their frame: mouse buttons, the wheel or keys of your choice, with Shift, Ctrl and Alt. It uses your highest rank
+unless you pick one. Priests, druids, paladins and shamans can start from a suggested set.
+
+![The click casting page](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/04-desktop-clickcast.png)
+
+## Bags, banks and all your characters
+
+One window sorted by category, with search such as `boe`, `epic+` or `ilvl>60`. Look into your bank and your other characters' bags from anywhere. An
+item's tooltip says how many you have and who has them.
+
+![Bags and bank, away from the bank](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/06-bank.jpg)
+
+## Is it better than mine?
+
+Gear is compared with what you wear, slot by slot, for your class and role: in tooltips, loot, rolls, quest rewards and the character window.
+
+![An item compared with the one you wear](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/08-desktop-itemtip.png)
+
+## Character and inspect
+
+Your items by name, with what needs repair and what has something better in your bags. Inspect someone and their gear and talents open in
+the same window, beside your own numbers.
+
+![The character window](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/15-desktop-character.jpg)
+
+## Professions
+
+All of them in one window. Queue what you want to make, and the shopping list follows you to merchants and the Auction House.
+
+![Professions and the crafting queue](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/13-desktop-professions.jpg)
+
+## Map and quests
+
+Your quests and the page of each one are beside the map. The tracker on the screen puts the nearest quest first.
+
+![The world map with the quest list](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/17-desktop-map.jpg)
+
+## Buff reminders
+
+Missing buffs, forms, poisons, pet and reagents show as icons. Click one to cast it.
+
+![Buff reminders](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/18-desktop-buffs.png)
+
+## And the rest
+
+- **Frames:** player, target, focus, pet, party and raid, with incoming heals and debuffs you can remove; cast bars, breath bar, your buffs
+- **Fighting:** nameplates, a damage meter, combat text, stance, pet and totem bars, a hawk tracker for hunters
+- **Items:** a loot feed and compact roll cards, fast looting, junk selling and repair, merchants on one list, a mailbox with previews
+- **Fishing:** cast it and your best pole goes on; stop, and your weapons return
+- **Spells:** a spellbook on one list, with what is missing from your bars or still on an old rank; trainers with what it all costs
+- **Chat and people:** short channel tags, mentions, links and copying, speech bubbles, emotes with icons, a friends window
+- **The rest:** minimap, tooltips, quest and dialogue windows, a strip at the top with your experience and the game menu, settings you can export and import
 
 ## Gamepad and handheld
 
-Turn on the game's own **Gamepad UI** (Options > Gamepad) and Shards UI changes with it: gamepad bars and rings, windows you
-walk with the D-pad, button hints where you need them. Pick your screen size (monitor, laptop or handheld) and each gets
-sizes made for it. On a handheld that means larger text and fewer things on the screen.
+Turn on the game's own **Gamepad UI** (Options > Gamepad) and Shards UI changes with it: gamepad bars and rings, windows you walk
+with the D-pad, hints for the buttons, letters on the screen for the chat. **A** acts, **B** goes back. Pick your screen size (monitor, laptop or handheld) and each has
+sizes made for it.
+
+![Shards UI on a handheld](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/09-handheld-party.png)
 
 ## Use only what you like
 
-Every part has its own switch. Turn one off and the game's own comes back. Parts you don't use aren't loaded.
+Every part has its own switch. Turn one off and the game's own comes back. Parts you don't use aren't loaded. The HUD can fade while nothing is going on, or stay as it is.
 
 ## Getting started
 

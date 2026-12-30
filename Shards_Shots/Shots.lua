@@ -51,8 +51,48 @@ local ALTS = {
   { "Brannoc", "WARRIOR", 60, 8421375 }, { "Sylvi", "HUNTER", 58, 3127040 }, { "Morwen", "WARLOCK", 41, 912300 },
 }
 
+-- A low character has empty bars and bags: examples are drawn over them. Nothing is put on a bar, in a bag or in a binding.
+-- Spells for the empty buttons (any rank: only the picture counts), then potions and food for what is left
+local SPELLS = {
+  WARRIOR = { 78, 100, 772, 6343, 1715, 7384, 5308, 6572, 845, 1680, 20252, 6552, 72, 7386, 871, 1719, 20230, 18499, 5246, 6673, 1160, 676, 2565, 355 },
+  PALADIN = { 635, 19750, 20271, 853, 633, 642, 1022, 1044, 4987, 7328, 26573, 879, 2812, 24275, 20473, 19740, 19742, 20217, 465, 7294, 25780, 6940, 20066, 19752 },
+  HUNTER = { 75, 3044, 1978, 5116, 2643, 19434, 1130, 2973, 1495, 2974, 5384, 1499, 13795, 13813, 13809, 3045, 1513, 19503, 1510, 136, 982, 19577, 13165, 5118 },
+  ROGUE = { 1752, 2098, 53, 1784, 921, 6770, 1766, 1776, 5171, 5277, 2983, 1856, 408, 1833, 703, 8676, 16511, 1943, 8647, 2094, 1725, 13750, 13877, 1804 },
+  PRIEST = { 2061, 2060, 139, 17, 585, 589, 8092, 15407, 596, 527, 528, 2006, 8122, 586, 14914, 2944, 15487, 10060, 1243, 588, 6346, 605, 453, 724 },
+  SHAMAN = { 331, 8004, 1064, 403, 421, 8042, 8050, 8056, 17364, 324, 2645, 2484, 8143, 8177, 5394, 5675, 8071, 8075, 370, 526, 2008, 20608, 8017, 16166 },
+  MAGE = { 133, 116, 5143, 2136, 122, 120, 1449, 1953, 118, 2139, 10, 2120, 11366, 11113, 45438, 12051, 1459, 168, 543, 130, 475, 1463, 5504, 587 },
+  WARLOCK = { 686, 172, 348, 980, 689, 1120, 5782, 5676, 1454, 6353, 5740, 1949, 17962, 6789, 5484, 18220, 702, 603, 755, 710, 706, 698, 20707, 6229 },
+  DRUID = { 5176, 8921, 774, 8936, 5185, 740, 339, 2912, 5570, 20484, 29166, 18562, 1126, 467, 2782, 2893, 5487, 768, 783, 5215, 1822, 22568, 6807, 779 },
+}
+local SUPPLIES = { 13446, 13444, 13452, 9206, 14530, 13931, 8766, 8932, 6948, 13461, 13457, 12662 }
+
+local BAGS = { -- item, count
+  { 12640, 1 }, { 5193, 1 }, { 12590, 1 }, { 13931, 20 }, { 8766, 20 }, { 8932, 12 }, { 13446, 5 }, { 13444, 5 }, { 13452, 3 }, { 9206, 4 },
+  { 14530, 18 }, { 13463, 20 }, { 13464, 14 }, { 13466, 7 }, { 8838, 20 }, { 13468, 1 }, { 10620, 20 }, { 12359, 16 }, { 12365, 11 }, { 3860, 9 },
+  { 14047, 20 }, { 14256, 4 }, { 4338, 20 }, { 8170, 17 }, { 16204, 12 }, { 16203, 3 }, { 14344, 2 }, { 7078, 2 }, { 7082, 1 }, { 13704, 1 }, { 6948, 1 },
+}
+local BANK = {
+  { 11815, 1 }, { 14551, 1 }, { 12940, 1 }, { 12360, 6 }, { 12811, 2 }, { 14342, 3 }, { 12662, 8 }, { 12803, 5 }, { 7076, 4 }, { 7080, 3 }, { 8831, 20 },
+  { 13465, 20 }, { 13467, 12 }, { 4304, 20 }, { 8171, 9 }, { 16202, 6 }, { 13461, 5 }, { 13457, 5 }, { 13456, 4 }, { 10286, 7 }, { 11370, 20 },
+}
+
+local BUFFS = { -- the reminders: what your class keeps up, then food
+  WARRIOR = { 6673 }, PALADIN = { 19740, 465 }, HUNTER = { 13165 }, ROGUE = { 2842 }, PRIEST = { 1243, 588 },
+  SHAMAN = { 324, 8017 }, MAGE = { 1459, 168 }, WARLOCK = { 706, 688 }, DRUID = { 1126, 467 },
+}
+
+local CLICKS = { -- a priest's: the page has something to show whatever your class
+  ["1"] = { kind = "target" }, ["2"] = { kind = "menu" }, ["3"] = { kind = "spell", spell = "Dispel Magic" },
+  ["wheelup"] = { kind = "spell", spell = "Renew" }, ["wheeldown"] = { kind = "spell", spell = "Power Word: Shield" },
+  ["shift-1"] = { kind = "spell", spell = "Flash Heal" }, ["shift-3"] = { kind = "spell", spell = "Abolish Disease" },
+  ["ctrl-1"] = { kind = "spell", spell = "Greater Heal" }, ["ctrl-2"] = { kind = "spell", spell = "Prayer of Healing" },
+  ["alt-1"] = { kind = "spell", spell = "Resurrection" }, ["alt-2"] = { kind = "focus" },
+}
+local CLICK_ICONS = { ["Dispel Magic"] = 527, ["Renew"] = 139, ["Power Word: Shield"] = 17, ["Flash Heal"] = 2061, ["Abolish Disease"] = 552,
+  ["Greater Heal"] = 2060, ["Prayer of Healing"] = 596, ["Resurrection"] = 2006 }
+
 -- known by name by the time their scene comes
-for _, list in ipairs({ ROLLS, LOOT }) do
+for _, list in ipairs({ ROLLS, LOOT, BAGS, BANK }) do
   for _, l in ipairs(list) do C_Item.RequestLoadItemDataByID(l[1]) end
 end
 
@@ -78,9 +118,101 @@ local function borrow(id, key, value)
   set(id, key, value)
 end
 
+-- a function of a frame or a module, ours for this scene: clear() puts its own back
+local replaced = {}
+local function replace(owner, name, fn)
+  replaced[#replaced + 1] = { owner, name, rawget(owner, name) }
+  owner[name] = fn
+end
+
 --------------------------------------------------------------------------
 -- What a scene is made of
 --------------------------------------------------------------------------
+
+-- pictures on the empty buttons; the game's next update of a button takes them off again, so this runs right before each picture too
+local FILL = { "main", "modifier", "utility", "extra1" } -- desktop: the others stay as they are
+local function fillBars()
+  local spells = SPELLS[select(2, UnitClass("player"))] or SPELLS.WARRIOR
+  local grey, light = ns.Look:Calm()
+  local n = 0
+  local function fill(bar)
+    for _, b in ipairs(bar.buttons or {}) do
+      if b.kind == "action" and b.action and not b.hasAction and b:IsShown() then
+        n = n + 1
+        local supply = SUPPLIES[(n - #spells - 1) % #SUPPLIES + 1]
+        b.icon:SetTexture(spells[n] and C_Spell.GetSpellTexture(spells[n]) or C_Item.GetItemIconByID(supply))
+        b.icon:SetDesaturation(grey)
+        b.icon:SetVertexColor(light, light, light)
+        b.bg:SetAlpha(1)
+        b:SetAlpha(1)
+      end
+    end
+  end
+  local desktop, pad = module("ActionBars"), module("GamepadBars")
+  for _, key in ipairs(FILL) do
+    local bar = desktop and desktop.bars and desktop.bars[key]
+    if bar then fill(bar) end
+  end
+  for _, bar in pairs(pad and pad.bars or {}) do fill(bar) end
+end
+
+local function records(list)
+  local out = {}
+  for _, l in ipairs(list) do out[#out + 1] = { l = "item:" .. l[1], c = l[2] } end
+  return ns.Inventory.Unpack(out)
+end
+
+-- the window shows the list, drawn as the saved bags of another character are
+local function sampleWindow(win, list, slots)
+  replace(win, "IsOffline", function() return true end)
+  replace(win, "Data", function()
+    local _, class = UnitClass("player")
+    return records(list), { [0] = { free = slots - #list, total = slots } }, nil,
+      { class = class, money = 1263840, seen = time(), bankSaved = time() - 7200 }
+  end)
+  if win.kind ~= "bags" then return end
+  local header = win.UpdateHeader
+  replace(win, "UpdateHeader", function(self, ...)
+    header(self, ...)
+    self.sub:SetText(("|cffa3a3a3%d|r |cff6e6e6e/ %d free|r"):format(slots - #list, slots)) -- without "read only"
+  end)
+end
+
+local function openBags(bank)
+  local m = module("Bags")
+  if not m then return end
+  sampleWindow(m.bags, BAGS, 80)
+  call("Bags", "OpenBags")
+  if bank then
+    sampleWindow(m.bank, BANK, 72)
+    if not m.bank:IsShown() then call("Bags", "ToggleBank") end
+  end
+end
+
+local function buffs()
+  local m = module("MissingBuffs")
+  if not m then return end
+  replace(m, "Samples", function()
+    local list = {}
+    for i, id in ipairs(BUFFS[select(2, UnitClass("player"))] or BUFFS.PRIEST) do
+      list[i] = { sample = true, title = C_Spell.GetSpellName(id), icon = C_Spell.GetSpellTexture(id), state = "missing", urgent = i == 1 }
+    end
+    list[#list + 1] = { sample = true, title = "Food", icon = C_Item.GetItemIconByID(13931), state = "expiring", text = "4m" }
+    return list
+  end)
+  replace(m, "Run", function(self) self.dirty, self.sampleMode = false, true; self:Render() end)
+  m:Update()
+end
+
+local function sampleClicks()
+  local m = module("ClickCasting")
+  if not m then return end
+  replace(m, "Binding", function(_, mod, button) return CLICKS[(mod ~= "" and mod .. "-" or "") .. button] end)
+  replace(m, "Knows", function() return true end)
+  replace(m, "HasNewerRank", function() return false end)
+  replace(m, "SpellIcon", function(_, spell) return C_Spell.GetSpellTexture(CLICK_ICONS[spell] or spell) end)
+  ns.Config.stale = true -- its page is drawn anew
+end
 
 local function casts()
   local m = module("CastBars")
@@ -160,7 +292,7 @@ local function alts()
     end
     return list
   end
-  call("Bags", "OpenBags")
+  openBags()
   C_Timer.After(0.5, function()
     if not (charactersOf and m.bags:IsShown()) then return end
     call("Bags", "ShowGoldPanel", m.bags.money)
@@ -184,6 +316,10 @@ local function clear()
   call("Chat", "PadPose", nil) -- the chat scene's (with a pad only)
   for i = #borrowed, 1, -1 do set(borrowed[i][1], borrowed[i][2], borrowed[i][3]) end
   wipe(borrowed)
+  if #replaced > 0 then ns.Config.stale = true end
+  for i = #replaced, 1, -1 do replaced[i][1][replaced[i][2]] = replaced[i][3] end
+  wipe(replaced)
+  call("MissingBuffs", "Update") -- the reminders scene's icons go
   call("ActionBars", "UndoTemplate") -- the bars scenes'; nothing to undo otherwise
   if charactersOf then ns.Inventory.Characters, charactersOf = charactersOf, nil end
   call("Bags", "HideGoldPanel")
@@ -241,10 +377,10 @@ local SCENES = {
     run = function() plates(true); chat() end },
   { key = "loot", auto = 6, note = "the loot feed and three rolls. Take after 5 s",
     run = function() loot(); rolls(); chat() end },
-  { key = "bags", skin = true, auto = 3, note = "your bags (your own items: look before you publish)",
-    run = function() call("Bags", "OpenBags"); chat() end },
-  { key = "bank", auto = 3, note = "bags and bank, away from the bank (visit it once before)",
-    run = function() call("Bags", "OpenBags"); call("Bags", "ToggleBank"); chat() end },
+  { key = "bags", skin = true, auto = 3, note = "the bags (example items)",
+    run = function() openBags(); chat() end },
+  { key = "bank", auto = 3, note = "bags and bank, away from the bank (example items)",
+    run = function() openBags(true); chat() end },
   { key = "alts", only = "desktop", auto = 3, note = "bags, the list of characters and their gold (sample characters)",
     run = function() alts(); chat() end },
   { key = "emotes", only = "desktop", auto = 3, note = "the emote picker",
@@ -254,8 +390,10 @@ local SCENES = {
   { key = "bars-split", only = "desktop", auto = 3, note = "action bars: Split", run = function() bars("split"); chat() end },
   { key = "bars-compact", only = "desktop", auto = 3, note = "action bars: Compact", run = function() bars("compact"); chat() end },
   { key = "bars-focused", only = "desktop", auto = 3, note = "action bars: Focused", run = function() bars("focused"); chat() end },
-  { key = "clickcast", only = "desktop", auto = 3, note = "the click casting page (your character's bindings)",
-    run = function() ns.Config:ShowPage("ClickCasting"); chat() end },
+  { key = "buffs", auto = 3, note = "buff reminders (examples of your class)",
+    run = function() buffs(); chat() end },
+  { key = "clickcast", only = "desktop", auto = 3, note = "the click casting page (a priest's bindings)",
+    run = function() sampleClicks(); ns.Config:ShowPage("ClickCasting"); chat() end },
   { key = "settings", auto = 3, note = "the settings window",
     run = function() ns.Config:Toggle(); chat() end },
   { key = "layout", only = "desktop", auto = 3, note = "Edit Mode: the grid, a frame picked and its settings",
@@ -274,6 +412,7 @@ local SCENES = {
   { key = "clickhint", only = "desktop", note = "the panel of click bindings beside a party frame", wait = 10,
     say = "Point at your own party tile, and stay there",
     run = function()
+      sampleClicks()
       borrow("GroupFrames", "showPlayer", true)
       borrow("GroupFrames", "showSolo", true)
       borrow("ClickCasting", "hintMode", "always")
@@ -334,6 +473,7 @@ local function play(scene)
   set("UnitFrames", "powerStyle", "animated")
   current = scene.key
   ns:SafeCall("Shots:" .. scene.key, scene.run)
+  C_Timer.After(0.5, function() ns:SafeCall("Shots:fillBars", fillBars) end)
 end
 
 local function following()
@@ -378,6 +518,7 @@ local function take(seconds)
   local skin = ns.Look:Saved()
   local suffix = skin ~= ns.Look:Default() and "-" .. skin or ""
   C_Timer.After(math.max(0.3, tonumber(seconds) or 0), function()
+    ns:SafeCall("Shots:fillBars", fillBars)
     -- the game names the file by this second
     table.insert(db().log, { time = date("%m%d%y_%H%M%S"), name = input .. "-" .. (current or "free") .. suffix })
     Screenshot()

@@ -419,8 +419,8 @@ function Setup:BuildWelcome(f)
   about:SetWidth(INNER - 98)
   about:SetWordWrap(true)
   about:SetSpacing(4)
-  about:SetText("One calm interface for the whole game: frames, bars, bags, chat, quests and windows in one look, quiet while nothing "
-    .. "happens.\nEverything is on and ready to play. The next pages show what there is, and let you make it yours.")
+  about:SetText("One addon for the whole interface: frames, bars, bags, chat, quests and windows, with click casting, gear comparison, "
+    .. "fishing and more built in.\nEverything is on and ready to play. The next pages show what there is, and let you make it yours.")
   local y = math.max(84, (ns.Compat.Plain(about:GetStringHeight()) or 0) + 8) + 16
   return y + cards(f, y, {
     { false, "Show me around (recommended)", "Every part of Shards with a picture and a switch, then where to find it." },

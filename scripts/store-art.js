@@ -1,8 +1,9 @@
 // The store's pictures, all from vectors and screenshots (store/README.md). Needs Chrome or Edge, no packages.
 //   node scripts/store-art.js logo      store/logo/mark.svg -> avatar, PNGs, the game's icon, banner and GitHub's preview
+//   node scripts/store-art.js banner    the banner and GitHub's preview again: a monitor and a handheld with the party screenshots
 //   node scripts/store-art.js collect   the game's screenshots taken with /shots take -> store/shots/raw/<input>-<scene>
 //   node scripts/store-art.js shots     store/shots/shots.json + raw -> store/shots/*.png and .jpg, and those into README.md
-//   node scripts/store-art.js all       collect, then shots
+//   node scripts/store-art.js all       collect, then shots and the banner
 //   ... shots next, all next            another gallery, store/shots/next.json -> store/shots/next/: to look at, README.md stays as it is
 //   node scripts/store-art.js frame <picture> <out.png> [title] [text]   any picture in the handheld
 const fs = require('fs'), path = require('path');
@@ -40,11 +41,20 @@ function logo() {
   }
   const small = path.join(STORE, 'logo/.icon.png'), tga = path.join(ROOT, 'Shards/Media/Textures/logo.tga');
   icon(small, 128); render.tga(small, tga); fs.unlinkSync(small); say(tga);
-  const picture = path.join(STORE, 'art/screen.svg');
-  const banner = (f, w, h, k) => page(`.words{position:absolute;left:${90 * k}px;top:0;bottom:0;width:${w * .35}px;display:flex;flex-direction:column;justify-content:center}
+  banners();
+}
+
+// a monitor and a handheld in front of it; without screenshots the drawn screen
+function banners() {
+  const info = JSON.parse(read('project.json')), drawn = path.join(STORE, 'art/screen.svg');
+  const desk = rawOf('desktop-party') || drawn, hand = rawOf('handheld-party') || drawn;
+  const shape = desk === drawn ? 9 / 16 : render.size(desk).height / render.size(desk).width;
+  const banner = (f, w, h, k) => page(`.words{position:absolute;left:${90 * k}px;top:0;bottom:0;width:${w * .33}px;display:flex;flex-direction:column;justify-content:center}
+    .screen{position:absolute;left:${w * .41}px;top:${(h - w * .46 * shape) / 2 - h * .02}px;width:${w * .46}px;height:${w * .46 * shape}px;border:${9 * k}px solid #0b0b0c;border-radius:${12 * k}px;
+      background:#0b0b0c url("${url(desk)}") center/cover;box-shadow:0 0 0 ${1.5 * k}px #4a4a4e,0 ${40 * k}px ${70 * k}px #000c}
     .words svg{width:${104 * k}px;margin:0 0 ${26 * k}px -${14 * k}px}h1{font-size:${92 * k}px}p{font-size:${29 * k}px;margin-top:${18 * k}px}`,
     `<div class="glow"></div>${ghost(`width:${h * 1.7}px;right:-${h * .3}px;top:-${h * .35}px`)}<div class="words">${mark()}<h1>${esc(info.name)}</h1><p>${esc(info.tagline)}</p></div>
-    ${device(picture, `width:${w * .6}px;left:${w * .47}px;top:${(h - w * .6 * .44) / 2}px`)}`, f, w, h);
+    <div class="screen"></div>${device(hand, `width:${w * .27}px;left:${w * .715}px;top:${h * .95 - w * .27 * .44}px`)}`, f, w, h);
   banner(path.join(STORE, 'art/banner.png'), 1600, 500, 1);
   banner(path.join(STORE, 'art/social.png'), 1280, 640, .9); // GitHub: Settings > General > Social preview
 }
@@ -112,7 +122,13 @@ function shots(name) { // name: another gallery than the one in use
     } else shot(s, picture, out);
     if (fs.statSync(out).size >= LIMIT) console.log('  over 2 MB: CurseForge will not take it');
   });
-  if (!name) readme(list);
+  if (!name) {
+    readme(list);
+    // pictures of an older gallery, once every new one is there
+    const mine = new Set(list.map((s, i) => path.basename(outOf(s, i))));
+    if (!missing.length) for (const f of fs.readdirSync(path.join(STORE, 'shots'))) if (/^\d\d-.*\.(png|jpg)$/.test(f) && !mine.has(f)) fs.unlinkSync(path.join(STORE, 'shots', f));
+    for (const [, f] of read('curseforge.md').matchAll(/main\/(store\/shots\/[\w.-]+)/g)) if (!fs.existsSync(path.join(ROOT, f))) console.log(`curseforge.md: no picture ${f}`);
+  }
   if (missing.length) console.log(`Not taken yet: ${[...new Set(missing)].join(', ')}`);
 }
 
@@ -143,8 +159,9 @@ function collect() {
 
 const [cmd, ...args] = process.argv.slice(2);
 if (cmd === 'logo') logo();
+else if (cmd === 'banner') banners();
 else if (cmd === 'shots') shots(args[0]);
 else if (cmd === 'collect') collect();
-else if (cmd === 'all') { collect(); shots(args[0]); }
+else if (cmd === 'all') { collect(); shots(args[0]); if (!args[0]) banners(); }
 else if (cmd === 'frame' && args[1]) shot({ frame: 'handheld', title: args[2], text: args[3] }, args[0], path.resolve(args[1]));
-else { console.log('node scripts/store-art.js logo | all [gallery] | collect | shots [gallery] | frame <picture> <out.png> [title] [text]'); process.exitCode = 1; }
+else { console.log('node scripts/store-art.js logo | banner | all [gallery] | collect | shots [gallery] | frame <picture> <out.png> [title] [text]'); process.exitCode = 1; }

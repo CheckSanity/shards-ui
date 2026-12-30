@@ -93,7 +93,7 @@ Catalogue.modules = {
       "Only what you can use now, with your party members by name",
       "One switch with the game's own option" } },
   { id = "Nameplates", label = "Nameplates", category = "frames", pack = "Nameplates", icon = "nameplates",
-    summary = "Calm enemy plates: target lift, threat, casts and your debuffs.",
+    summary = "Enemy plates where your target stands out, with threat, casts and your debuffs.",
     replaces = "nameplate look",
     does = { "Bigger, brighter target plate; others fade", "Cast bar with the spell's target",
       "Your debuffs and removable enemy buffs" } },

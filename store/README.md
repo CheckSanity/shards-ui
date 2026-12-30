@@ -9,7 +9,7 @@ Everything the CurseForge page and a release are made of. What is the source and
 | [logo/mark.svg](logo/mark.svg) | the logo. Everything else in `logo/` and `art/*.png` is made from it |
 | [logo/concepts/](logo/concepts/) | the three ideas: `a` Interlock (in use), `b` Broken tile, `c` Four shards |
 | [art/handheld.svg](art/handheld.svg) | the handheld, vector, with a place for a picture |
-| [art/screen.svg](art/screen.svg) | the drawn screen of the banner (a drawing, not a screenshot) |
+| [art/screen.svg](art/screen.svg) | a drawn screen for the banner while there are no screenshots; `node scripts/store-art.js banner` makes the banner alone |
 | [shots/shots.json](shots/shots.json) | the gallery in order: which screenshot, how it is framed, its words |
 | [../CHANGELOG.md](../CHANGELOG.md) | what changed, for players |
 
@@ -20,7 +20,7 @@ Another logo: copy it over `logo/mark.svg` (one path has `class="lit"`: the gold
 `Shards_Shots/` is an addon for this only; it never ships. Link it once with `powershell -ExecutionPolicy Bypass -File scripts\link.ps1` and restart the game.
 
 **The short way.** Stand somewhere pretty without players, type `/shots go` and wait a few minutes without touching anything. When the chat says
-it is done: `/shots end`. Then `node scripts/store-art.js all`: every picture is made and put into the main README.
+it is done: `/shots end`. A low character will do: empty bars, the bags, the bank and the click casting page are filled with examples, for the picture only. Then `node scripts/store-art.js all`: every picture is made and put into the main README.
 
 **The windows** (spellbook, professions, map...) only you can open: after `/shots go`, `/shots tour` names one on the screen, waits until it is open, counts down
 and takes it. `/shots skip` goes to the next, `/shots stop` ends it. **The other skin:** `/shots skins` reloads and takes a few scenes in it, from the same spot;
