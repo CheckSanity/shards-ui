@@ -5,6 +5,8 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+## 0.3.0 (2026-12-30)
+
 ### Added
 - Skins: how your HUD is drawn is now a choice, on the General page. Old bronze is the new default; Simple is the look you know, one click away. Old bronze puts dark iron and worn bronze around the unit frames, cast bars, the breath bar and the action buttons, a thin iron rim around party and raid tiles, buffs and debuffs, items, panels and tooltips, a frame on your target's nameplate and a thin rim on the others, and bronze corners on windows. Quests, NPC dialogue and your stats are on dark parchment, the bronze corners of the action buttons and unit frames differ from one to the next, and their iron is worn. With a gamepad too, its action buttons included. Close the game and start it again after this update, or the new pictures are missing
 - Fonts, on the General page: Alegreya Sans for titles and large text with Inter for the rest, or one of the two for everything. Both together is the default, and any choice goes with any skin
