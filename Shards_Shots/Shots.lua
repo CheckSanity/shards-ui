@@ -395,7 +395,7 @@ local SCENES = {
   { key = "clickcast", only = "desktop", auto = 3, note = "the click casting page (a priest's bindings)",
     run = function() sampleClicks(); ns.Config:ShowPage("ClickCasting"); chat() end },
   { key = "settings", auto = 3, note = "the settings window",
-    run = function() ns.Config:Toggle(); chat() end },
+    run = function() ns.Config:ShowPage("home"); chat() end },
   { key = "layout", only = "desktop", auto = 3, note = "Edit Mode: the grid, a frame picked and its settings",
     run = function() ns.EditMode:Enter(nil, "unit:player"); chat() end },
   -- Blizzard's windows are never opened from our code (taint): you press the key

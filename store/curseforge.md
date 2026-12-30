@@ -27,45 +27,45 @@ middle. Move any frame in Edit Mode. Your spells and key bindings carry over.
 Cast on a party member by clicking their frame: mouse buttons, the wheel or keys of your choice, with Shift, Ctrl and Alt. It uses your highest rank
 unless you pick one. Priests, druids, paladins and shamans can start from a suggested set.
 
-![The click casting page](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/04-desktop-clickcast.png)
+![The click casting page](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/04-clickcast.png)
 
 ## Bags, banks and all your characters
 
 One window sorted by category, with search such as `boe`, `epic+` or `ilvl>60`. Look into your bank and your other characters' bags from anywhere. An
 item's tooltip says how many you have and who has them.
 
-![Bags and bank, away from the bank](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/06-bank.jpg)
+![Bags, sorted by category](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/06-bags.png)
 
 ## Is it better than mine?
 
 Gear is compared with what you wear, slot by slot, for your class and role: in tooltips, loot, rolls, quest rewards and the character window.
 
-![An item compared with the one you wear](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/08-desktop-itemtip.png)
+![The verdict in an item's tooltip](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/08-itemtip.png)
 
 ## Character and inspect
 
 Your items by name, with what needs repair and what has something better in your bags. Inspect someone and their gear and talents open in
 the same window, beside your own numbers.
 
-![The character window](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/15-desktop-character.jpg)
+![The character window](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/13-character.png)
 
 ## Professions
 
 All of them in one window. Queue what you want to make, and the shopping list follows you to merchants and the Auction House.
 
-![Professions and the crafting queue](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/13-desktop-professions.jpg)
+![Professions and the crafting queue](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/12-professions.png)
 
 ## Map and quests
 
 Your quests and the page of each one are beside the map. The tracker on the screen puts the nearest quest first.
 
-![The world map with the quest list](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/17-desktop-map.jpg)
+![The world map with the quest list](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/14-map.jpg)
 
 ## Buff reminders
 
 Missing buffs, forms, poisons, pet and reagents show as icons. Click one to cast it.
 
-![Buff reminders](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/18-desktop-buffs.png)
+![Buff reminders](https://raw.githubusercontent.com/CheckSanity/shards-ui/main/store/shots/15-buffs.png)
 
 ## And the rest
 

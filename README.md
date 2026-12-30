@@ -15,6 +15,7 @@ mouse, a gamepad or a handheld. Any part can be switched off, and the game's own
 > This is an early version: expect rough edges, and please tell us about them.
 
 <!-- shot: desktop-party | Shards UI in a five-player group -->
+![Shards UI in a five-player group](store/shots/01-desktop-party.jpg)
 
 ## What it does
 
@@ -23,6 +24,7 @@ mouse, a gamepad or a handheld. Any part can be switched off, and the game's own
 Two skins: Old bronze, with worn metal around bars and buttons, and Simple, flat and plain. Three sets of fonts go with either.
 
 <!-- shot: skins | The two skins side by side -->
+![The two skins side by side](store/shots/02-skins.jpg)
 
 ### Arrange it your way
 
@@ -30,55 +32,63 @@ Five action bar layouts, with drawers for what you rarely press. The party as a 
 middle. Move any frame in Edit Mode. Your spells and key bindings carry over.
 
 <!-- shot: bars | The five action bar layouts -->
+![The five action bar layouts](store/shots/03-bars.jpg)
 <!-- shot: groups | Party and raid in different places -->
+![Party and raid in different places](store/shots/05-groups.jpg)
 
 ### Click casting
 
 Cast on a party member by clicking their frame: mouse buttons, the wheel or keys of your choice, with Shift, Ctrl and Alt. It uses your highest rank
 unless you pick one. Priests, druids, paladins and shamans can start from a suggested set.
 
-<!-- shot: desktop-clickcast | The click casting page -->
+<!-- shot: clickcast | The click casting page -->
+![The click casting page](store/shots/04-clickcast.png)
 
 ### Bags, banks and all your characters
 
 One window sorted by category, with search such as `boe`, `epic+` or `ilvl>60`. Look into your bank and your other characters' bags from anywhere. An
 item's tooltip says how many you have and who has them.
 
-<!-- shot: bank | Bags and bank, away from the bank -->
+<!-- shot: bags | Bags, sorted by category -->
+![Bags, sorted by category](store/shots/06-bags.png)
 <!-- shot: characters | All your characters and their gold -->
+![All your characters and their gold](store/shots/07-characters.png)
 
 ### Is it better than mine?
 
 Gear is compared with what you wear, slot by slot, for your class and role: in tooltips, loot, rolls, quest rewards and the character window.
 
-<!-- shot: desktop-itemtip | An item compared with the one you wear -->
+<!-- shot: itemtip | The verdict in an item's tooltip -->
+![The verdict in an item's tooltip](store/shots/08-itemtip.png)
 
 ### Character and inspect
 
 Your items by name, with what needs repair and what has something better in your bags. Inspect someone and their gear and talents open in
 the same window, beside your own numbers.
 
-<!-- shot: desktop-character | The character window -->
-<!-- shot: desktop-inspect | Inspecting another player -->
+<!-- shot: character | The character window -->
+![The character window](store/shots/13-character.png)
 
 ### Professions
 
 All of them in one window. Queue what you want to make, and the shopping list follows you to merchants and the Auction House.
 
-<!-- shot: desktop-professions | Professions and the crafting queue -->
-<!-- shot: desktop-auction | The shopping list at the Auction House -->
+<!-- shot: professions | Professions and the crafting queue -->
+![Professions and the crafting queue](store/shots/12-professions.png)
 
 ### Map and quests
 
 Your quests and the page of each one are beside the map. The tracker on the screen puts the nearest quest first.
 
-<!-- shot: desktop-map | The world map with the quest list -->
+<!-- shot: map | The world map with the quest list -->
+![The world map with the quest list](store/shots/14-map.jpg)
 
 ### Buff reminders
 
 Missing buffs, forms, poisons, pet and reagents show as icons. Click one to cast it.
 
-<!-- shot: desktop-buffs | Buff reminders -->
+<!-- shot: buffs | Buff reminders -->
+![Buff reminders](store/shots/15-buffs.png)
 
 ### And the rest
 
@@ -94,7 +104,8 @@ Missing buffs, forms, poisons, pet and reagents show as icons. Click one to cast
 
 Every part has its own switch. Turn one off and the game's own comes back. Parts you don't use aren't loaded. The HUD can fade while nothing is going on, or stay as it is.
 
-<!-- shot: desktop-settings | The settings window -->
+<!-- shot: setup | The first setup -->
+![The first setup](store/shots/22-setup.png)
 
 ## Gamepad and handheld
 
@@ -103,8 +114,11 @@ with the D-pad, hints for the buttons, letters on the screen for the chat. **A**
 sizes made for it.
 
 <!-- shot: handheld-party | Shards UI on a handheld -->
-<!-- shot: handheld-bags | Bags on a handheld -->
+![Shards UI on a handheld](store/shots/09-handheld-party.png)
+<!-- shot: handheld-bank | Bags and bank on a handheld -->
+![Bags and bank on a handheld](store/shots/10-handheld-bank.png)
 <!-- shot: handheld-chat | Writing in the chat with the on-screen keyboard -->
+![Writing in the chat with the on-screen keyboard](store/shots/11-handheld-chat.png)
 
 ## Install
 

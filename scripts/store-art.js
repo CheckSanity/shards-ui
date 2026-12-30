@@ -4,6 +4,7 @@
 //   node scripts/store-art.js collect   the game's screenshots taken with /shots take -> store/shots/raw/<input>-<scene>
 //   node scripts/store-art.js shots     store/shots/shots.json + raw -> store/shots/*.png and .jpg, and those into README.md
 //   node scripts/store-art.js all       collect, then shots and the banner
+//   ... shots --only=map,bags          just these pictures again
 //   ... shots next, all next            another gallery, store/shots/next.json -> store/shots/next/: to look at, README.md stays as it is
 //   node scripts/store-art.js frame <picture> <out.png> [title] [text]   any picture in the handheld
 const fs = require('fs'), path = require('path');
@@ -93,8 +94,8 @@ function shot(s, picture, out) {
 const rawOf = name => ['png', 'jpg', 'jpeg'].map(e => path.join(RAW, `${name}.${e}`)).find(f => fs.existsSync(f));
 
 const LIMIT = 2e6; // CurseForge's gallery takes nothing from 2 MB up
-// plain screenshots and grids are JPEGs: as PNGs they are over the limit
-const isJpeg = s => s.frame === 'full' || s.frame === 'grid';
+// plain screenshots, grids and a shot with "jpeg": true are JPEGs: as PNGs they are over the limit
+const isJpeg = s => s.frame === 'full' || s.frame === 'grid' || s.jpeg;
 const outOf = (s, i, dir = '') => `store/shots/${dir}${String(i + 1).padStart(2, '0')}-${s.name || s.raw}.${isJpeg(s) ? 'jpg' : 'png'}`;
 
 // README.md: <!-- shot: <name> | <words> --> gets its picture on the next line, when there is one
@@ -109,10 +110,13 @@ function readme(list) {
   fs.writeFileSync(file, text);
 }
 
+const only = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',');
+
 function shots(name) { // name: another gallery than the one in use
   const list = JSON.parse(read(`shots/${name || 'shots'}.json`)), missing = [];
   if (name) fs.mkdirSync(path.join(STORE, 'shots', name), { recursive: true });
   list.forEach((s, i) => {
+    if (only[0] && !only.includes(s.name || s.raw)) return;
     const need = s.frame === 'grid' ? s.shots.map(c => c.raw) : [s.raw], lack = need.filter(n => !rawOf(n));
     if (lack.length) { missing.push(...lack); return; }
     const picture = rawOf(need[0]), out = path.join(ROOT, outOf(s, i, name && name + '/'));
@@ -157,7 +161,7 @@ function collect() {
   }
 }
 
-const [cmd, ...args] = process.argv.slice(2);
+const args = process.argv.slice(3).filter(a => !a.startsWith('--only=')), cmd = process.argv[2];
 if (cmd === 'logo') logo();
 else if (cmd === 'banner') banners();
 else if (cmd === 'shots') shots(args[0]);
