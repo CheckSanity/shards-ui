@@ -377,11 +377,9 @@ local function castInfo(unit)
     channel = true
   end
   if type(name) == "nil" then return nil end
-  local locked = Plain(notInterruptible)
-  if type(locked) == "number" then locked = false end -- older clients: that slot is the spell id
   return {
     name = name, text = text, texture = texture, startMS = startMS, endMS = endMS,
-    locked = locked and true or false, channel = channel,
+    locked = notInterruptible, channel = channel, -- locked: may be secret
   }
 end
 
@@ -403,11 +401,7 @@ function PlateMixin:UpdateCast(event)
   end
   self:EndHold() -- a new cast replaces the interrupted one
   local cast = self.cast
-  if info.locked then
-    cast:SetStatusBarColor(Theme:Color("plateLocked"))
-  else
-    cast:SetStatusBarColor(Theme:Color("plateCast"))
-  end
+  cast:SetStatusBarColor(Theme:ColorIf(info.locked, "plateLocked", "plateCast"))
   local s, e = Plain(info.startMS), Plain(info.endMS)
   self.castChannel = info.channel
   if s and e and e > s then

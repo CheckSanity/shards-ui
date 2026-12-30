@@ -26,10 +26,20 @@ CastBar.colors = {
   success          = { "successFill" },
 }
 
-local function setBarColor(f, state)
-  local c = CastBar.colors[state]
-  f.bar:SetStatusBarColor(Theme:Color(c[1]))
-  if c[2] then f.spark:SetColorTexture(Theme:Color(c[2])) end
+-- locked: a cast that can't be interrupted, in its own colour (may be secret)
+local function setBarColor(f, state, locked)
+  local c, l = CastBar.colors[state], CastBar.colors.notInterruptible
+  f.bar:SetStatusBarColor(Theme:ColorIf(locked, l[1], c[1]))
+  if c[2] then f.spark:SetColorTexture(Theme:ColorIf(locked, l[2], c[2])) end
+end
+
+-- The words after the spell's name. A secret yes / no can't pick a text, but it can become
+-- a number, and the game joins a text around "1" and leaves "0" out: that 1 is here the
+-- last digit of the colour (bdbdb1).
+local function lockedWords(locked)
+  if not ns.Compat.IsSecret(locked) then return locked and " |cffbdbdb1· can't interrupt|r" or "" end
+  local one = C_StringUtil.TruncateWhenZero(C_CurveUtil.EvaluateColorValueFromBoolean(locked, 1, 0))
+  return C_StringUtil.WrapString(one, " |cffbdbdb", "· can't interrupt|r")
 end
 
 local HOLD_TIME = 0.5   -- seconds a failed/interrupted bar stays visible
@@ -82,8 +92,7 @@ local function guessDuration(name, spellID, isChannel)
 end
 
 -- Returns a normalized cast table or nil.
--- Classic-era clients may omit notInterruptible, which shifts spellID into
--- its slot; a number there means "no interrupt flag".
+-- notInterruptible is secret for other units: only for setBarColor / lockedWords.
 -- Secret cast times (modern engine) can't be animated with Lua maths: the
 -- table then has timing = "secret" and Start lets the game drive the bar, or
 -- estimates it from the moment the cast was seen.
@@ -97,15 +106,11 @@ local function getCastInfo(unit, isChannel)
   if type(name) == "nil" then return nil end -- type() is safe on a secret name
   local secret = ns.Compat.IsSecret(startMS, endMS)
   if not secret and not (startMS and endMS) then return nil end
-  notInterruptible = Plain(notInterruptible)
-  if type(notInterruptible) == "number" then
-    spellID, notInterruptible = notInterruptible, false
-  end
   return {
     name = name, text = text, texture = texture,
     startTime = not secret and startMS / 1000 or nil, endTime = not secret and endMS / 1000 or nil,
     timing = secret and "secret" or "plain",
-    castID = Plain(castID), notInterruptible = notInterruptible and true or false,
+    castID = Plain(castID), notInterruptible = notInterruptible,
     spellID = spellID, isChannel = isChannel,
   }
 end
@@ -321,18 +326,12 @@ function BarMixin:Start(info)
 end
 
 function BarMixin:UpdateColor()
-  local locked = self.notInterruptible and self.unit ~= "player"
-  if locked then
-    setBarColor(self, "notInterruptible")
-  elseif self.channeling then
-    setBarColor(self, "channel")
-  else
-    setBarColor(self, "cast")
-  end
+  local locked = false
+  if self.unit ~= "player" then locked = self.notInterruptible end
+  setBarColor(self, self.channeling and "channel" or "cast", locked)
   -- say it in words too, not only with colour
   if (self.casting or self.channeling) and type(self.spellName) ~= "nil" then -- type() is safe on secrets
-    local plainName = not ns.Compat.IsSecret(self.spellName)
-    self.nameText:SetText((locked and plainName) and (self.spellName .. " |cffbdbdbd· can't interrupt|r") or self.spellName)
+    self.nameText:SetFormattedText("%s%s", self.spellName, lockedWords(locked))
   end
 end
 

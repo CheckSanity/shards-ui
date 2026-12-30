@@ -968,16 +968,6 @@ M.tabs.coin = {
 -- lifetime count big in the middle, today and yesterday under it
 --------------------------------------------------------------------------
 
--- kills and honor for a day: (kills, honor) on this client, (kills,
--- dishonorable, honor) on older ones
-local function dayStats(fn)
-  if select("#", call(fn)) >= 3 then
-    local hk, _, honor = call(fn)
-    return hk, honor
-  end
-  return call(fn)
-end
-
 -- A page with one big line in the middle and two cards under it (the inspect window's honor
 -- and guild pages too). labels: the cards'; body.col has the pieces.
 function M:BuildBigPage(ui, icon, caption, labels)
@@ -1018,7 +1008,10 @@ M.tabs.honor = {
   Supported = function() return type(GetPVPLifetimeStats) == "function" end,
   Build = function(self, ui)
     local body = self:BuildBigPage(ui, "mi-pvp", "HONORABLE KILLS", { "TODAY", "YESTERDAY" })
-    for _, d in ipairs(body.col.days) do d.unit:SetText("kills") end
+    for _, d in ipairs(body.col.days) do
+      d.unit:SetText("kills")
+      textColor(d.honor, "textMuted") -- here: the dishonorable ones (the game has no honor per day)
+    end
     return body
   end,
   Fill = function(self)
@@ -1030,10 +1023,9 @@ M.tabs.honor = {
     col.dishonor:SetText(dkn > 0 and (group(dk) .. " dishonorable") or "Lifetime")
     for i, fn in ipairs({ GetPVPSessionStats, GetPVPYesterdayStats }) do
       local d = col.days[i]
-      local kills, honor = dayStats(fn)
+      local kills, dishonorable = call(fn)
       d.kills:SetText(group(kills))
-      local h = Plain(honor) or 0
-      d.honor:SetText(h > 0 and (group(honor) .. " honor") or "")
+      d.honor:SetText((Plain(dishonorable) or 0) > 0 and (group(dishonorable) .. " dishonorable") or "")
     end
     body.foot.left:SetText("Kills of the same player count less each time that day")
     body.foot.right:SetText("")

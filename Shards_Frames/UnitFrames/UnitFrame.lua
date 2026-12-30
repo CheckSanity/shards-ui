@@ -224,6 +224,10 @@ local function secretValues(left, right, unit, mode)
   left:SetText("")
   right:SetText("")
   if mode == "none" then return end
+  if mode == "deficit" then -- at full health its colour hides it (Render)
+    right:SetFormattedText("-%s", abbreviate(UnitHealthMissing(unit)))
+    return
+  end
   if mode == "points" and abbreviate and pcall(function() right:SetText(abbreviate(UnitHealth(unit))) end) then return end
   -- separate pcalls: if one helper is missing or rejects secrets, the other text still shows
   pcall(function()
@@ -259,6 +263,27 @@ local function identityColor(s)
   return Theme:Color(s.reaction or "neutral")
 end
 
+-- The colour for the health the unit has now, when the game hides the number: it looks it up
+-- itself, "danger" below the threshold, else r, g, b, a. gone: nothing at full health. What
+-- comes back is secret: only for widgets. use: one curve each, built again when a colour changes.
+function Mixin_:HealthColor(use, threshold, r, g, b, a, gone)
+  self.healthCurves = self.healthCurves or {}
+  local c = self.healthCurves[use]
+  if not c then
+    c = { curve = C_CurveUtil.CreateColorCurve() }
+    c.curve:SetType(Enum.LuaCurveType.Step)
+    self.healthCurves[use] = c
+  end
+  if c.r ~= r or c.g ~= g or c.b ~= b or c.a ~= a or c.threshold ~= threshold or c.gone ~= gone then
+    c.r, c.g, c.b, c.a, c.threshold, c.gone = r, g, b, a, threshold, gone
+    c.curve:ClearPoints()
+    if threshold > 0 then c.curve:AddPoint(0, CreateColor(Theme:Color("danger"))) end
+    c.curve:AddPoint(threshold, CreateColor(r, g, b, a))
+    if gone then c.curve:AddPoint(1, CreateColor(r, g, b, 0)) end
+  end
+  return UnitHealthPercent(self.unit, true, c.curve):GetRGBA()
+end
+
 function Mixin_:Render(s)
   local L = self.layout
   if not s then return end
@@ -275,13 +300,18 @@ function Mixin_:Render(s)
 
   local low = false
   local threshold = opt("lowHealth", LOW_HEALTH)
+  local lowSecret = s.secret and not dead and threshold > 0 -- the game knows, we don't: HealthColor
   if not s.secret and not dead and threshold > 0 then
     low = s.health / (s.healthMax > 0 and s.healthMax or 1) < threshold
   end
+  local r, g, b = Theme:HealthTint(identityColor(s))
   if low then
     self.health:SetStatusBarColor(Theme:Color("danger"))
+  elseif lowSecret then
+    ns.BarFX.SetTint(self.health, r, g, b) -- it can't read the bar's own colour then
+    self.health:SetStatusBarColor(self:HealthColor("bar", threshold, r, g, b, 1))
   else
-    self.health:SetStatusBarColor(Theme:HealthTint(identityColor(s)))
+    self.health:SetStatusBarColor(r, g, b)
   end
 
   -- value texts
@@ -291,7 +321,13 @@ function Mixin_:Render(s)
     self.valueRight:SetTextColor(Theme:Color("textMuted"))
   elseif s.secret then
     secretValues(self.valueLeft, self.valueRight, s.unit, L.value)
-    self.valueRight:SetTextColor(Theme:Color("text"))
+    local missing = L.value == "deficit"
+    local tr, tg, tb = Theme:Color("text")
+    if lowSecret or missing then
+      self.valueRight:SetTextColor(self:HealthColor("text", threshold, tr, tg, tb, 1, missing))
+    else
+      self.valueRight:SetTextColor(tr, tg, tb, 1)
+    end
   else
     local left, right = plainValues(L.value, s)
     -- incoming heal amount in green, after the value ("11.6k +4.4k")
@@ -313,12 +349,23 @@ function Mixin_:Render(s)
   if self.healAll then self:RenderHeals(s, dead or not L.heals) end
 
   -- ring priority: low health > target > dispel
+  local ring, ringAlpha
   if low then
-    self.ring:SetColor("danger")
+    ring, ringAlpha = "danger", 1
   elseif L.ring == "always" or s.isTarget then
-    self.ring:SetColor("focus", 0.9)
+    ring, ringAlpha = "focus", 0.9
   elseif s.dispel and (L.dispelRing == nil and opt("dispelRing", true) or L.dispelRing) then
-    self.ring:SetColor("dispel")
+    ring, ringAlpha = "dispel", 1
+  end
+  if lowSecret then
+    local rr, rg, rb = Theme:Color(ring or "danger")
+    if ring then
+      self.ring:SetSecretColor(self:HealthColor("ring", threshold, rr, rg, rb, ringAlpha))
+    else
+      self.ring:SetSecretAlpha("danger", (select(4, self:HealthColor("noRing", threshold, rr, rg, rb, 0))))
+    end
+  elseif ring then
+    self.ring:SetColor(ring, ringAlpha)
   else
     self.ring:Hide()
   end

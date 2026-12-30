@@ -17,7 +17,8 @@ Unit Frames keeps player, target, target of target, focus and pet.
 ## 1. Constraints that shape the design
 
 - **Secret values.** Health, power, range, aura timers come back secret: show them (StatusBar,
-  FontString) but no maths. Low-health colouring, "fade full-health members" and deficit sort only
+  FontString) but no maths. Low health (bar, ring, text) and "Missing" go through the game's own colour lookup
+  (`UnitFrame:HealthColor`, `UnitHealthMissing`). "Fade full-health members" and deficit sort only
   work when `ns.Compat.IsSecret` says the value is plain; otherwise the feature quietly does nothing.
   Range fade: `UnitInRange` may be secret — use `SetAlphaFromBoolean`-style widget APIs if the client
   has them, else no fade.

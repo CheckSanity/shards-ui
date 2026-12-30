@@ -384,6 +384,13 @@ local function placeShadowPiece(t, frame, where, e, up, down)
   end
 end
 
+-- The colour of one key or the other, by a yes / no the game may keep secret (the numbers
+-- are then secret too: only for widgets).
+function Theme:ColorIf(yes, key, otherKey)
+  if not ns.Compat.IsSecret(yes) then return self:Color(yes and key or otherKey) end
+  return C_CurveUtil.EvaluateColorFromBoolean(yes, CreateColor(self:Color(key)), CreateColor(self:Color(otherKey))):GetRGBA()
+end
+
 -- Draws a soft shadow around frame (DESIGN.md e1 / e2 / e3): one blurred
 -- texture in 8 pieces outside the frame, nothing under it, so see-through
 -- frames (glass) are not darkened and nothing snaps to uneven 1 px steps.
@@ -423,6 +430,25 @@ function RingMixin:SetColor(key, alpha)
   for _, t in ipairs(self.lines) do
     t:SetColorTexture(r, g, b, (alpha or 1) * t.alphaMul)
   end
+  if self.secret then self.secret, self.faded = nil, nil; self:SetAlpha(1) end
+  self:Show()
+end
+
+-- a colour the game may keep secret: no maths on it, the whole ring takes the opacity
+function RingMixin:SetSecretColor(r, g, b, a)
+  self.secret, self.faded = true, nil
+  for _, t in ipairs(self.lines) do t:SetColorTexture(r, g, b, t.alphaMul) end
+  self:SetAlpha(a)
+  self:Show()
+end
+
+-- one known colour, there or not by a secret opacity (cheap: the lines are coloured once)
+function RingMixin:SetSecretAlpha(key, a)
+  if self.faded ~= key then
+    self:SetColor(key)
+    self.secret, self.faded = true, key
+  end
+  self:SetAlpha(a)
   self:Show()
 end
 

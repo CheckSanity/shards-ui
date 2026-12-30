@@ -133,7 +133,7 @@ Weights 500 and 600 only (700 for keybind glyphs). Floor: 9px desktop, 11px hand
     (a separate "yours" group showed yours twice).
     No type strip and Blizzard's tooltip in combat (the game won't give either).
   - Party: same tinted bars, white name inside, missing health on the right.
-  - Below 30% (when the client lets us compare health): red fill, red ring, red text.
+  - Below 30% (Warnings, "Low health"): red fill, red ring, red text.
     Out of range: 45%. Dead/offline: empty bar, grey name, "Dead".
 - **Cast bar (style 1):** deep fill (cast `#9A7228`, channel `#5D8259`, can't interrupt
   `#5E5E62` plus the words "can't interrupt") with a 2px bright leading edge; white

@@ -33,6 +33,7 @@ local function groupOf(kind) return kind == "sheen" and "health" or "power" end
 local function isOn(kind) return BarFX.on[groupOf(kind)] end
 local bars = {}  -- the ones with pieces built
 local kinds = setmetatable({}, { __mode = "k" }) -- [bar] = its kind, also while that is switched off
+local tints = setmetatable({}, { __mode = "k" }) -- [bar] = { r, g, b } told by SetTint
 local ticker
 
 -- the motion runs only while some bar has any
@@ -254,7 +255,8 @@ function BarFX.Attach(bar)
     fx.heat:SetVertexColor(math.min(1, t[1] + 0.15), t[2], t[3] * 0.8)
   end
   hooksecurefunc(bar, "SetStatusBarColor", function(_, r, g, b) retint(r or 1, g or 1, b or 1) end)
-  retint(bar:GetStatusBarColor())
+  bar.fx.retint = retint
+  if tints[bar] then retint(unpack(tints[bar])) else retint(bar:GetStatusBarColor()) end
 
   -- no edge glow on an empty bar (only when the value is readable)
   hooksecurefunc(bar, "SetValue", function(self, value)
@@ -271,6 +273,14 @@ function BarFX.Attach(bar)
     ticker:SetScript("OnUpdate", tick)
   end
   return bar.fx
+end
+
+-- the colour the effect goes by, for a bar whose own is secret (UnitFrame:HealthColor)
+function BarFX.SetTint(bar, r, g, b)
+  local t = tints[bar]
+  if t and t[1] == r and t[2] == g and t[3] == b then return end
+  tints[bar] = { r, g, b }
+  if bar.fx then bar.fx.retint(r, g, b) end
 end
 
 -- called on every render of a bar: does nothing unless something changed, and

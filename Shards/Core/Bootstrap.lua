@@ -54,8 +54,12 @@ function Scale:Set(value)
     local cvarValue = math.max(self.GAME_MIN, math.min(self.GAME_MAX, value))
     self.lastCVar = cvarValue -- so our own write isn't mistaken for the user moving the game slider
     self.synced = true
+    -- the game reports each of these at once: between them its switch may still be off,
+    -- which is not the player turning it off
+    self.writing = true
     SetCVar("uiScale", tostring(cvarValue)) -- the value first: the switch alone would bring the old one
     SetCVar("useUiScale", "1")
+    self.writing = false
     self:Apply() -- covers values outside the game's range
   end)
 end
@@ -76,6 +80,7 @@ end
 -- The game changed the scale (its slider, resolution, or our own SetCVar).
 function Scale:OnGameScaleChanged()
   if not ns.db then return end -- before startup finished
+  if self.writing then return end -- our own change, not finished
   if not self:IsOverridden() then return end
   -- the game reports its own old value while it starts: not the player's hand (it
   -- replaced Handheld's 96% with the desktop's 71%)

@@ -110,7 +110,7 @@ local settings = {
     desc = "Who gets a thin power bar under the health bar. Without one the health bar takes its room.",
     options = { { "mana", "Mana users" }, { "healers", "Healers" }, { "all", "Everyone" }, { "none", "Nobody" } } },
   { key = "value", type = "choice", label = "Health text", default = "deficit",
-    desc = "Missing: how much a heal would fill. Where the game hides exact health it shows percent instead.",
+    desc = "Missing: how much a heal would fill, nothing at full health.",
     options = { { "deficit", "Missing" }, { "percent", "Percent" }, { "none", "None" } } },
   { key = "highlight", type = "choice", label = "Class colour", default = "strip",
     desc = "Strip: a thin class-coloured edge and the name in class colour. Name: only the name. None: white names.",

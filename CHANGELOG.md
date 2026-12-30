@@ -18,6 +18,11 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 - The game menu opened in a fight no longer shows "Interface action failed", and "Shards UI" in it can't press another button by mistake: the settings open when you close the menu
 - Professions: items in the shopping list and among the reagents beside the recipes show their tooltip and can be linked in chat
 - Enemy plates in dungeons and raids (Group Mode) go back to your own setting when you leave, also after a /reload inside
+- Casts that can't be interrupted show it again on your target, your focus and nameplates: grey bar, and the words "can't interrupt" on the cast bar. Before, every cast of another unit looked interruptible
+- "Low health" works on real units, not only in the preview: below the limit the health bar, its text and the ring turn red
+- Health text "Missing" shows the missing health instead of percent, and nothing at full health
+- Character window, Honor: the number beside the day's kills is called what it is, dishonorable kills; it was shown as honor
+- Interface scale: choosing one in Shards no longer switches itself off when the game's "Use UI Scale" was off
 
 ## 0.2.4 (2026-12-28)
 
