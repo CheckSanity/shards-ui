@@ -251,17 +251,17 @@ end
 --------------------------------------------------------------------------
 
 local WIN_FADE_IN, WIN_FADE_OUT = 0.25, 0.3
-local WIN_HALO, WIN_EDGE = 0.22, 0.45
+-- halo strength, edge strength, how many times the e3 shadow's reach
+local WIN_PLAIN = { 0.22, 0.45, 1 }
+local WIN_SKIN = { 0.65, 0.95, 2 } -- beside a skin's metal rim, over its dark painted shadow
 local glows = setmetatable({}, { __mode = "k" })
 
 local function glowFor(win)
   local g = glows[win]
   if g then return g end
   g = CreateFrame("Frame", nil, UIParent)
-  local r, gr, b = ns.Theme:Color("windowFocus")
-  local halo = ns.Theme:CreateShadow(g, 3, false)
-  for _, t in ipairs({ halo:GetRegions() }) do t:SetVertexColor(r, gr, b, WIN_HALO) end
-  ns.Theme:CreateRing(g):SetColor("windowFocus", WIN_EDGE)
+  g.halo = ns.Theme:CreateShadow(g, 3, false)
+  g.ring = ns.Theme:CreateRing(g)
   g:SetAlpha(0)
   g:Hide()
   glows[win] = g
@@ -291,6 +291,11 @@ local function placeGlow(g, win)
   g:SetFrameStrata(around:GetFrameStrata())
   -- (the halo is one level below g)
   g:SetFrameLevel(art and art:GetFrameLevel() + 2 or math.max(0, win:GetFrameLevel() - 1))
+  local look = art and WIN_SKIN or WIN_PLAIN
+  local r, gr, b = ns.Theme:Color("windowFocus")
+  for _, t in ipairs({ g.halo:GetRegions() }) do t:SetVertexColor(r, gr, b, look[1]) end
+  g.halo:SetScale(look[3]) -- (its pieces hang on g: only their reach grows)
+  g.ring:SetColor("windowFocus", look[2])
 end
 
 -- every frame: each glow towards 1 (its window has the focus) or 0
