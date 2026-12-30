@@ -108,6 +108,7 @@ local SETTINGS = {
     options = { { "thin", "Thin" }, { "framed", "Framed" }, { "heavy", "Heavy" } } }),
   { key = "bar.backdrop", type = "toggle", label = "Glass backdrop",
     desc = "A soft translucent plate behind the buttons, so the bar reads as one object.",
+    show = function() return ns.Look:BarPlate() end, -- a skin with solid buttons has none
     get = function(m) return m:BarValue("backdrop") ~= "none" end,
     set = function(m, v) m:SetBarValue("backdrop", v and "glass" or "none") end,
     isDefault = function(m) return m:BarValue("backdrop") == m:BarDefault("backdrop") end,
@@ -307,7 +308,7 @@ function Bar:Layout()
   self:SetSize(math.max(w, 1), math.max(h, 1))
   if self.plate then
     local drawer = self.launcher and db.drawer and true or false
-    self.plate:SetShown((drawer or db.backdrop ~= "none") and count > 0)
+    self.plate:SetShown((drawer or db.backdrop ~= "none" and ns.Look:BarPlate()) and count > 0)
     self.plate.solid:SetShown(drawer)
     self.plate.shadow:SetShown(drawer)
   end
@@ -361,6 +362,7 @@ function Bar:CreateLauncher()
   end
 
   local bg = l:CreateTexture(nil, "BACKGROUND")
+  l.bg = bg
   bg:SetAllPoints()
   local vr, vg, vb = ns.Theme:Color("void")
   bg:SetColorTexture(vr, vg, vb, 0.78)
@@ -371,7 +373,7 @@ function Bar:CreateLauncher()
   l.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   l.arrowBg = l:CreateTexture(nil, "OVERLAY", nil, 1)
   l.arrowBg:SetSize(14, 14)
-  l.arrowBg:SetPoint("BOTTOMRIGHT", -1, 1)
+  l.arrowBg:SetPoint("BOTTOMRIGHT", l.icon)
   l.arrowBg:SetColorTexture(0, 0, 0, 0.7)
   l.arrow = l:CreateTexture(nil, "OVERLAY", nil, 2)
   l.arrow:SetTexture(DRAWER_ARROW_TEX)
@@ -380,6 +382,8 @@ function Bar:CreateLauncher()
   local hl = l:CreateTexture(nil, "HIGHLIGHT")
   hl:SetAllPoints()
   hl:SetColorTexture(1, 1, 1, 0.09)
+  l.hover = hl
+  ns.Look:Button(l, 36) -- the skin's rim, if it has one
   l:SetScript("OnEnter", function(btn)
     GameTooltip:SetOwner(btn, "ANCHOR_LEFT")
     GameTooltip:SetText(self.label)
@@ -631,7 +635,7 @@ function Bar:CreatePlate()
   local sr, sg, sb = ns.Theme:Color("panel")
   p.solid:SetColorTexture(sr, sg, sb, 0.96)
   p.solid:Hide()
-  ns.Theme:CreateShadow(p, 3)
+  ns.Theme:CreateShadow(p, 3, "panel")
   p.shadow:Hide()
   p:Hide()
   self.plate = p

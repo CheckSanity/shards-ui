@@ -163,7 +163,7 @@ function M:Build()
 
   local card = CreateFrame("Frame", nil, root)
   card:SetPoint("TOPLEFT")
-  ns.Kit:Panel(card)
+  ns.Kit:Panel(card, "panel")
   card.title = Theme:CreateFontString(card, size.title)
   card.titleIcons, card.items = {}, {}
   for i = 1, 2 do

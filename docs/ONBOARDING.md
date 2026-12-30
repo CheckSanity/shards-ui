@@ -33,40 +33,47 @@ after the last reload).
 
 ## Steps
 
-| # | Step | Desktop | Gamepad | Writes |
+| # | Chapter | Desktop | Gamepad | Writes |
 |---|---|---|---|---|
-| 1 | **Settings for \<name\>** (only if a finished profile exists) | Same as another character · Copy · Start fresh · Paste a string | the same without the string | `profileKeys`, `NewProfile` |
-| 2 | **Screen** | UI scale, reading font | Screen size (guess picked), UI scale, health numbers | `uiScale`, `readingFont`, `padSize`, `UnitFrames.healthNumbers` |
-| 3 | **How do you play \<class\>?** (the class's list from `Core/Role.lua`) | group and raid frames, buff reminders | party layout, buff reminders | `ns.Role`, `GroupFrames:ApplySetup`, `MissingBuffs:SetRole` |
-| 4 | **Action bars** | the five layouts with a large preview (below) | not there: the bars are fixed | `ActionBars:ApplyTemplate` |
-| 4b | **Nameplates** | enemy plates on or off | the same (shared) | the game's switch, through `Nameplates.showEnemies` |
-| 4c | **Tooltips** | other players: always, not in capitals, not in capitals or inns; friendly units and enemies hidden in combat; says that Alt shows a hidden one | the same (shared), without the word about Alt | `Tooltips.players`, `combatFriendly`, `combatEnemy` |
-| 5 | **Damage meter**, **Loot feed**, **Quest list**: a step each | meter on or off; what the panel does by itself, with pictures (below) | the same, its own values | the game's `damageMeterEnabled`, `Meter.display`, `Loot.idle`, `QuestTracker.display` |
-| 6 | **Fade when idle** | chat, quest list, loot feed, meter, your frame, your buffs | the same without your buffs, its own values | `fadeIdle` of `Chat`, `QuestTracker`, `Loot`, `Meter`, `UnitFrames`, `Auras` |
-| 7 | **Let Shards do it** | sell junk, repair, fast loot, accept and turn in quests | the same (shared) | `Vendor`, `Loot.fastLoot`, `Quests` |
-| 8 | **Chat and focus** | not there | chat window size, text size, on-screen keyboard, focus marker | `Chat.size`, `Chat.fontSize`, `Chat.padKeyboard`, `padMarker` |
-| 9 | **Where things are** | the real places outlined and numbered on the screen, a card for each; the menu row shows itself | the buttons (wheel, shortcuts, targets, windows), then the places | nothing |
-| 10 | **Done** | what was picked; Arrange frames (Edit Mode) or play, both after a reload | what was picked; reload and play | `setup` |
+| 1 | **Profile** (only if a finished profile exists) | Same as another character · Copy · Start fresh · Paste a string | the same without the string | `profileKeys`, `NewProfile` |
+| 2 | **Welcome** | what Shards is; "Show me around" (recommended) or "Quick start" | the same | `ShardsCharDB.setup.short` |
+| 3 | **Look** * | skin and fonts (seen after the last reload), UI scale | the same, with screen size and health numbers | `theme.look`, `theme.fonts`, `uiScale`, `padSize`, `UnitFrames.healthNumbers` |
+| 4 | **Your role** * (the class's list from `Core/Role.lua`) | group and raid frames, buff reminders | party layout, buff reminders | `ns.Role`, `GroupFrames:ApplySetup`, `MissingBuffs:SetRole` |
+| 5 | **Action bars** | the five layouts with a large preview (below) | not there: the bars are fixed | `ActionBars:ApplyTemplate` |
+| 6 | **Click casting** | how it works in three steps, two frames to practise on, the class's set (or handy clicks for one that doesn't heal), or only target and menu | not there: nothing to click with | the character's `clickCasting` |
+| 7 | **In a fight** | unit and group frames, nameplates, cast bars, buff reminders, meter, combat text: a line, a switch, a picture | the same (shared) | the modules' switches, the game's `damageMeterEnabled` |
+| 8 | **On the screen** | quest list, loot feed, chat, minimap, top strip, buffs, tooltips: a line, a switch, a picture | the same (shared) | the modules' switches |
+| 9 | **Lists and meter** | what the quest list, loot feed and meter do by themselves: all three on the page, each with its choice, pictures and a sentence | the same, its own values | `QuestTracker.display`, `Loot.idle`, `Meter.display` |
+| 10 | **Quiet moments** | fade while nothing happens, or not; tooltips in the world | the same, fading its own, tooltips shared | `fadeIdle`, `Tooltips` |
+| 11 | **Bags and windows** | bags, item tooltips, spellbook, professions, character, quests, map | the same (shared) | the modules' switches |
+| 12 | **Less clicking** | sell junk, repair, fast loot, accept and turn in quests, fishing | the same (shared) | `Vendor`, `Loot.fastLoot`, `Quests`, the switch of `Fishing` |
+| 13 | **Chat and focus** | not there | chat window size, text size, on-screen keyboard, focus marker | `Chat.size`, `Chat.fontSize`, `Chat.padKeyboard`, `padMarker` |
+| 14 | **Where things are** * | the real places outlined and numbered on the screen, a card for each; the menu row shows itself | the buttons (wheel, shortcuts, targets, windows), then the places | nothing |
+| 15 | **All set** * | what was picked; Arrange frames (Edit Mode) or play, both after a reload | what was picked; reload and play | `setup` |
 
-- The "shared" steps (4b, 4c and 7) are asked once per profile. "Character" steps (1 and 3) are asked for each character.
-- Step 4b saves nothing of its own: the row reads and writes the game's switch. The first run sets enemy plates on. Friendly players are never asked about: that is the game's options only.
-- Which modules are on isn't asked: everything is on, and a part is switched off later in the settings.
-- Step 5: the row "How it shows" as cards with a sentence each, under three pictures: before, during and a while after (a fight,
-  or a drop). Pointing at a card, or the pad's focus on it, shows it; a pick changes the real panel. `Config/PanelPreview.lua` holds looks and
-  sentences; `check-setup.js` compares its choices with the rows'. With a gamepad the feed's and the quest list's step say that
-  the focus button goes to them. The meter's switch is Blizzard's own (Options > Advanced), so both always agree; with it off, nothing else is asked and step 6
-  leaves the meter out.
-- Step 6 says what fading does, then one choice, Fade when idle (recommended, the default) or Always shown, with a switch for each
-  part under it. On always means "it fades". A change shows at once on the real UI.
-- Step 2 shows each reading font with a sample in the client's language; step 3 has the talent trees' icons.
-- Step 9 (`Config/Tour.lua`): pointing at a card, or the focus on it, lights its place. Only what is on is listed. The gamepad's buttons are Blizzard's
+- "Quick start" asks only the chapters with a * (the others have `deep = true`).
+- The shared parts (skin, fonts, switches, chores) are asked once per profile. Character chapters (1, 4 and 6) are asked for each character.
+- One choice of fonts, in Look. The reading font isn't asked: with "Inter" picked there (the default) quests are in the set's text font.
+- **The parts of Shards** (7, 8, 11 and one line in 12; `Config/SetupFeatures.lua`): all are on and it says to leave them on; one that is off has a quiet
+  "better left on", never a question. What a part does and what is there without it come from the catalogue (`does`, `replaces`); only the one line is
+  written for the page. The pictures are drawn by `scripts/setup-art.js`, one sheet. With a gamepad, lines about a mouse are left out.
+  A switched module changes with the last reload.
+- **Click casting** (`Config/SetupClick.lua`): a lesson with two tasks on plain buttons that cast nothing. It uses your own
+  clicks when there is a spell among them, else a priest's as an example. Bindings that are
+  neither of the two sets show as "Your own" and are kept. A class without a set is offered `HandySet` (assist, focus, its few spells for others).
+- **Look**: one picture of the picked skin with the words in the picked fonts (`Config/LookPreview.lua`; the metal: `node scripts/looks.js samples`).
+  What is pointed at shows in it before it is picked.
+- **Lists and meter**: no tabs, nothing to point at. Three pictures for each panel: before, during and a while after. `Config/PanelPreview.lua` holds
+  looks and sentences; `check-setup.js` compares its choices with the rows'. Fading is one choice for all; each part has its own on its page.
+  The meter's switch is Blizzard's own (Options > Advanced), so both always agree.
+- Chapter 4 has the talent trees' icons.
+- Chapter 14 (`Config/Tour.lua`): pointing at a card, or the focus on it, lights its place. Only what is on is listed. The gamepad's buttons are Blizzard's
   own, read from its input legend and its wheel (`OPENRADIAL`).
 - The role is one answer per character (`ShardsCharDB.role`, `Core/Role.lua`): the setup, the character window, Item Tooltips and Buff
   Reminders all read and write it. "From talents" until it is picked.
-- Step 3 is one question for several modules: Holy, Restoration → the healer setup of the group frames; Protection, Feral tank →
+- Chapter 4 is one question for several modules: Holy, Restoration → the healer setup of the group frames; Protection, Feral tank →
   tank; the rest → damage. The gamepad writes only the setup's `partyLayout`: it has no other rows of the group frames. If the role was picked with the other input, this one's group frames follow it at the end.
 - The group frames are part of the profile: a character that shares a finished profile with others changes only its role and reminders.
-- Click Casting isn't asked: healers already get a suggested set, everyone else target / menu.
 
 ## Action bars: the preview
 
@@ -92,7 +99,8 @@ after the last reload).
 
 ## The window
 
-One module, `Shards/Config/Setup.lua`: the steps and their order, a `Kit:Window` with progress, content, Back / Skip / Next.
+`Shards/Config/Setup.lua`: the steps and their order, a `Kit:Window` with the chapters down the left (one seen before is a click away; with a gamepad a row of
+dashes instead: `Setup.RAIL`), content, Back / Skip / Next.
 The content is built by `ConfigPage:Build` from the rows, so controls, defaults and live updates are the settings' own; the
 profile cards, roles and bar pictures are the only parts made for it. Closing it by hand (the cross, Escape, B on the first step) asks first (`Setup:AskClose`); the next login goes on. Opening it closes every other window (`ns.Windows:CloseAll`, with a pad `ns.Pad:CloseAll`). The gamepad has its own file, `Shards_Gamepad/Config/SetupPad.lua`: `ns.Pad:Attach`, A picks, B back, X skip, Y next.
 Its hint bar shows them. On Handheld the window is up to 960 wide and a row's control stands under its text; a step taller

@@ -38,7 +38,7 @@ local function createHint()
   local f = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
   f:SetFrameStrata("TOOLTIP")
   f:SetClampedToScreen(true)
-  Kit:Panel(f)
+  Kit:Panel(f, "panel")
   f.lines = {}
   f:Hide()
   -- listens while a frame is hovered (it may be hidden then: modifier mode)

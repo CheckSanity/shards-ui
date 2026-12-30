@@ -69,7 +69,7 @@ local function dressWindow(wm)
     end
     local title = border.TitleContainer and border.TitleContainer.TitleText
     if title then
-      Skin:Text(title, "title")
+      Skin:Text(title, "plain") -- addons write the cursor's place here
       title:SetJustifyH("LEFT")
       Skin:Pin(title, { "LEFT", wm, "TOPLEFT", 14, -TITLE_H / 2 })
     end
@@ -136,7 +136,7 @@ local function dressNavButton(b)
   b:HookScript("OnLeave", function(s) s.shBg:Hide() end)
   local text = b.text
   if text then
-    text:SetFont(Theme:Font("semibold"), 13, "")
+    text:SetFont(Theme:Font("semibold"), Theme:TextSize(13), "")
     text:SetShadowOffset(0, 0)
   end
   -- before every zone but the first: a quiet ›, centred in the gap

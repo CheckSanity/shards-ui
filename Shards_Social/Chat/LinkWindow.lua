@@ -243,3 +243,5 @@ end
 function LinkWindow:Close()
   if self.frame then self.frame:Hide() end
 end
+
+ns:RegisterCallback("SCALE_CHANGED", LinkWindow, "Close") -- placed by the cursor, sized by its words

@@ -134,7 +134,7 @@ local function gapUnder(L)
     local r = L and L[k]
     if r and (r.max or 0) > 0 and r.position == "below" then h = math.max(h, r.size or 18) end
   end
-  return h > 0 and (6 + h + 6) or 6
+  return (h > 0 and (6 + h + 6) or 6) + ns.Look:Spread()
 end
 
 -- mover.place hook: anchor under the frame's mover (true), else saved / default
@@ -160,7 +160,7 @@ function M:OnEnable()
   local points = POINTS[ns.Input:Layout()] or POINTS.desktop
   for _, info in ipairs(BARS) do
     if isSupported(info) then
-      local bar = ns.CastBar:Create(UIParent)
+      local bar = ns.CastBar:Create(UIParent, info.key == "focus" and "small" or "cast")
       bar:ApplyLayout(self.db[info.key])
       local mover = ns.Movers:Register(bar, "castbar:" .. info.key, info.label .. " Cast Bar", points[info.key])
       if info.key == "target" or info.key == "focus" then

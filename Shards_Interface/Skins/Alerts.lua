@@ -200,7 +200,7 @@ local function build(frame)
   local shade = CreateFrame("Frame", nil, frame)
   shade.skinOwn = true
   shade:SetAllPoints(panel)
-  Theme:CreateShadow(shade, 3)
+  Theme:CreateShadow(shade, 3, "panel")
   frame.skinAlertPanel = panel
 end
 

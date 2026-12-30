@@ -1,8 +1,8 @@
 local addonName, ns = ...
 
 -- Onboarding: the few questions that matter, asked once (docs/ONBOARDING.md). A step names
--- rows of the modules' own schemas, or shows cards for what isn't one row (a profile, a
--- role, a bar layout). Everything is applied as it is picked; a step with nothing to ask
+-- rows of the modules' own schemas, the switches of modules (SetupFeatures.lua), or shows cards for
+-- what isn't one row (a profile, a role, a bar layout, click casting: SetupClick.lua). Everything is applied as it is picked; a step with nothing to ask
 -- here (a module is off, not for this input) is left out.
 --
 -- Done is kept per profile and input (profile.setup.desktop) and per character
@@ -10,7 +10,8 @@ local addonName, ns = ...
 -- own, a profile only what it hasn't answered.
 
 local Theme, Kit, Widgets, Settings = ns.Theme, ns.Kit, ns.Widgets, ns.Settings
-local Setup = { input = "desktop" }
+-- RAIL: the chapters down the left side; 0: a row of dashes over the page
+local Setup = { input = "desktop", RAIL = 168 }
 ns.Setup = Setup
 
 local PAD = 16
@@ -105,9 +106,6 @@ local function cards(parent, y, items, cols, h, get, pick)
   return math.ceil(#items / cols) * (h + 4) - 4, all
 end
 
--- (built again: what a step asks can depend on a pick in it)
-function Setup:Rebuild() self:Go(self.at) end
-
 -- may this row be asked? (SetupPad.lua: only what the pad's settings show)
 function Setup:Allows() return true end
 
@@ -177,8 +175,6 @@ local AUTO = {
   { "Quests", "autoAccept" }, { "Quests", "autoTurnIn" },
 }
 
-local PLATES = { { "Nameplates", "showEnemies" } }
-
 local TIPS = { { "Tooltips", "players" }, { "Tooltips", "combatFriendly" }, { "Tooltips", "combatEnemy" } }
 
 -- "fade", "shown", or nil for a mix
@@ -197,73 +193,51 @@ local function see(which)
   end
 end
 
--- a panel's "How it shows": what it looks like at three moments, and a card for each choice.
--- The real panel changes with a pick. note: a line above (SetupPad.lua: Setup.PanelNote).
-Setup.PanelNote = {}
-local function panelStep(parent, y, id)
-  local panel = ns.PanelPreview.panels[id]
-  local _, r = valueOf(id, panel.key)
-  if not r then return y end
-  if Setup.PanelNote[id] then
-    local note = Kit:Text(parent, "label")
-    note:SetPoint("TOPLEFT", 2, -y)
-    note:SetWidth(INNER - 4)
-    note:SetWordWrap(true)
-    note:SetText(Setup.PanelNote[id])
-    y = y + math.max(14, ns.Compat.Plain(note:GetStringHeight()) or 0) + 8
-  end
-  local function get() return Settings:Get(r.owner, r.row) end
-  local preview = ns.PanelPreview:Create(parent, INNER, id)
-  preview:SetPoint("TOPLEFT", 0, -y)
-  y = y + preview:GetHeight() + 8
-  local items = {}
-  for _, o in ipairs(Settings:Options(r.owner, r.row)) do items[#items + 1] = { o[1], o[2], panel.choices[o[1]].text } end
-  local h, all = cards(parent, y, items, 2, 66, get, function(v)
-    if v ~= get() then Settings:Set(r.owner, r.row, v) end
-    preview:Draw(v)
-  end)
-  for _, c in ipairs(all) do -- pointing at a card, or the pad's focus on it, shows it
-    c:HookScript("OnEnter", function() preview:Draw(c.value) end)
-    c:HookScript("OnLeave", function() preview:Draw(get()) end)
-    c.padFocus = function() preview:Draw(c.value) end
-  end
-  preview:Draw(get())
-  parent.preview = preview
-  return y + h
+-- a small title over a block
+local function caption(parent, y, text)
+  local t = Kit:Text(parent, "heading", 14)
+  t:SetPoint("TOPLEFT", 2, -y)
+  t:SetText(text)
+  return 24
 end
 
--- the step of one panel
-local function panelOf(id, key, title, desc)
-  local row = ns.PanelPreview.panels[id].key
-  return { key = key, title = function() return title end, desc = desc,
-    on = function() return not answered(nil, Setup.input) and valueOf(id, row) ~= nil end,
-    build = function(f) return panelStep(f, 0, id) end,
-    summary = function() return optionLabel(id, row) end }
+-- the skin and the fonts, picked apart: any skin with any fonts. One picture of both together
+-- (LookPreview.lua); it shows what is pointed at before it is picked.
+local STYLE = { { "General", "look" }, { "General", "fonts" } }
+
+local function styleStep(parent)
+  local preview = ns.LookPreview:Create(parent, INNER)
+  preview:SetPoint("TOPLEFT")
+  local y = preview.tall + 12
+  local owners = rowsOf(STYLE)
+  local over = {} -- by key: the one pointed at
+  local function draw()
+    local v = {}
+    for _, r in ipairs(owners) do v[r.row.key] = over[r.row.key] or Settings:Get(r.owner, r.row) end
+    preview:Draw(v.look or ns.Look:Saved(), v.fonts or Theme:FontSet())
+  end
+  for _, r in ipairs(owners) do
+    y = y + caption(parent, y, r.row.label)
+    local items, key = {}, r.row.key
+    for _, o in ipairs(Settings:Options(r.owner, r.row)) do items[#items + 1] = { o[1], o[2] } end
+    local h, all = cards(parent, y, items, #items, 34, function() return Settings:Get(r.owner, r.row) end,
+      function(v) Settings:Set(r.owner, r.row, v) end)
+    for _, c in ipairs(all) do
+      if key == "fonts" then c:GetFontString():SetFont(Theme:FontSetFiles(c.value), 14, "") end
+      local function point() over = { [key] = c.value }; draw() end
+      c:HookScript("OnEnter", point)
+      c:HookScript("OnLeave", function() over = {}; draw() end)
+      c.padFocus = point
+    end
+    y = y + h + 12
+  end
+  draw()
+  parent.refreshers[#parent.refreshers + 1] = draw
+  return y
 end
 
--- the reading fonts, each with a sample in itself. The game's font may lack the letters of
--- another language: the sample is in the client's own.
-local SAMPLE = {
-  ruRU = "Отнесите это письмо старосте деревни. Дорога займёт день, и в лесу неспокойно. Награда: 75 медных монет.",
-  default = "Take this letter to the village elder. The road is a day long, and the woods are restless. Reward: 75 copper.",
-}
-local function fonts(parent, y)
-  local r = rowsOf({ { "General", "readingFont" } })[1]
-  if not r then return 0 end
-  local label = Kit:Text(parent, "label")
-  label:SetPoint("TOPLEFT", 2, -y)
-  label:SetText("Reading font: quests, gossip and books")
-  local items = {}
-  for _, o in ipairs(Settings:Options(r.owner, r.row)) do items[#items + 1] = { o[1], o[2] } end
-  local h, all = cards(parent, y + 22, items, #items, 140, function() return Settings:Get(r.owner, r.row) end,
-    function(v) Settings:Set(r.owner, r.row, v) end)
-  for _, c in ipairs(all) do
-    c.desc:SetFont(Theme:ReadingFontFile(c.value), 14, "")
-    c.desc:SetSpacing(3)
-    c.desc:SetText(SAMPLE[GetLocale()] or SAMPLE.default)
-  end
-  return h + 22
-end
+-- under the skin and the fonts (SetupPad.lua has more)
+Setup.SIZE = { { "General", "uiScale" } }
 
 -- a role (Core/Role.lua) -> a setup of Group Frames
 local GROUP = { holy = "healer", resto = "healer", prot = "tank", bear = "tank" }
@@ -271,21 +245,30 @@ local GROUP = { holy = "healer", resto = "healer", prot = "tank", bear = "tank" 
 -- (SetupPad.lua changes some and adds its own)
 local steps = {} -- by key
 local STEPS = {
-  { key = "who", title = function() return "Settings for " .. (UnitName("player") or "this character") end,
+  { key = "who", name = "Profile", title = function() return "Settings for " .. (UnitName("player") or "this character") end,
     desc = "A character Shards hasn't seen yet. Next reloads the UI if the profile changes.",
     on = function() return not char().picked and #finished() > 0 end,
     build = function(f) return Setup:BuildWho(f) end,
     next = function() return Setup:ApplyWho() end },
 
-  { key = "screen", title = function() return "Screen" end, desc = "Changes at once, so you can see it.",
+  { key = "welcome", name = "Welcome", title = function() return "Welcome to Shards UI" end,
+    on = function() return not answered(nil, Setup.input) end,
+    build = function(f) return Setup:BuildWelcome(f) end },
+
+  { key = "look", name = "Look", title = function() return "Look" end,
+    desc = "Any skin goes with any fonts. The picture shows how it will be after the reload at the end; the size changes at once.",
     on = function() return not answered(nil, Setup.input) end,
     build = function(f)
-      local h = rows(f, 0, { { "General", "uiScale" } })
-      return h + 14 + fonts(f, h + 14)
+      -- the skin and the fonts are the same with a gamepad: asked once
+      local y = (Setup.manual or not answered()) and styleStep(f) or 0
+      return y + rows(f, y, Setup.SIZE)
     end,
-    summary = function() return ("UI scale %d%%"):format(math.floor(ns.Scale:Get() * 100 + 0.5)) end },
+    summary = function()
+      local skin, set = optionLabel("General", "look"), optionLabel("General", "fonts")
+      return skin and set and skin .. ", " .. set or skin or set
+    end },
 
-  { key = "role", title = function() return ("How do you play your %s?"):format((UnitClass("player") or "character"):lower()) end,
+  { key = "role", name = "Your role", title = function() return ("How do you play your %s?"):format((UnitClass("player") or "character"):lower()) end,
     desc = "Which stats and gear count, which buffs you are reminded of, and how your party and raid are laid out.",
     on = function() return not char().done and #ns.Role:List() > 0 end,
     build = function(f)
@@ -314,7 +297,7 @@ local STEPS = {
       return r and r[2]
     end },
 
-  { key = "bars", title = function() return "Action bars" end,
+  { key = "bars", name = "Action bars", deep = true, title = function() return "Action bars" end,
     desc = "Your real bars change behind this window as you pick. Move single bars later in Edit Mode.",
     on = function() return active("ActionBars") ~= nil and not answered(nil, Setup.input) end,
     build = function(f) return Setup:BuildBars(f) end,
@@ -328,86 +311,76 @@ local STEPS = {
       for _, t in ipairs(m and m.TEMPLATES or {}) do if t.key == m.db.template then return t.label end end
     end },
 
-  { key = "plates", title = function() return "Nameplates" end,
-    desc = "Shards' plates over enemies: the game's own switch, so its options always agree. Friendly players stay as the game shows them.",
-    on = function() return not answered() and #rowsOf(PLATES) > 0 end,
-    build = function(f) return rows(f, 0, PLATES) end,
-    summary = function()
-      local on = valueOf("Nameplates", "showEnemies")
-      if on ~= nil then return on and "Over enemies" or "Off" end
-    end },
+  { key = "clicks", name = "Click casting", deep = true, title = function() return "Click casting" end,
+    desc = "Help someone in your group with one click on their frame, whatever you play.",
+    on = function() return not char().done and Setup:HasClicks() end,
+    build = function(f) return Setup:BuildClicks(f) end,
+    summary = function() return Setup:ClickSummary() end },
 
-  { key = "tips", title = function() return "Tooltips" end,
-    desc = "When units in the world go without a tooltip. Hold Alt to see any that is hidden.",
-    on = function() return not answered() and #rowsOf(TIPS) > 0 end,
-    build = function(f) return rows(f, 0, TIPS) end,
-    summary = function()
-      local players = optionLabel("Tooltips", "players")
-      return players and ("Other players: %s"):format(players:lower()) or nil
-    end },
+  { key = "fight", name = "In a fight", deep = true, title = function() return "In a fight" end,
+    desc = "All of this is part of Shards, and we recommend to leave it on. Point at a line to see more.",
+    on = function() return not answered() and Setup:HasFeatures("fight") end,
+    build = function(f) return Setup:BuildFeatures(f, "fight") end,
+    summary = function() return Setup:FeatureSummary("fight") end },
 
-  (function()
-    local step = panelOf("Meter", "meter", "Damage meter", "Who does how much damage or healing, at the bottom right.")
-    step.build = function(f)
-      local on, r = valueOf("Meter", "gameMeter")
-      if r == nil then return panelStep(f, 0, "Meter") end -- a client without the switch
-      local h, all = cards(f, 0, {
-        { true, "Use the damage meter", "The game's own switch: its options follow" },
-        { false, "No damage meter", "Neither Blizzard's nor ours" },
-      }, 2, 46, function() return Settings:Get(r.owner, r.row) and true or false end, function(v)
-        if v ~= (on and true or false) then
-          Settings:Set(r.owner, r.row, v)
-          Setup:Rebuild()
-        end
-      end)
-      if not on then return h end
-      local y = panelStep(f, h + 10, "Meter")
-      for _, c in ipairs(all) do c.padFocus = function() f.preview:Draw(Settings:Get(r.owner, { key = "display" })) end end
-      return y
-    end
-    step.summary = function()
-      if valueOf("Meter", "gameMeter") == false then return "Off" end
-      return optionLabel("Meter", "display")
-    end
-    return step
-  end)(),
-  panelOf("Loot", "loot", "Loot feed", "What you and your group picked up, above the chat."),
-  panelOf("QuestTracker", "quests", "Quest list", "Your quests and what is left to do, on the right under the minimap."),
+  { key = "screen", name = "On the screen", deep = true, title = function() return "On the screen" end,
+    desc = "What is there all the time. We recommend to leave it on. Point at a line to see more.",
+    on = function() return not answered() and Setup:HasFeatures("screen") end,
+    build = function(f) return Setup:BuildFeatures(f, "screen") end,
+    summary = function() return Setup:FeatureSummary("screen") end },
 
-  { key = "see", title = function() return "Fade when idle" end,
-    desc = "Parts of the screen can step back while you don't need them.",
-    about = "A part that fades turns faint while nothing happens, and comes back at once when something does: a new message, "
-      .. "a drop, a fight, or your cursor over it. Less on the screen, more of the world. We recommend it. "
-      .. "Change it any time in the settings, or with the eye button on the chat, quest list, loot and meter.",
+  { key = "panels", name = "Lists and meter", deep = true, title = function() return "Lists and meter" end,
+    desc = "What each does by itself. The pictures show it before, during and after.",
+    on = function() return not answered(nil, Setup.input) and Setup:HasPanels() end,
+    build = function(f) return Setup:BuildPanels(f) end,
+    summary = function() return Setup:PanelSummary() end },
+
+  { key = "quiet", name = "Quiet moments", deep = true, title = function() return "Quiet moments" end,
+    desc = "What Shards does while nothing happens, and which tooltips you want to see.",
     on = function() return not answered(nil, Setup.input) and #rowsOf(SEE) > 0 end,
     build = function(f)
-      local about = Kit:Text(f, "label")
-      about:SetPoint("TOPLEFT", 2, 0)
-      about:SetWidth(INNER - 4)
-      about:SetWordWrap(true)
-      about:SetSpacing(2)
-      about:SetText(steps.see.about)
-      local y = math.max(44, ns.Compat.Plain(about:GetStringHeight()) or 0) + 10
-      y = y + 10 + cards(f, y, {
-        { "fade", "Fade when idle (recommended)", "Only what is going on stays bright" },
-        { "shown", "Always shown", "Everything stays bright" },
+      local y, all = cards(f, 0, {
+        { "fade", "Fade away (recommended)", steps.quiet.about },
+        { "shown", "Always there", "Everything stays bright, whatever happens." },
       }, 2, 50, seeing, function(v) see(v); Setup:RefreshSoon() end)
-      return y + rows(f, y, SEE)
+      local w = all[1]:GetWidth() - 24
+      for _, c in ipairs(all) do
+        c:SetHeight(y + w / 2 + 8)
+        Setup:Picture(c, c.value == "fade" and 24 or 23, w):SetPoint("BOTTOM", 0, 12)
+      end
+      y = y + w / 2 + 8
+      if (Setup.manual or not answered()) and #rowsOf(TIPS) > 0 then -- the same with a gamepad: asked once
+        y = y + 14
+        y = y + caption(f, y, "Tooltips in the world")
+        y = y + rows(f, y, TIPS)
+      end
+      return y
     end,
+    about = "Chat, lists, meter and your frame turn faint. They come back at once with news, in a fight or under your cursor.",
     summary = function()
       local v = seeing()
-      return v == "shown" and "Always shown" or v == "fade" and "On" or "Your own mix"
+      return v == "shown" and "Always there" or v == "fade" and "Fades away" or "Your own mix"
     end },
 
-  { key = "auto", title = function() return "Let Shards do it" end, desc = "The same with a gamepad and without.",
+  { key = "windows", name = "Bags and windows", deep = true, title = function() return "Bags and windows" end,
+    desc = "What opens when you need it. We recommend to leave it on. Point at a line to see more.",
+    on = function() return not answered() and Setup:HasFeatures("windows") end,
+    build = function(f) return Setup:BuildFeatures(f, "windows") end,
+    summary = function() return Setup:FeatureSummary("windows") end },
+
+  { key = "auto", name = "Less clicking", deep = true, title = function() return "Less clicking" end,
+    desc = "Chores Shards can do for you. The same with a gamepad and without.",
     on = function() return not answered() and #rowsOf(AUTO) > 0 end,
-    build = function(f) return rows(f, 0, AUTO) end,
+    build = function(f)
+      local y = rows(f, 0, AUTO)
+      return Setup:HasFeatures("auto") and y + Setup:FeatureList(f, y, "auto") or y
+    end,
     summary = function()
       local junk = optionLabel("Vendor", "sellJunk")
       return junk and ("Sell junk: %s"):format(junk:lower()) or nil
     end },
 
-  { key = "tour", title = function() return "Where things are" end,
+  { key = "tour", name = "Where things are", title = function() return "Where things are" end,
     desc = "The numbers are on your screen now. Point at a card and its place lights up.",
     on = function() return not answered(nil, Setup.input) end,
     build = function(f) return Setup:BuildTour(f) end,
@@ -415,7 +388,7 @@ local STEPS = {
     leave = function() ns.Tour:Hide() end,
     again = "Show" },
 
-  { key = "done", title = function() return "All set" end,
+  { key = "done", name = "All set", title = function() return "All set" end,
     desc = "All of it is in the settings too: /shards. This can be run again from General.",
     on = function() return true end,
     build = function(f) return Setup:BuildDone(f) end },
@@ -423,7 +396,9 @@ local STEPS = {
 
 for _, step in ipairs(STEPS) do steps[step.key] = step end
 
-Setup.STEPS, Setup.SEE, Setup.Rows, Setup.OptionLabel, Setup.Answered = STEPS, SEE, rows, optionLabel, answered
+Setup.STEPS, Setup.SEE, Setup.Rows, Setup.RowsOf, Setup.Cards = STEPS, SEE, rows, rowsOf, cards
+Setup.OptionLabel, Setup.Answered = optionLabel, answered
+function Setup.Inner() return INNER end
 
 -- the role's setup of the group frames: what it says, and picking it
 function Setup:GroupText(g, key) return g:SetupShort(key) end
@@ -432,6 +407,30 @@ function Setup:ApplyGroup(g, key) g:ApplySetup(key) end
 --------------------------------------------------------------------------
 -- The larger steps
 --------------------------------------------------------------------------
+
+-- the first page: what this is, and the short way or the whole
+function Setup:BuildWelcome(f)
+  local logo = f:CreateTexture(nil, "ARTWORK")
+  logo:SetSize(72, 72)
+  logo:SetPoint("TOPLEFT", 4, -4)
+  logo:SetTexture([[Interface\AddOns\Shards\Media\Textures\logo.tga]])
+  local about = Kit:Text(f, "label", 13)
+  about:SetPoint("TOPLEFT", 94, -4)
+  about:SetWidth(INNER - 98)
+  about:SetWordWrap(true)
+  about:SetSpacing(4)
+  about:SetText("One calm interface for the whole game: frames, bars, bags, chat, quests and windows in one look, quiet while nothing "
+    .. "happens.\nEverything is on and ready to play. The next pages show what there is, and let you make it yours.")
+  local y = math.max(84, (ns.Compat.Plain(about:GetStringHeight()) or 0) + 8) + 16
+  return y + cards(f, y, {
+    { false, "Show me around (recommended)", "Every part of Shards with a picture and a switch, then where to find it." },
+    { true, "Quick start", "The look, your role and where things are. All the rest as we set it up." },
+  }, 1, 60, function() return char().short and true or false end, function(v)
+    char().short = v or nil
+    self.list = self:Steps(self.manual)
+    self:DrawProgress()
+  end)
+end
 
 function Setup:WhoModes()
   return {
@@ -597,7 +596,7 @@ end
 function Setup:BuildDone(f)
   local y = 0
   for i, step in ipairs(self.list) do
-    if step.key ~= "done" and step.key ~= "who" then
+    if step.key ~= "done" and step.key ~= "who" and step.key ~= "welcome" then
       local row = CreateFrame("Frame", nil, f)
       row:SetSize(INNER, 44)
       row:SetPoint("TOPLEFT", 0, -y)
@@ -622,12 +621,12 @@ end
 -- The window
 --------------------------------------------------------------------------
 
-function Setup:WindowSize() return 660, 590 end
+function Setup:WindowSize() return 840, 660 end
 
 -- before a step is built: its parts are as wide as the window
 function Setup:Resize()
   local width, height = self:WindowSize()
-  INNER = width - PAD * 2
+  INNER = width - PAD * 2 - self.RAIL
   self.frame:SetSize(width, height)
   self.desc:SetWidth(INNER)
 end
@@ -652,7 +651,7 @@ function Setup:ReloadButton(text, variant, arrange)
 end
 
 function Setup:Create()
-  local f = Kit:Window("ShardsSetup", { title = "Welcome to Shards UI", point = { "CENTER", 0, 0 } })
+  local f = Kit:Window("ShardsSetup", { title = "Shards UI setup", point = { "CENTER", 0, 0 } })
   self.frame = f
   f:Footer()
   self.back = f.footer:AddLeft(Kit:Button(f.footer, "Back", "secondary", function() self:Go(self.at - 1) end))
@@ -667,7 +666,16 @@ function Setup:Create()
   self.title:SetPoint("TOPLEFT", 0, -14)
   self.desc = Kit:Text(f.body, "muted")
   self.desc:SetPoint("TOPLEFT", self.title, "BOTTOMLEFT", 0, -4)
-  self.dots = {}
+  self.dots, self.chapters = {}, {}
+  if self.RAIL > 0 then
+    f.body:SetPoint("TOPLEFT", self.RAIL + PAD, -(Kit.TITLE_H + 14))
+    self.rail = CreateFrame("Frame", nil, f)
+    self.rail:SetPoint("TOPLEFT", 0, -Kit.TITLE_H)
+    self.rail:SetPoint("BOTTOMLEFT", f.footer, "TOPLEFT")
+    self.rail:SetWidth(self.RAIL)
+    self.rail.bg = Widgets.Tex(self.rail, "BACKGROUND", "rail")
+    self.rail.bg:SetAllPoints()
+  end
   self:Resize()
   f:SetScript("OnHide", function() self:Hidden() end)
   f.close:SetScript("OnClick", function() self:AskClose() end)
@@ -691,6 +699,73 @@ local function drawDots(self)
       d:SetColorTexture(Theme:Color(i <= self.at and "text" or "selected"))
     end
   end
+end
+
+-- the chapters: done, here, to come. A click goes to one you have seen
+local function chapter(self, i)
+  local b = CreateFrame("Button", nil, self.rail)
+  b:SetSize(self.RAIL - 12, 28)
+  b:SetPoint("TOPLEFT", 6, -(10 + (i - 1) * 30))
+  b.bg = Widgets.Tex(b, "BACKGROUND", "rowHover")
+  b.bg:SetAllPoints()
+  b.mark = Widgets.Tex(b, "BORDER", "raised")
+  b.mark:SetSize(18, 18)
+  b.mark:SetPoint("LEFT", 6, 0)
+  b.number = Kit:Text(b, "muted", 10)
+  b.number:SetPoint("CENTER", b.mark)
+  b.tick = b:CreateTexture(nil, "ARTWORK")
+  b.tick:SetSize(12, 12)
+  b.tick:SetPoint("CENTER", b.mark)
+  b.tick:SetTexture(Kit.ICONS .. "check")
+  b.tick:SetVertexColor(Theme:Color("textSecondary"))
+  b.name = Kit:Text(b, "label")
+  b.name:SetPoint("LEFT", b.mark, "RIGHT", 8, 0)
+  b.name:SetPoint("RIGHT", -4, 0)
+  b.name:SetWordWrap(false)
+  b:SetScript("OnClick", function() self:Jump(i) end)
+  b:SetScript("OnEnter", function() if b:IsEnabled() then b.name:SetTextColor(Theme:Color("text")) end end)
+  b:SetScript("OnLeave", function() b:Ink() end)
+  function b:Ink()
+    self.name:SetTextColor(Theme:Color(self.at == i and "text" or i <= (Setup.seen or 1) and "textSecondary" or "textMuted"))
+  end
+  function b:Draw()
+    local at, seen = self.at == i, i <= (Setup.seen or 1)
+    local before = i < self.at
+    self.bg:SetShown(at)
+    Widgets.Paint(self.mark, at and "primary" or "raised")
+    self.number:SetShown(not before)
+    self.number:SetText(i)
+    self.number:SetTextColor(Theme:Color(at and "primaryText" or "textMuted"))
+    self.tick:SetShown(before)
+    self:Ink()
+    self:SetEnabled(seen and not at) -- (under the mouse this runs OnLeave)
+  end
+  return b
+end
+
+function Setup:DrawProgress()
+  if self.RAIL == 0 then return drawDots(self) end
+  for i = 1, math.max(#self.list, #self.chapters) do
+    local b, step = self.chapters[i], self.list[i]
+    if not b then
+      b = chapter(self, i)
+      self.chapters[i] = b
+    end
+    b:SetShown(step ~= nil)
+    if step then
+      b.at = self.at
+      b.name:SetText(step.name)
+      b:Draw()
+    end
+  end
+end
+
+-- to a chapter seen before; forward, what is picked here counts first
+function Setup:Jump(i)
+  local step = self.list[self.at]
+  if step.key == "who" then return end
+  if i > self.at and step.next and step.next() == false then return end
+  self:Go(i)
 end
 
 local function leave(self)
@@ -736,22 +811,37 @@ end
 
 function Setup:Skip() self:Go(#self.list) end
 
+-- the step's parts, made anew
+function Setup:Build()
+  if self.content then self.content:Hide() end
+  local content = self:NewContent()
+  self.content = content
+  content:SetHeight(math.max(1, self.list[self.at].build(content) or 1))
+  self.page:SetSize(content:GetWidth() + EDGE * 2, content:GetHeight() + EDGE * 2)
+end
+
+-- the same step again, where it stood: another scale, or a pick that changes the page
+function Setup:Relayout()
+  local y = self.scroll:GetVerticalScroll()
+  self:Resize()
+  self:Build()
+  self.scroll:SetVerticalScroll(math.max(0, math.min(y, self.page:GetHeight() - self.scroll:GetHeight())))
+  self.scroll:UpdateThumb()
+end
+
 function Setup:Go(i)
   leave(self)
   i = math.max(1, math.min(#self.list, i))
   self.at = i
   local step, f = self.list[i], self.frame
   char().step, char().again = step.key, self.manual or nil -- where to go on after a reload
-  if self.content then self.content:Hide() end
   self.title:SetText(step.title())
   self.desc:SetText(step.desc or "")
-  local content = self:NewContent()
-  self.content = content
-  content:SetHeight(math.max(1, step.build(content) or 1))
-  self.page:SetSize(content:GetWidth() + EDGE * 2, content:GetHeight() + EDGE * 2)
+  self:Build()
   self.scroll:SetVerticalScroll(0)
   self.scroll:UpdateThumb()
-  drawDots(self)
+  self.seen = math.max(self.seen or 1, i)
+  self:DrawProgress()
   local last = i == #self.list
   self.back:SetShown(i > 1)
   self.skip:SetShown(self:CanSkip())
@@ -801,7 +891,7 @@ function Setup:Save(arrange)
   raw.setup = type(raw.setup) == "table" and raw.setup or {}
   raw.setup[self.input] = true
   local c = char()
-  c.picked, c.done, c.step, c.again, c.arrange = true, true, nil, nil, arrange
+  c.picked, c.done, c.step, c.again, c.short, c.arrange = true, true, nil, nil, nil, arrange
 end
 
 function Setup:Dismiss()
@@ -853,7 +943,7 @@ function Setup:Hidden()
   leave(self)
   if self.finishing or self.paused then return end
   if self.manual then
-    char().step, char().again = nil, nil
+    char().step, char().again, char().short = nil, nil, nil
     return
   end
   ns:Print("The setup goes on at your next login, or now: /shards setup")
@@ -868,7 +958,9 @@ function Setup:Steps(all)
   local list, marks, own = {}, saved().setup, char()
   local was = { picked = own.picked, done = own.done }
   if all then saved().setup, own.picked, own.done = nil, true, nil end
-  for _, step in ipairs(STEPS) do if step.on() then list[#list + 1] = step end end
+  for _, step in ipairs(STEPS) do
+    if step.on() and not (own.short and step.deep) then list[#list + 1] = step end
+  end
   if all then saved().setup, own.picked, own.done = marks, was.picked, was.done end
   return list
 end
@@ -890,6 +982,7 @@ function Setup:Open(manual)
   if self.manual then self.roleApplied = ns.Role:Get() end
   local at = 1
   for i, step in ipairs(self.list) do if step.key == char().step then at = i end end
+  self.seen = self.manual and #self.list or at
   self:CloseOthers()
   self.frame:Show()
   self:Go(at)
@@ -914,6 +1007,10 @@ end
 -- a switch flipped: the cards above it follow
 ns:RegisterCallback("SETTING_CHANGED", Setup, function()
   if Setup.frame and Setup.frame:IsShown() then Setup:RefreshSoon() end
+end)
+
+ns:RegisterCallback("SCALE_CHANGED", Setup, function()
+  if Setup.frame and Setup.frame:IsShown() then Setup:Relayout() end
 end)
 
 ns:RegisterEvent("PLAYER_REGEN_DISABLED", Setup, function()

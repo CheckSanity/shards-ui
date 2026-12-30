@@ -124,7 +124,7 @@ local function build(frame)
   shade.skinOwn = true
   shade:SetAllPoints(panel)
   shade:SetFrameLevel(math.max(0, frame:GetFrameLevel() - 1))
-  Theme:CreateShadow(shade, 3)
+  Theme:CreateShadow(shade, 3, "panel")
 
   -- hover: a faint lift over our panel instead of Blizzard's glow (it can be clicked)
   local hover = frame:CreateTexture(nil, "HIGHLIGHT")

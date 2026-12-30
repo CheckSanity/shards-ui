@@ -41,6 +41,22 @@ function Scale:Apply()
   local value = general().uiScale
   ns:RunAfterCombat(function()
     if not near(UIParent:GetScale(), value) then UIParent:SetScale(value) end
+    self:Announce()
+  end)
+end
+
+-- Another scale breaks lines elsewhere, so a text can need one more than when it was measured. SCALE_CHANGED: whoever
+-- lays out by GetStringHeight does it again. Once for a change, on the next frame.
+function Scale:Announce()
+  if self.telling then return end
+  self.telling = true
+  C_Timer.After(0, function()
+    self.telling = nil
+    local _, height = GetPhysicalScreenSize()
+    local now = ("%.4f/%d"):format(UIParent:GetEffectiveScale(), height)
+    if now == self.told then return end
+    self.told = now
+    ns:FireCallback("SCALE_CHANGED")
   end)
 end
 
@@ -158,7 +174,11 @@ function Scale:Sync()
   self:Set(general().uiScale)
 end
 
-ns:RegisterEvent("UI_SCALE_CHANGED", Scale, function() Scale:OnGameScaleChanged() end)
+ns:RegisterEvent("UI_SCALE_CHANGED", Scale, function()
+  Scale:OnGameScaleChanged()
+  Scale:Announce()
+end)
+ns:RegisterEvent("DISPLAY_SIZE_CHANGED", Scale, function() Scale:Announce() end)
 ns:RegisterEvent("CVAR_UPDATE", Scale, function(_, _, name)
   if name == "uiScale" or name == "useUiScale" or name == "USE_UISCALE" then
     Scale:OnGameScaleChanged()
@@ -179,6 +199,7 @@ loader:SetScript("OnEvent", function(self, _, loaded)
   ns:SafeCall("Packs:LoadEnabled", ns.Packs.LoadEnabled, ns.Packs)
   ns.Input:LoadPad()
   ns.Database:Init()
+  ns.Theme:UseFontSet()
   ns.CVars:RememberDisk() -- what is safely saved, before anything adds to it (CVars.lua "Kept settings")
   ns:InitializeModules()
 end)

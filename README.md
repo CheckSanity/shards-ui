@@ -136,6 +136,6 @@ You don't need to write code.
 
 ## Thanks
 
-Text is set in [Inter](https://github.com/rsms/inter) and Golos Text, both under the SIL Open Font License.
+Text is set in [Inter](https://github.com/rsms/inter), Golos Text and Alegreya Sans, all under the SIL Open Font License.
 
 Shards UI is a fan project, not made or endorsed by Blizzard Entertainment.

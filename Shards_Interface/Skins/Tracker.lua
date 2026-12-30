@@ -84,7 +84,7 @@ Skins:AddSkin("tracker", "Tracked quests", function()
   panel:SetPoint("BOTTOMRIGHT", otf, "BOTTOMRIGHT", 8, -8)
   panel:SetFrameStrata(otf:GetFrameStrata())
   panel:SetFrameLevel(math.max(0, otf:GetFrameLevel() - 1))
-  Kit:Panel(panel)
+  Kit:Panel(panel, "panel")
   panel:SetAlpha(0)
   panel:EnableMouse(false)
 

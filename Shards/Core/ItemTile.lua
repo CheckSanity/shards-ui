@@ -98,6 +98,7 @@ local function decorate(b)
   end
   local anchor = icon or b
   b.shade = edgeStrips(b, anchor, "ARTWORK", 2, 3, 0.34, 0)
+  ns.Look:Frame(b, "icon", b, b) -- the skin's rim, if it has one
 
   -- marks live on an overlay above the cooldown swipe
   local over = CreateFrame("Frame", nil, b)

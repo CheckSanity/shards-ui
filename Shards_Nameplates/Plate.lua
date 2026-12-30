@@ -24,7 +24,11 @@ local PlateMixin = {}
 
 local RAID_ICONS = [[Interface\TargetingFrame\UI-RaidTargetingIcons]]
 local MAX_AURAS = 8
+local SHORT_BUFF = 60 -- seconds: an enemy's buff up to this long is news (a shield, a cooldown), a longer one is not
+-- yours, with those the game keeps for nameplates only (left out unless asked for)
+local MY_DEBUFFS = "HARMFUL|PLAYER|INCLUDE_NAME_PLATE_ONLY"
 local COMBO_HEIGHT, COMBO_GAP = 3, 2 -- combo pips under the health bar
+local RIM_UNDER, RIM_SIDE = 3, 6 -- what a skin's frame round the target's bar takes below it and at its ends
 
 local function formatLeft(left)
   if left < 10 then return ("%.0f"):format(math.max(left, 0)) end
@@ -82,7 +86,7 @@ function Plate.Create(parent)
   f.nameRow:SetPoint("BOTTOM", f.health, "TOP", 0, 2)
   f.name = Theme:CreateFontString(f.nameRow, 11)
   f.name:SetWordWrap(false)
-  f.level = Theme:CreateFontString(f.nameRow, 10)
+  f.level = Theme:CreateFontString(f.nameRow, 10, "OVERLAY", "")
   f.mark = f.nameRow:CreateTexture(nil, "OVERLAY")
   f.mark:SetSize(6, 6)
   f.mark:SetTexture(Theme.media.flat)
@@ -116,11 +120,11 @@ function Plate.Create(parent)
   f.cast:SetHeight(3)
   if f.cast.bg then f.cast.bg:SetColorTexture(0, 0, 0, 0.35) end
   f.cast:Hide()
-  f.castName = Theme:CreateFontString(f, 9)
+  f.castName = Theme:CreateFontString(f, 9, "OVERLAY", "")
   f.castName:SetPoint("TOPLEFT", f.cast, "BOTTOMLEFT", 0, -1)
   f.castName:SetJustifyH("LEFT")
   f.castName:SetWordWrap(false)
-  f.castTarget = Theme:CreateFontString(f, 9, "OVERLAY", nil, "medium")
+  f.castTarget = Theme:CreateFontString(f, 9, "OVERLAY", "", "medium")
   f.castTarget:SetPoint("TOPRIGHT", f.cast, "BOTTOMRIGHT", 0, -1)
   f.castTarget:SetTextColor(Theme:Color("textSecondary"))
   f.castName:Hide()
@@ -160,6 +164,7 @@ function PlateMixin:Layout(opts, isTarget, kind)
   self:SetSize(w, nameOnly and 14 or h)
   self.health:SetSize(w, h)
   self.health:SetShown(not nameOnly)
+  self:Dress(not nameOnly and h or nil, isTarget)
   self.cast:SetWidth(w)
   self.cast:SetHeight(isTarget and 4 or 3)
   self.castName:SetWidth(w * 0.62)
@@ -182,6 +187,32 @@ function PlateMixin:Layout(opts, isTarget, kind)
   local maxName = w + 40
   if (Plain(self.name:GetStringWidth()) or 0) > maxName then self.name:SetWidth(maxName) end
   self:LayoutNameRow()
+end
+
+-- The skin's frame: one with ends for your target, a thin rim for the others, so that a crowd stays
+-- readable. h: the bar's height; nil: no frame. Each is built on the first plate that needs it, then
+-- shown and hidden.
+function PlateMixin:Dress(h, isTarget)
+  local kind = h and (isTarget and "small" or "plate")
+  self.arts = self.arts or {}
+  if kind and self.arts[kind] == nil then
+    self.arts[kind] = ns.Look:Frame(self, kind, self.health, self.health, h) or false
+  end
+  local art = kind and self.arts[kind] or nil
+  if art then art:Fit(self.health, self.health, h) end
+  if self.art == art then return end
+  if self.art then self.art:Hide() end
+  if art then art:Show() end
+  self.art = art
+  local on = art ~= nil and isTarget or false -- the target's reaches further
+  self.framed = on
+  self.health.shadow:SetShown(not art) -- the frame has its own
+  ns.Look:Fill(self.health, art ~= nil)
+  self:ApplyFill()
+  self.combo:ClearAllPoints()
+  self.combo:SetPoint("TOP", self.health, "BOTTOM", 0, -COMBO_GAP - (on and RIM_UNDER or 0))
+  self.castAbove = nil
+  self:AnchorCast()
 end
 
 -- centre [mark] name level as one group
@@ -220,7 +251,7 @@ function PlateMixin:LayoutNameRow()
   if self.kind == "name" then
     self.raid:SetPoint("RIGHT", self.name, "LEFT", -4, 0)
   else
-    self.raid:SetPoint("RIGHT", self.health, "LEFT", -4, 0)
+    self.raid:SetPoint("RIGHT", self.health, "LEFT", -4 - (self.framed and RIM_SIDE or 0), 0)
   end
 end
 
@@ -372,7 +403,7 @@ function PlateMixin:AnchorCast()
   if self.castAbove == above then return end
   self.castAbove = above
   self.cast:ClearAllPoints()
-  self.cast:SetPoint("TOP", above, "BOTTOM", 0, -2)
+  self.cast:SetPoint("TOP", above, "BOTTOM", 0, -2 - (self.framed and above == self.health and RIM_UNDER or 0))
 end
 
 --------------------------------------------------------------------------
@@ -577,7 +608,7 @@ end
 
 -- how a box is built: whose plate, which buffs, how many, how big
 local function boxKey(friendly, opts)
-  return (friendly and "f" or "e") .. ":" .. (opts.enemyBuffs or "all") .. ":"
+  return (friendly and "f" or "e") .. ":" .. (opts.enemyBuffs or "short") .. ":"
     .. math.min(opts.maxDebuffs or 5, MAX_AURAS) .. ":" .. (opts.debuffSize or 18)
 end
 
@@ -586,7 +617,7 @@ local boxParking     -- hidden: a box shows itself again on aura changes
 
 local function createBox(key, friendly, opts)
   local size, max = opts.debuffSize or 18, math.min(opts.maxDebuffs or 5, MAX_AURAS)
-  local buffs = opts.enemyBuffs or "all"
+  local buffs = opts.enemyBuffs or "short"
   boxParking = boxParking or CreateFrame("Frame")
   boxParking:Hide()
   local ok, box = pcall(CreateFrame, "AuraContainer", nil, boxParking, "CustomAuraContainerTemplate")
@@ -601,10 +632,11 @@ local function createBox(key, friendly, opts)
     box:SetFlowLayoutPadding(0, 0, 0, 0)
   end)
   local n, failed = 0, false
-  local function group(filter, kind)
+  local function group(filter, kind, only)
     n = n + 1
     local options = {
       maxFrameCount = max,
+      candidateFilters = only, -- checked by the game, so it works on hidden auras too
       layout = { elementSpacing = 2, lineSpacing = 2, groupSpacing = 2 },
       sortMethod = AuraContainerSortMethod and AuraContainerSortMethod.ExpirationOnly,
       sortDirection = AuraContainerSortDirection and AuraContainerSortDirection.Normal,
@@ -617,8 +649,16 @@ local function createBox(key, friendly, opts)
     group("HARMFUL", "debuffOnFriend")
     group("HELPFUL|PLAYER", "mine")
   else
-    group("HARMFUL|PLAYER", "mine")
-    if buffs ~= "none" then group("HELPFUL", "buff") end -- "removable": marked green
+    group(MY_DEBUFFS, "mine")
+    if buffs == "short" then
+      group("HELPFUL", "buff", { maxDuration = SHORT_BUFF }) -- endless ones are out too
+    elseif buffs == "removable" then
+      -- magic, then what else you can take off (an enrage): one group can't ask for either
+      group("HELPFUL", "buff", { includeDispelTypes = { Magic = true } })
+      group("HELPFUL", "buff", { isStealable = true, excludeDispelTypes = { Magic = true } })
+    elseif buffs == "all" then
+      group("HELPFUL", "buff")
+    end
   end
   if failed then
     -- the game refused a group: log it (above) and use the old way
@@ -658,7 +698,7 @@ end
 -- could the unit have auras to show? Yes when the game won't say (a fight).
 local function mayHaveAuras(unit)
   if InCombatLockdown() then return true end
-  for _, filter in ipairs({ "HARMFUL", "HELPFUL" }) do
+  for _, filter in ipairs({ "HARMFUL|INCLUDE_NAME_PLATE_ONLY", "HELPFUL" }) do
     local data, blocked = ns.Compat.GetAuraByIndex(unit, 1, filter)
     if blocked or type(data) ~= "nil" then return true end
   end
@@ -726,9 +766,9 @@ function PlateMixin:UpdateAuras()
   if friendly then
     filters = { "HARMFUL", "HELPFUL|PLAYER" }
   else
-    -- enemies: your debuffs, then their buffs (setting: none / removable / all)
-    filters = { "HARMFUL|PLAYER" }
-    if (opts.enemyBuffs or "all") ~= "none" then table.insert(filters, "HELPFUL") end
+    -- enemies: your debuffs, then their buffs (setting: none / short / removable / all)
+    filters = { MY_DEBUFFS }
+    if (opts.enemyBuffs or "short") ~= "none" then table.insert(filters, "HELPFUL") end
   end
   local list = {}
   for _, filter in ipairs(filters) do
@@ -741,6 +781,10 @@ function PlateMixin:UpdateAuras()
       local removable = enemyBuff and (Plain(data.isStealable) or Plain(data.dispelName) == "Magic") and true or false
       data.shardsRemovable = removable
       local skip = enemyBuff and opts.enemyBuffs == "removable" and not removable
+      if enemyBuff and (opts.enemyBuffs or "short") == "short" then
+        local duration = Plain(data.duration)
+        skip = duration ~= nil and (duration == 0 or duration > SHORT_BUFF)
+      end
       if not skip then table.insert(list, data) end
     end
   end

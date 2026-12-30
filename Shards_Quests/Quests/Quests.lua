@@ -51,7 +51,7 @@ function M:SkinMultiLanguage()
   local heads = { _G.QuestTranslationFramePrimaryHeader, _G.QuestTranslationFrameSecondaryHeader }
   local texts = { _G.QuestTranslationFramePrimaryText, _G.QuestTranslationFrameSecondaryText }
 
-  ns.Kit:Panel(f) -- replaces its tooltip border with our flat panel and shadow
+  ns.Kit:Panel(f, "panel") -- replaces its tooltip border with our flat panel and shadow
   -- fonts: Golos (made for Russian) when MultiLanguage translates to
   -- Russian, else the quest window's own (headings / reading font). Set
   -- after each SetText, then the text is set again: a font swapped under

@@ -92,7 +92,13 @@ local function footerButton(b, variant)
     hooksecurefunc(b, "SetText", follow)
     if b.SetFormattedText then hooksecurefunc(b, "SetFormattedText", follow) end
     local blz = b:GetFontString()
-    if blz then blz:SetAlpha(0) end
+    if blz then
+      -- the font it changes to when enabled, disabled or hovered brings its opacity back
+      local function unseen() blz:SetAlpha(0) end
+      unseen()
+      for _, call in ipairs({ "Enable", "Disable", "SetEnabled" }) do hooksecurefunc(b, call, unseen) end
+      for _, script in ipairs({ "OnShow", "OnEnter", "OnLeave", "OnMouseDown", "OnMouseUp" }) do b:HookScript(script, unseen) end
+    end
     b.text = label -- Kit paints this one
   end
   Skin:Button(b, variant)
@@ -109,9 +115,9 @@ M.View = View -- (QuestWindowPad.lua)
 
 -- text roles: Kit roles, and the colour each starts in
 local TEXT = {
-  heading = { role = "heading", color = "text" },
-  body = { role = "body", color = "text" },
-  header = { role = "title", size = 12, color = "textSecondary" },
+  heading = { role = "heading", color = "heading" },
+  body = { role = "body", color = "page" },
+  header = { role = "title", size = 12, color = "caption" },
   label = { role = "label", color = "text" },
   muted = { role = "muted", color = "textMuted" },
 }
@@ -134,6 +140,8 @@ function M:NewView(host, opts)
   f:SetFrameLevel(host:GetFrameLevel() + 8)
   f:EnableMouse(true) -- nothing of Blizzard's hidden page under it answers the mouse
   v.frame = f
+  ns:RegisterCallback("SCALE_CHANGED", v, function() if host:IsShown() then v:Finish() end end)
+  ns.Look:Sheet(f, padX - 8, 10, padX - THUMB_W - 8, 6) -- the skin's parchment
 
   local sf = CreateFrame("ScrollFrame", nil, f)
   sf:SetPoint("TOPLEFT")
@@ -430,7 +438,7 @@ function View:Tile(d, gap)
   end
   t.name:SetText(has(d.name) and d.name or (RETRIEVING_ITEM_INFO or "…"))
   if d.quality and d.quality >= 1 then
-    t.name:SetTextColor(qualityRGB(d.quality))
+    t.name:SetTextColor(ns.Look:Readable(qualityRGB(d.quality)))
   else
     t.name:SetTextColor(Theme:Color("text"))
   end

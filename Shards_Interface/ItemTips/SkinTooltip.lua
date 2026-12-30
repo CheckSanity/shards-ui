@@ -214,7 +214,7 @@ end
 local function fonts()
   local function set(obj, weight, size, spacing)
     if not obj or not obj.SetFont then return end
-    obj:SetFont(Theme:Font(weight), size, "")
+    obj:SetFont(Theme:Font(weight), Theme:TextSize(size), "")
     if obj.SetSpacing then obj:SetSpacing(spacing or 0) end
   end
   set(_G.GameTooltipHeaderText, "semibold", 15, 2)

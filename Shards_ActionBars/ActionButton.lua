@@ -300,6 +300,7 @@ function ActionButton:Create(name, parent, opts)
   local hl = b:CreateTexture(nil, "HIGHLIGHT")
   hl:SetAllPoints()
   hl:SetColorTexture(1, 1, 1, 0.09)
+  b.hover = hl
   local pushed = b:CreateTexture(nil, "OVERLAY")
   pushed:SetAllPoints()
   pushed:SetColorTexture(1, 1, 1, 0.16)
@@ -379,6 +380,7 @@ local function makeGlow(b)
 end
 
 local function setLit(b, active, auto)
+  ns.Look:LitButton(b, active)
   if not (active or auto) then
     if b.glow then b.glow.pulse:Stop(); b.glow:Hide() end
     return
@@ -444,6 +446,7 @@ function ActionButton.Style(b, size, opts)
   b.showEmpty = opts.showEmpty ~= false -- empty slots shown by default
   -- on a glass plate the bar already has depth: no per-button shadow
   if b.shadow then b.shadow:SetShown(opts.backdrop == "none") end
+  ns.Look:Button(b, size) -- the skin's rim, if it has one
   ActionButton.Update(b)
 end
 
@@ -532,8 +535,9 @@ local function setUsable(b, usable, noMana)
     b.icon:SetDesaturated(true)          -- DESIGN.md "no resource": grey + dim
     b.icon:SetVertexColor(0.6, 0.6, 0.6)
   else
-    b.icon:SetDesaturated(false)
-    b.icon:SetVertexColor(0.9, 0.9, 0.9) -- a touch darker than raw icons: calmer bars, text reads better
+    local grey, light = ns.Look:Calm()
+    b.icon:SetDesaturation(grey)
+    b.icon:SetVertexColor(light, light, light)
   end
 end
 

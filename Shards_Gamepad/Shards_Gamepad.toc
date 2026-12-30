@@ -47,6 +47,7 @@ Modules\ProfessionsPad.lua
 Modules\ProfessionsDockPad.lua
 Modules\CharacterPad.lua
 Modules\InspectPad.lua
+Modules\FriendsPad.lua
 Modules\BagsPad.lua
 Modules\LootPad.lua
 Modules\MerchantPad.lua

@@ -5,6 +5,9 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 -- friend, raid), the panels that open beside it (ignore list, broadcast, raid
 -- info) and the dialogs that belong to it (add a friend, friends of friends).
 --
+-- Over it FriendsWindow.lua draws the title, the tabs and the pages for friends, recent allies and
+-- requests; what is seen of this file are the other pages, the side panels and the dialogs.
+--
 -- Looks only: every list, button, menu and key stays Blizzard's, so the mouse
 -- and the gamepad work as they do without the skin. What moves: the Battle.net
 -- row starts at the left edge, into the room the portrait leaves; its fields,

@@ -347,7 +347,7 @@ end
 --------------------------------------------------------------------------
 
 local function paintRowBg(b)
-  local key = b.selected and "raised" or (b.hover and "raised" or "row")
+  local key = (b.selected or b.hover) and "rowHover" or "row"
   b.bg:SetColorTexture(Theme:Color(key))
   if b.bar then
     b.bar:SetColorTexture(Theme:Color("focus"))
@@ -486,7 +486,7 @@ local function makeCard(parent, h, iconSize)
   c:SetHeight(h)
   c.bg = c:CreateTexture(nil, "BACKGROUND")
   c.bg:SetAllPoints()
-  local function paint(self) self.bg:SetColorTexture(Theme:Color(self.hover and "raised" or "row")) end
+  local function paint(self) self.bg:SetColorTexture(Theme:Color(self.hover and "rowHover" or "row")) end
   Theme:Paint(c, paint)
   c.slot = Kit:ItemSlot(c, iconSize)
   c.slot:SetPoint("LEFT", 4, 0)
@@ -534,7 +534,7 @@ function M:BuildSearch(tb)
   eb:SetSize(200, 26)
   eb:SetPoint("RIGHT", -10, 0)
   eb:SetAutoFocus(false)
-  eb:SetFont(Theme:Font("medium"), 12, "")
+  eb:SetFont(Theme:Font("medium"), Theme:TextSize(12), "")
   eb:SetTextColor(Theme:Color("text"))
   eb:SetTextInsets(26, 8, 0, 0)
   eb.bg = eb:CreateTexture(nil, "BACKGROUND")
@@ -576,6 +576,7 @@ function M:Build(tf)
     local r, g, b = Theme:Color("surface")
     t:SetColorTexture(r, g, b, 1)
   end)
+  ns.Look:Ground(ui)
 
   -- title row
   ui.title = Kit:Text(ui, "title")
@@ -591,7 +592,7 @@ function M:Build(tf)
   sk:SetPoint("TOPRIGHT", 0, -TITLE_H)
   sk:SetHeight(SKILL_H)
   sk.name = Kit:Text(sk, "label")
-  sk.name:SetFont(Theme:Font("semibold"), 12, "")
+  sk.name:SetFont(Theme:Font("semibold"), Theme:TextSize(12), "")
   sk.name:SetPoint("LEFT", 14, 0)
   sk.name:SetWidth(90)
   sk.tier = Kit:Text(sk, "muted")
@@ -679,7 +680,7 @@ function M:Build(tf)
   d.inner = inner
   d.slot = Kit:ItemSlot(inner, 44)
   d.slot:SetPoint("TOPLEFT")
-  d.name = Theme:CreateFontString(inner, 15, "OVERLAY", nil, "semibold")
+  d.name = Theme:CreateFontString(inner, 15, "OVERLAY", nil, "heading")
   d.name:SetPoint("TOPLEFT", d.slot, "TOPRIGHT", 12, -4)
   d.name:SetPoint("TOPRIGHT", inner, "TOPRIGHT", 0, -4)
   d.name:SetJustifyH("LEFT")
@@ -1226,7 +1227,7 @@ local dressed = setmetatable({}, { __mode = "k" })
 
 local function paintPetRow(b, st)
   local sel = b.selectedTex and b.selectedTex:IsShown()
-  st.bg:SetColorTexture(Theme:Color((sel or st.hover) and "raised" or "row"))
+  st.bg:SetColorTexture(Theme:Color((sel or st.hover) and "rowHover" or "row"))
   st.bar:SetColorTexture(Theme:Color("focus"))
   st.bar:SetShown(sel and true or false)
 end

@@ -7,6 +7,7 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 function ns.Pad:AdaptSetup()
   local Setup, Settings = ns.Setup, ns.Settings
   Setup.input = "pad"
+  Setup.RAIL = 0 -- no chapters to click: the width is the page's
 
   ------------------------------------------------------------------------
   -- Steps
@@ -18,28 +19,35 @@ function ns.Pad:AdaptSetup()
   local steps = {}
   for _, step in ipairs(Setup.STEPS) do steps[step.key] = step end
 
-  steps.screen.desc = "Another screen size reloads the UI and comes back here."
-  steps.screen.build = function(f) return Setup.Rows(f, 0, { { "General", "padSize" }, { "General", "uiScale" },
-    { "UnitFrames", "healthNumbers" } }) end
-  steps.screen.summary = function()
-    local info = ns.Input:SizeInfo(ns.Input:Size())
-    return ("%s, %d%%"):format(info and info.label or "", math.floor(ns.Scale:Get() * 100 + 0.5))
+  steps.look.desc = "Any skin goes with any fonts, after the reload at the end. Another screen size reloads the UI and comes back here."
+  Setup.SIZE = { { "General", "padSize" }, { "General", "uiScale" }, { "UnitFrames", "healthNumbers" } }
+  -- a gamepad has nothing to click with
+  for i = #Setup.STEPS, 1, -1 do if Setup.STEPS[i].key == "clicks" then table.remove(Setup.STEPS, i) end end
+  -- what is said of a mouse is left out
+  local MOUSE = { "click", "drag", "hover", "shift", "cursor", "wheel" }
+  function Setup:FeatureLines(m)
+    local out = {}
+    for _, text in ipairs(m.does) do
+      local low, mouse = text:lower(), false
+      for _, word in ipairs(MOUSE) do if low:find(word, 1, true) then mouse = true end end
+      if not mouse then out[#out + 1] = text end
+    end
+    return #out > 0 and out or { m.label }
   end
+  for _, key in ipairs({ "fight", "screen", "windows" }) do steps[key].desc = steps[key].desc:gsub("Point at a line", "Go to a line") end
 
   -- what the panels do by themselves; the focus button reaches the feed and the quest list (Core/Panels.lua)
-  steps.meter.desc = "Damage and healing, bottom right. A gamepad has no button to open it: pick what it does by itself."
-  Setup.PanelNote.Loot = "Pick what the feed does by itself. With no window open, the focus button opens it whenever you want."
-  Setup.PanelNote.QuestTracker = "Pick what the list does by itself. With no window open, the focus button goes to it, after the loot feed."
+  Setup.PanelNote.Meter = "A gamepad has no button to open it."
+  Setup.PanelNote.Loot = "With no window open, the focus button opens it."
+  Setup.PanelNote.QuestTracker = "With no window open, the focus button goes to it, after the loot feed."
 
-  steps.see.about = "A part that fades turns faint while nothing happens, and comes back at once when something does: a new "
-    .. "message, a drop, a fight. Less on the screen, more of the world. We recommend it. Change it any time in the settings."
+  steps.quiet.about = "Chat, lists, meter and your frame turn faint. They come back at once with news or in a fight."
   -- your buffs come back only under the mouse: not offered here, always shown unless the settings say so
   for i = #Setup.SEE, 1, -1 do if Setup.SEE[i][1] == "Auras" then table.remove(Setup.SEE, i) end end
-  steps.tips.desc = "When units in the world go without a tooltip." -- (no Alt to hold)
   steps.done.desc = "All of it is in the settings too: the game menu, Shards UI."
 
   local CHAT = { { "Chat", "size" }, { "Chat", "fontSize" }, { "Chat", "padKeyboard" }, { "General", "padMarker" } }
-  table.insert(Setup.STEPS, #Setup.STEPS - 1, { key = "chat", title = function() return "Chat and focus" end,
+  table.insert(Setup.STEPS, #Setup.STEPS - 1, { key = "chat", name = "Chat and focus", deep = true, title = function() return "Chat and focus" end,
     desc = "The chat's size, kept for each screen size, and what marks your place in a window.",
     on = function() return not Setup.Answered(nil, "pad") end,
     build = function(f) return Setup.Rows(f, 0, CHAT) end,
@@ -185,6 +193,21 @@ function ns.Pad:AdaptSetup()
         win:Hide()
       end,
     })
+  end
+
+  -- the focus stays on its place in the step
+  local relayout = Setup.Relayout
+  function Setup:Relayout()
+    local at
+    for i, w in ipairs(self.content.stops) do if w == self.walk.at then at = i end end
+    relayout(self)
+    self.walk:Reset()
+    local f = self.content
+    C_Timer.After(0, function()
+      if f ~= self.content then return end
+      showTop(f, self.scroll:GetHeight())
+      self.walk:Focus(f.stops[at or 1])
+    end)
   end
 
   local go = Setup.Go

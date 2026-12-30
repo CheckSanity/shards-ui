@@ -26,8 +26,8 @@ local Plain, IsSecret = ns.Compat.Plain, ns.Compat.IsSecret
 local QD = ns.QuestData
 
 local PAD = 10                 -- the list's inset
-local ROW_H, HEADER_H, OBJ_H = 24, 26, 16
-local SEARCH_H, CHIP_H = 26, 22
+local ROW_H, HEADER_H, OBJ_H = 26, 28, 18
+local SEARCH_H, CHIP_H = 26, 24
 local HEAD_H = 8 + SEARCH_H + 8 + CHIP_H + 8
 local FOOT_H = 36
 local PAGE_TOP, PAGE_FOOT = 46, 46
@@ -159,6 +159,7 @@ function M:BuildPanel(wm)
   local bg = p:CreateTexture(nil, "BACKGROUND", nil, -8)
   bg:SetAllPoints()
   Theme:Paint(bg, function(t) t:SetColorTexture(Theme:Color("void")) end)
+  ns.Look:Ground(p)
   hideBlizzard(qm, p)
   local width = (Plain(qm:GetWidth()) or 330) + 3
   if width < 200 then width = 333 end
@@ -227,11 +228,17 @@ end
 -- List: search, chips, rows
 --------------------------------------------------------------------------
 
+-- buttons side by side over the panel's width, all as wide
+local function share(self, list, gap)
+  local w = math.floor((self.panelW - 2 * PAD - gap * (#list - 1)) / #list)
+  for _, b in ipairs(list) do b:SetWidth(w) end
+end
+
 local function chipPaint(b, on)
   Kit:DressButton(b, on and "primary" or "secondary")
 end
 
-function M:SetChip(b, label, n) b:SetLabel(label .. "  " .. n) end
+function M:SetChip(b, label, n) b:SetLabel(label .. " " .. n, true) end
 
 function M:RowEnter(row)
   row.hl:Show()
@@ -250,7 +257,7 @@ function M:BuildList(p)
   box:SetPoint("TOPLEFT", PAD, -8)
   box:SetPoint("TOPRIGHT", -(PAD + 56), -8)
   box:SetAutoFocus(false)
-  box:SetFont(Theme:Font("medium"), 12, "")
+  box:SetFont(Theme:Font("medium"), Theme:TextSize(12), "")
   box:SetTextInsets(8, 8, 0, 0)
   box:SetMaxLetters(60)
   local bg = box:CreateTexture(nil, "BACKGROUND")
@@ -291,6 +298,8 @@ function M:BuildList(p)
     self.chips[key] = b
     prev = b
   end
+
+  share(self, { self.chips.all, self.chips.ready, self.chips.here, self.chips.group }, 4)
 
   local headLine = Kit:Divider(list)
   headLine:SetPoint("TOPLEFT", 0, -headH)
@@ -366,11 +375,11 @@ function M:Header(i)
   h = CreateFrame("Button", nil, self.content)
   h:SetHeight(HEADER_H)
   h:RegisterForClicks("LeftButtonUp")
-  h.text = Kit:Text(h, "title", 11)
+  h.text = Kit:Text(h, "title", 12)
   h.text:SetPoint("LEFT", PAD + 4, -2)
   h.text:SetPoint("RIGHT", -(PAD + 40), -2)
   h.text:SetWordWrap(false)
-  Kit:SetTextRole(h.text, "textMuted")
+  Kit:SetTextRole(h.text, "caption")
   h.count = Kit:Text(h, "muted", 11)
   h.count:SetPoint("RIGHT", -(PAD + 6), -2)
   h.fold = h:CreateTexture(nil, "OVERLAY")
@@ -383,7 +392,7 @@ function M:Header(i)
   h.line:SetPoint("TOPRIGHT", -(PAD - 4), 0)
   Theme:Paint(h.fold, function(t) t:SetVertexColor(Theme:Color("textMuted")) end)
   h:SetScript("OnEnter", function(s) Kit:SetTextRole(s.text, "text") end)
-  h:SetScript("OnLeave", function(s) Kit:SetTextRole(s.text, "textMuted") end)
+  h:SetScript("OnLeave", function(s) Kit:SetTextRole(s.text, "caption") end)
   h:SetScript("OnClick", function(s)
     if not s.zone then return end
     M.db.collapsed[s.zone] = not M.db.collapsed[s.zone] or nil
@@ -500,7 +509,7 @@ function M:FillRow(r, q, focused, open)
   r.title:SetWidth(math.max(40, w))
   r.title:SetText(q.title)
   Kit:SetTextRole(r.title, (q.failed and "textSecondary") or (focused and "text") or "text")
-  if focused then r.title:SetFont(Theme:Font("semibold"), 12, "") else r.title:SetFont(Theme:Font("medium"), 12, "") end
+  if focused then r.title:SetFont(Theme:Font("semibold"), Theme:TextSize(12), "") else r.title:SetFont(Theme:Font("medium"), Theme:TextSize(12), "") end
   if tag then
     r.tag:ClearAllPoints()
     r.tag:SetPoint("LEFT", r.title, "LEFT", math.min(Plain(r.title:GetStringWidth()) or 0, w) + 6, 0)
@@ -797,6 +806,7 @@ function M:BuildPage(p)
     if M.pageId then M:Abandon(M.pageId) end
   end)
   self.abandonBtn:SetPoint("BOTTOMLEFT", PAD, y)
+  share(self, { self.abandonBtn, self.shareBtn, self.dirBtn, self.trackBtn }, 4)
   self.pageLine = line
 
   -- the quest window's view, in a host that keeps its size
@@ -931,7 +941,7 @@ function M:RenderPage()
   self.pageQuest = q
   self.pageZone:SetText(q.zone or "")
   local tracked = QD.IsWatched(id)
-  self.trackBtn:SetLabel(tracked and L.untrack or L.track)
+  self.trackBtn:SetLabel(tracked and L.untrack or L.track, true)
   Kit:DressButton(self.trackBtn, tracked and "secondary" or "primary")
   local focused = superTracked() == id
   Kit:DressButton(self.dirBtn, focused and "primary" or "secondary")

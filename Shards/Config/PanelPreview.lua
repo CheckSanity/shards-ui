@@ -43,11 +43,11 @@ PanelPreview.panels = {
   },
 }
 
-local GAP, HEIGHT, LINE = 8, 128, 16
+local GAP, HEIGHT, LINE = 8, 84, 16
 local ROWS = {
-  Meter = { { "Valeera", "48K", 1 }, { "You", "42K", 0.88, true }, { "Rexxar", "34K", 0.7 }, { "Uther", "12K", 0.25 } },
-  Loot = { { "Linen Cloth x2", "now" }, { "Rough Stone", "1m" }, { "Wolf Pelt", "3m" }, { "25 silver", "4m" } },
-  QuestTracker = { { "Wolves at the Door", "4/8" }, { "A Letter Home", "ready" }, { "Lost Tools", "0/1" }, { "The Old Mine", "2/6" } },
+  Meter = { { "Valeera", "48K", 1 }, { "You", "42K", 0.88, true } },
+  Loot = { { "Linen Cloth x2", "now" }, { "Rough Stone", "1m" } },
+  QuestTracker = { { "Wolves at the Door", "4/8" }, { "A Letter Home", "ready" } },
 }
 local LINES = { Meter = { "Damage  1:42", "412" }, Loot = { "Linen Cloth x2", "now" }, QuestTracker = { "Quests  4/20", "1 ready" } }
 

@@ -20,6 +20,8 @@ local INTER_MEDIUM = MEDIA .. [[Fonts\Inter-Medium.ttf]]
 -- (OFL, Media/Fonts/GolosText-LICENSE.txt; made for Russian)
 local INTER_REGULAR = MEDIA .. [[Fonts\Inter-Regular.ttf]]
 local GOLOS_REGULAR = MEDIA .. [[Fonts\GolosText-Regular.ttf]]
+-- the other half of the pair, in one weight (OFL; made as large as Inter by scripts/gen-heading-font.js)
+local ALEGREYA = MEDIA .. [[Fonts\AlegreyaSans-Shards.ttf]]
 local CJK_LOCALES = { zhCN = true, zhTW = true, koKR = true }
 
 -- Our font unless the client needs WoW's (CJK). No check here: while the
@@ -52,14 +54,17 @@ ns:RegisterEvent("PLAYER_ENTERING_WORLD", Theme, function()
   warm:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", 0, 0)
   warm:SetClipsChildren(true)
   warm:SetAlpha(0.01)
-  for _, path in ipairs({ INTER_SEMIBOLD, INTER_MEDIUM, INTER_REGULAR, GOLOS_REGULAR }) do
-    for _, size in ipairs({ 11, 12, 13, 17 }) do
-      local fs = warm:CreateFontString(nil, "OVERLAY")
-      if fs:SetFont(path, size, "") ~= false then
-        fs:SetPoint("BOTTOMLEFT")
-        fs:SetText("Aa Яя 0")
-      end
+  local function load(path, size)
+    local fs = warm:CreateFontString(nil, "OVERLAY")
+    if fs:SetFont(path, size, "") ~= false then
+      fs:SetPoint("BOTTOMLEFT")
+      fs:SetText("Aa Яя 0")
     end
+  end
+  -- (in every set: the first setup shows a sample of it)
+  for _, size in ipairs({ 11, 12, 13, 14, 15, 17, 18, 26, 30, 48 }) do load(ALEGREYA, Theme:TextSize(size)) end
+  for _, path in ipairs({ INTER_SEMIBOLD, INTER_MEDIUM, INTER_REGULAR, GOLOS_REGULAR }) do
+    for _, size in ipairs({ 11, 12, 13, 14, 16, 18 }) do load(path, size) end
   end
 end)
 
@@ -67,18 +72,68 @@ Theme.media = {
   flat = FLAT,
   statusbar = FLAT, -- flat fills per design; a subtle texture can come later
   font = pickFont(INTER_SEMIBOLD),
+  fontHeading = pickFont(INTER_SEMIBOLD),
   fontMedium = pickFont(INTER_MEDIUM),
   fontRegular = pickFont(INTER_REGULAR),
   fontGolos = pickFont(GOLOS_REGULAR),
   path = MEDIA,
 }
 
--- weight: "semibold" (default), "medium", "regular", or "reading" (the
+-- General "Fonts": two of them (Alegreya Sans for headings and large text, Inter for the rest) or one for everything.
+-- The skin has no say in it.
+Theme.fontSets = {
+  { "pair", "Alegreya Sans + Inter" },
+  { "inter", "Inter" },
+  { "alegreya", "Alegreya Sans" },
+}
+
+function Theme:DefaultFontSet()
+  return ns.Database.profileDefaults.theme.fonts
+end
+
+function Theme:FontSet()
+  local key = ns.db and ns.db.profile.theme.fonts
+  for _, set in ipairs(self.fontSets) do
+    if set[1] == key then return key end
+  end
+  return self:DefaultFontSet()
+end
+
+function Theme:SaveFontSet(key)
+  if ns.db then ns.db.profile.theme.fonts = key end
+end
+
+-- the files of a set: for headings, for the rest
+function Theme:FontSetFiles(key)
+  return pickFont(key == "inter" and INTER_SEMIBOLD or ALEGREYA), pickFont(key == "alegreya" and ALEGREYA or INTER_MEDIUM)
+end
+
+-- once, right after the saved settings are there and before any text is made
+function Theme:UseFontSet()
+  local set, media = self:FontSet(), self.media
+  if set == "inter" then return end
+  media.fontHeading = pickFont(ALEGREYA)
+  if set == "alegreya" then
+    media.font, media.fontMedium, media.fontRegular = media.fontHeading, media.fontHeading, media.fontHeading
+    self.readingFonts[1][2] = "Alegreya Sans" -- (saved as "inter" either way)
+  end
+end
+
+-- weight: "semibold" (default), "medium", "regular", "heading" (titles, headings, large
+-- names from 15 up and numbers from 17 up), or "reading" (the
 -- reading font chosen in settings; nil = keep Blizzard's own font)
 function Theme:Font(weight)
+  if weight == "heading" then return self.media.fontHeading end
   if weight == "reading" then return self:ReadingFont() end
   if weight == "regular" then return self.media.fontRegular end
   return weight == "medium" and self.media.fontMedium or self.media.font
+end
+
+-- text in windows and panels is a step larger than the size asked for, 11 at least; not on a
+-- handheld, whose sizes are its own. Text over icons and bars (an outline, or SetFont) keeps its size.
+function Theme:TextSize(size)
+  if size >= 24 or ns.Input:Layout() == "handheld" then return size end
+  return math.max(11, size + 1)
 end
 
 Theme.readingFonts = {
@@ -216,6 +271,15 @@ Theme.presets = {
     success      = hex("4FA65B"),
     divider      = hex("FFFFFF", 0.07),
     row          = hex("FFFFFF", 0.04), -- rows inside a skinned window (rewards, items)
+    rowHover     = hex("242426"),       -- the same under the mouse, or open
+    dangerHover  = hex("E0533D"),       -- a close or delete button under the mouse
+    slot         = hex("FFFFFF", 0.04), -- an equipment slot in the character window
+    rail         = hex("111112"),       -- the tabs down its side
+    tabLine      = hex("5C3A1E"),       -- under the open tab
+    title        = hex("F2F2F2"),       -- a window's title
+    heading      = hex("F2F2F2"),       -- a page's
+    caption      = hex("A3A3A3"),       -- the small one over a block
+    page         = hex("F2F2F2"),       -- quest and dialogue text
     rowShade     = hex("000000", 0.45), -- hovered list row; its alpha is General "Hover darkness"
     -- settings window
     settingsContent = hex("141415"), -- page area behind the rows
@@ -292,14 +356,15 @@ function Theme:Get()
 end
 
 function Theme:Color(key)
-  local c = self:Get()[key] or self.presets.shards[key] or self.presets.shards.text
+  local look = ns.Look and ns.Look:Current().colors -- a skin's own neutrals (Core/Look.lua)
+  local c = look and look[key] or self:Get()[key] or self.presets.shards[key] or self.presets.shards.text
   if key == "rowShade" then
     -- how dark a hovered row gets: General "Hover darkness" (percent)
     local g = ns.db and ns.db.profile and ns.db.profile.general
     local pct = g and tonumber(g.hoverShade)
     if pct then return c[1], c[2], c[3], pct / 100 end
   end
-  return c[1], c[2], c[3], c[4]
+  return c[1], c[2], c[3], c[4] or 1
 end
 
 function Theme:PowerColor(powerToken)
@@ -395,7 +460,16 @@ end
 -- texture in 8 pieces outside the frame, nothing under it, so see-through
 -- frames (glass) are not darkened and nothing snaps to uneven 1 px steps.
 -- Returns the holder frame (frame.shadow), which callers may show / hide.
-function Theme:CreateShadow(frame, elevation)
+-- A skin may draw the edge of e2 (cards, HUD panels) and e3 (windows) in its place: the holder is then
+-- its frame. edge: "panel" for an e3 that is no window (tooltips, menus); false: only ever the shadow.
+function Theme:CreateShadow(frame, elevation, edge)
+  if edge == nil then edge = elevation == 3 and "window" or elevation == 2 and "panel" end
+  local art = edge and ns.Look and ns.Look:Frame(frame, edge, frame, frame)
+  if art then
+    frame.shadow = art
+    if edge == "window" then ns.Look:Ground(frame) end
+    return art
+  end
   local spec = SHADOW[elevation or 1] or SHADOW[1]
   local e, strength, drop = spec[1], spec[2], spec[3]
   local up, down = e - drop, e + drop -- reaches less above, more below
@@ -508,7 +582,7 @@ end
 
 function Theme:ApplyTooltip(frame)
   self:FlatBackdrop(frame)
-  self:CreateShadow(frame, 3)
+  self:CreateShadow(frame, 3, "panel")
   self:Paint(frame, paintTooltip)
   return frame
 end
@@ -522,7 +596,9 @@ end
 
 function Theme:CreateFontString(parent, size, layer, outline, weight)
   local fs = parent:CreateFontString(nil, layer or "OVERLAY")
-  fs:SetFont(self:Font(weight), size or self:Get().fontSize, outline or "")
+  size = size or self:Get().fontSize
+  if not outline then size = self:TextSize(size) end
+  fs:SetFont(self:Font(weight), size, outline or "")
   fs:SetTextColor(self:Color("text"))
   fs:SetShadowOffset(1, -1)
   fs:SetShadowColor(0, 0, 0, 0.9)

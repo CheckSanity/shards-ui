@@ -267,8 +267,11 @@ end
 
 -- filter(row, section) -> include? (rows); sections show when one of their
 -- rows does, or when filter(nil, section) says so (custom blocks, toggles)
+local built = setmetatable({}, { __mode = "k" }) -- every page there is
+
 function Page:Build(owner, schema, parent, width, filter)
   local page = setmetatable({ owner = owner, items = {}, width = width }, { __index = self.Mixin })
+  built[page] = true
   page.frame = CreateFrame("Frame", nil, parent)
   page.frame:SetWidth(width)
   page.padRows = parent.padWalk and {} or nil -- the settings window with a pad
@@ -363,7 +366,7 @@ function Mixin_:Layout()
     end
   end
   self.frame:SetHeight(math.max(1, y))
-  self.height = y
+  self.height, self.stale = y, nil
   return y
 end
 
@@ -379,7 +382,7 @@ end
 
 -- the same rows are up and every drawn block is as tall as when it was placed
 function Mixin_:IsPlaced()
-  if not self.height then return false end
+  if not self.height or self.stale then return false end
   for _, it in ipairs(self.items) do
     if isUp(self, it) ~= it.up then return false end
     if it.up and it.kind == "block" and plain(it.frame:GetHeight()) ~= it.tall then return false end
@@ -415,3 +418,11 @@ function Mixin_:Find(text)
     end
   end
 end
+
+-- the rows are as tall as their words, which break elsewhere at another UI scale
+ns:RegisterCallback("SCALE_CHANGED", Page, function()
+  for page in pairs(built) do
+    page.stale = true
+    if page.frame:IsVisible() then page:Soon() end
+  end
+end)

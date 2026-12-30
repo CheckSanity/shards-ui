@@ -309,7 +309,12 @@ function Mixin_:RenderHealth(s, full)
   -- health bar (StatusBar accepts secret numbers directly)
   if full then
     self.health:SetMinMaxValues(0, (s.secret or s.healthMax > 0) and s.healthMax or 1)
-    self.barR, self.barG, self.barB = Theme:HealthTint(identityColor(s))
+    local cr, cg, cb = identityColor(s)
+    if self.art then
+      self.barR, self.barG, self.barB = ns.Look:HealthTint(cr, cg, cb)
+    else
+      self.barR, self.barG, self.barB = Theme:HealthTint(cr, cg, cb)
+    end
   end
   if dead then self.health:SetValue(0) else self.health:SetValue(s.health) end
 
@@ -380,7 +385,7 @@ function Mixin_:RenderRing(s)
   local ring, ringAlpha
   if low then
     ring, ringAlpha = "danger", 1
-  elseif L.ring == "always" or s.isTarget then
+  elseif (L.ring == "always" and not self.art) or s.isTarget then -- a skin's frame says "target" by itself
     ring, ringAlpha = "focus", 0.9
   elseif s.dispel and (L.dispelRing == nil and opt("dispelRing", true) or L.dispelRing) then
     ring, ringAlpha = "dispel", 1
@@ -641,6 +646,7 @@ function Mixin_:ShowTilePower(want)
   local h = want and L.health or (L.health + (L.power or 0) + 2)
   self.health:SetHeight(h)
   for _, bar in ipairs(self.healBars or {}) do bar:SetHeight(h) end -- heal segments match the bar
+  if self.art then self.art:Fit(self.health, want and self.power or self.health, L.health + (L.power or 0) + 2) end
 end
 
 -- Your HoT row (layout.buffs, position "corner") never shares space with text:
@@ -883,6 +889,7 @@ function Mixin_:CreateAuraIcon(row, i)
     icon:SetFrameLevel(self.textLayer:GetFrameLevel() + 1)
   end
   Theme:CreateShadow(icon, 1)
+  ns.Look:Icon(icon, size)
   -- hover (mouse or gamepad cursor) shows the Shards aura tooltip beside the icon
   icon:EnableMouse(true)
   icon:SetScript("OnEnter", function(self)
@@ -1470,6 +1477,7 @@ local function styleBoxButton(button, cfg, dimmed)
     button:SetSize(size, size)
     if button.SetHighlightTexture then pcall(button.SetHighlightTexture, button, "") end
     Theme:CreateShadow(button, 1)
+    ns.Look:Icon(button, size)
     local icon = button:CreateTexture(nil, "ARTWORK")
     button.shIcon = icon
     icon:SetAllPoints()
@@ -1849,7 +1857,7 @@ function UnitFrame.UsesComboPoints()
 end
 
 function Mixin_:BuildComboRow()
-  local row = ns.Combo.CreateRow(self)
+  local row = ns.Combo.CreateRow(self, true)
   self.comboRow = row
   self.comboState = {} -- passed to ns.Combo.ForTarget (unused there today)
   if self.previewOnly or self.grouped then return end
@@ -1943,7 +1951,8 @@ function Mixin_:ApplyLayout(L)
   self.layout = L
   local nameH = L.nameInside and 0 or (math.max(L.nameSize, 17) + 5)
   local powerH = (L.power or 0) > 0 and (L.power + 2) or 0
-  local comboH = (L.combo and self.comboRow) and (COMBO_HEIGHT + COMBO_GAP) or 0
+  local comboGap = COMBO_GAP + (self.art and self.art:Outset() or 0)
+  local comboH = (L.combo and self.comboRow) and (COMBO_HEIGHT + comboGap) or 0
   -- the frame is secure: its size waits for the end of combat (a group
   -- header can build a tile mid-fight; the header already sized it)
   if not InCombatLockdown() then self:SetSize(L.width, nameH + L.health + powerH + comboH) end
@@ -1960,6 +1969,10 @@ function Mixin_:ApplyLayout(L)
     self.power:SetPoint("TOPRIGHT", self.health, "BOTTOMRIGHT", 0, -2)
     self.power:SetHeight(math.max(1, L.power or 0))
     self.power:SetShown((L.power or 0) > 0)
+  end
+  if self.art then
+    local last = powerH > 0 and self.power or self.health
+    self.art:Fit(self.health, last, L.health + powerH)
   end
   if self.powerText then
     self.powerText:SetFont(Theme.media.font, math.max(9, (L.power or 0) - 2), "")
@@ -1984,8 +1997,8 @@ function Mixin_:ApplyLayout(L)
   if self.comboRow then
     local above = ((L.power or 0) > 0 and self.power) or self.health
     self.comboRow:ClearAllPoints()
-    self.comboRow:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -COMBO_GAP)
-    self.comboRow:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, -COMBO_GAP)
+    self.comboRow:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -comboGap)
+    self.comboRow:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, -comboGap)
     self.comboRow:SetHeight(COMBO_HEIGHT)
     self.comboRow.count = nil -- PlaceComboPips spreads the pips again
     if not L.combo then self.comboRow:Hide() end
@@ -2091,6 +2104,10 @@ function Mixin_:BuildParts(L)
   local textLayer = self.textLayer
   if (L.power or 0) > 0 and not self.power then
     self.power = Theme:CreateStatusBar(self, true)
+    if self.art then
+      ns.Look:Bar(self.power, self.grouped or self.previewOnly) -- a tile's is too thin for an edge
+      self.power.shadow:Hide()
+    end
     if self.eventsOn then self:UnitEvents(self.grouped and TILE_POWER_EVENTS or POWER_EVENTS) end
   end
   if self.power and L.powerText and not self.powerText then
@@ -2127,7 +2144,7 @@ function Mixin_:BuildParts(L)
     self.trail, self.trailClip = trail, clip
   end
   if L.aggro and not self.threatRing then
-    self.threatRing = Theme:CreateRing(self)
+    self.threatRing = self.art and self.art:Ring("inner") or Theme:CreateRing(self)
     self.threatRing:Hide()
   end
   if L.status and not self.readyIcon then
@@ -2167,6 +2184,12 @@ function Mixin_:BuildParts(L)
     chip.text = Theme:CreateFontString(chip, 11)
     chip.text:SetPoint("CENTER", 0, 0)
     chip:Hide()
+    if self.art then -- a skin's frame reaches up to the name: a quiet number, no box
+      chip:SetBackdropColor(0, 0, 0, 0)
+      chip:SetWidth(16)
+      chip.text:ClearAllPoints()
+      chip.text:SetPoint("LEFT")
+    end
     self.levelChip = chip
   end
 
@@ -2318,6 +2341,9 @@ end
 -- dresses them all. UNIT_FRAME_ADDED (frame) fires for each new one.
 UnitFrame.all = {}
 
+-- the frames a skin draws: unit -> the frame of the look (Core/Look.lua); party and raid: "tile"
+local SKINNED = { player = "unit", target = "unit", targettarget = "small", focus = "small", pet = "small" }
+
 function UnitFrame:Attach(f, unit, layout)
   Mixin(f, Mixin_)
   if not f.previewOnly then
@@ -2334,9 +2360,15 @@ function UnitFrame:Attach(f, unit, layout)
   if not InCombatLockdown() then f:SetFrameStrata("LOW") end -- a header tile can be born in combat
 
   f.health = Theme:CreateStatusBar(f, true)
+  local kind = (f.grouped or f.previewOnly) and "tile" or SKINNED[unit]
+  if kind then f.art = ns.Look:Frame(f, kind, f.health, f.health, layout.health, unit ~= "player") end
+  if f.art then
+    ns.Look:Bar(f.health)
+    f.health.shadow:Hide() -- the frame has its own
+  end
   f.health:SetStatusBarColor(Theme:Color("healthFill")) -- until the first render
   if ns.BarFX then ns.BarFX.SetKind(f.health, "sheen") end -- a calm shine drifting along
-  f.ring = Theme:CreateRing(f.health)
+  f.ring = f.art and f.art:Ring() or Theme:CreateRing(f.health)
 
   local textLayer = CreateFrame("Frame", nil, f)
   textLayer:SetAllPoints()

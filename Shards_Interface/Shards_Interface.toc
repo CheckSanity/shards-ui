@@ -32,6 +32,7 @@ Skins\ItemText.lua
 Skins\Talents.lua
 Skins\Legacy.lua
 Skins\Friends.lua
+Skins\FriendsWindow.lua
 Spellbook\Spellbook.lua
 Trainer\Trainer.lua
 Professions\ProfessionsData.lua

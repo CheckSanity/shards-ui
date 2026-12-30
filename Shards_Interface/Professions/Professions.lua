@@ -134,7 +134,7 @@ local function makeCard(parent, h, iconSize)
   c:SetHeight(h)
   c.bg = c:CreateTexture(nil, "BACKGROUND")
   c.bg:SetAllPoints()
-  local function paint(self) self.bg:SetColorTexture(Theme:Color(self.hover and "raised" or "row")) end
+  local function paint(self) self.bg:SetColorTexture(Theme:Color(self.hover and "rowHover" or "row")) end
   Theme:Paint(c, paint)
   c:HookScript("OnEnter", function(self) self.hover = true; paint(self) end)
   c:HookScript("OnLeave", function(self) self.hover = false; paint(self) end)
@@ -221,6 +221,7 @@ function M:Build(tf)
     local r, g, b = Theme:Color("surface")
     t:SetColorTexture(r, g, b, 1)
   end)
+  ns.Look:Ground(ui)
 
   ui.title = Kit:Text(ui, "title")
   ui.title:SetPoint("LEFT", ui, "TOPLEFT", 14, -TITLE_H / 2)
@@ -616,7 +617,7 @@ function M:BuildProfession(body)
   eb:SetSize(LIST_W - 264, 26) -- the chips have the rest
   eb:SetPoint("RIGHT", -8, 0)
   eb:SetAutoFocus(false)
-  eb:SetFont(Theme:Font("medium"), 12, "")
+  eb:SetFont(Theme:Font("medium"), Theme:TextSize(12), "")
   eb:SetTextColor(Theme:Color("text"))
   eb:SetTextInsets(24, 6, 0, 0)
   eb.bg = bg(eb, "raised")
@@ -698,7 +699,7 @@ function M:BuildRecipePane(d)
   d.recipe = r
   r.slot = Kit:ItemSlot(r, 44)
   r.slot:SetPoint("TOPLEFT")
-  r.name = Theme:CreateFontString(r, 15, "OVERLAY", nil, "semibold")
+  r.name = Theme:CreateFontString(r, 15, "OVERLAY", nil, "heading")
   r.name:SetPoint("TOPLEFT", r.slot, "TOPRIGHT", 12, -4)
   r.name:SetPoint("RIGHT")
   r.name:SetJustifyH("LEFT"); r.name:SetWordWrap(false)
@@ -809,7 +810,7 @@ end
 --------------------------------------------------------------------------
 
 local function paintRow(b)
-  b.bg:SetColorTexture(Theme:Color((b.selected or b.hover) and "raised" or "row"))
+  b.bg:SetColorTexture(Theme:Color((b.selected or b.hover) and "rowHover" or "row"))
   b.bar:SetColorTexture(Theme:Color("focus"))
   b.bar:SetShown(b.selected and true or false)
 end
@@ -1261,6 +1262,8 @@ end
 --------------------------------------------------------------------------
 -- Refresh
 --------------------------------------------------------------------------
+
+ns:RegisterCallback("SCALE_CHANGED", M, function() M:Refresh() end) -- its texts are measured
 
 function M:Refresh()
   local ui = self.ui

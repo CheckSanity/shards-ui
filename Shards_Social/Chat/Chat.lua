@@ -395,7 +395,7 @@ function M:StyleTab(frame)
   end)
   local text = tab.Text or _G[tab:GetName() .. "Text"]
   if text then
-    text:SetFont(Theme.media.font, 11, "")
+    text:SetFont(Theme.media.font, Theme:TextSize(11), "")
     text:SetShadowOffset(0, 0)
   end
   local pill = M.CreatePill(tab, "BACKGROUND")
@@ -815,7 +815,7 @@ function M:StyleCombatLogBar()
       if not b then break end
       local text = b:GetFontString()
       if text then
-        text:SetFont(Theme.media.font, 11, "")
+        text:SetFont(Theme.media.font, Theme:TextSize(11), "")
         text:SetShadowOffset(0, 0)
         text:SetTextColor(Theme:Color("textSecondary"))
       end

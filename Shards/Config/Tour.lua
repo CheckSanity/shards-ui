@@ -62,6 +62,8 @@ Tour.PLACES = {
       local key = keyFor("OPENALLBAGS", "TOGGLEBACKPACK")
       return key and ("Press %s."):format(key) or "In the game menu at the top."
     end },
+  { key = "search", title = "Search in your bags", module = "Bags", text = "Type boe, epic+, ilvl>60 or type:herb." },
+  { key = "move", title = "Move and resize", text = "Type /shards move, then drag any part. Click one for its size and look." },
   { key = "settings", title = "Shards settings",
     text = function()
       return ns:IsModuleActive("Skins") and "Type /shards, or press Escape and pick Shards UI." or "Type /shards."

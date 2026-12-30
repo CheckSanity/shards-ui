@@ -59,3 +59,6 @@ onboarding.
 
 Another module may be off or in an unloaded pack: `ns:IsModuleActive(id)`, `ns.Database:ModuleSetting(id, key, default)`;
 `ns:GetModule(id)` can be nil. Never write another module's saved settings: give it a temporary override it reads (Group Mode).
+
+**UI scale:** another scale breaks lines elsewhere. What is laid out by `GetStringHeight` and can be open while the scale changes lays itself out again on
+the callback `SCALE_CHANGED` (`Scale:Announce` in `Core/Bootstrap.lua`); settings pages do it by themselves.

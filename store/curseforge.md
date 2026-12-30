@@ -57,4 +57,4 @@ Every part has its own switch. Turn one off and the game's own comes back. Parts
 - [Source code](https://github.com/CheckSanity/shards-ui)
 
 Free to use, change and share with credit, not for commercial use: [licence](https://github.com/CheckSanity/shards-ui/blob/main/LICENSE.md).
-Fonts: Inter and Golos Text, SIL Open Font License.
+Fonts: Inter, Golos Text and Alegreya Sans, SIL Open Font License.

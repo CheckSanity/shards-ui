@@ -204,7 +204,7 @@ local function dressTab(f, tab)
   local label = tab.tooltipText
   if type(label) ~= "string" or label == "" then label = tostring(tab:GetID()) end
   local text = tab:CreateFontString(nil, "OVERLAY")
-  text:SetFont(Theme:Font("semibold"), 12, "")
+  text:SetFont(Theme:Font("semibold"), Theme:TextSize(12), "")
   text:SetShadowOffset(0, 0)
   text:SetPoint("CENTER", 0, 1)
   text:SetText(label)

@@ -51,7 +51,7 @@ function M:StyleEditBox(frame)
   eb.shards = s
   M.HideTextures(eb)
   eb:SetAltArrowKeyMode(self.db.arrowHistory == false)
-  eb:SetFont(Theme:Font("medium"), 13, "")
+  eb:SetFont(Theme:Font("medium"), Theme:TextSize(13), "")
   eb:SetShadowOffset(0, 0)
   eb:ClearAllPoints()
   eb:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", -8, -8)  -- 8 in from the panel, like the tabs
@@ -71,10 +71,10 @@ function M:StyleEditBox(frame)
   -- channel pill behind Blizzard's header ("Party:")
   s.header = eb.header or _G[eb:GetName() .. "Header"]
   if s.header then
-    s.header:SetFont(Theme.media.font, 11, "")
+    s.header:SetFont(Theme.media.font, Theme:TextSize(11), "")
     s.header:SetShadowOffset(0, 0)
     local suffix = eb.headerSuffix or _G[eb:GetName() .. "HeaderSuffix"]
-    if suffix then suffix:SetFont(Theme.media.font, 11, "") end
+    if suffix then suffix:SetFont(Theme.media.font, Theme:TextSize(11), "") end
   end
   s.pill = M.CreatePill(eb, "BACKGROUND")
   if s.header then

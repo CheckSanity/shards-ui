@@ -26,11 +26,19 @@ CastBar.colors = {
   success          = { "successFill" },
 }
 
+local SPARK_ALPHA = 0.75 -- the leading edge
+local GLOW_W, GLOW_ALPHA = 64, 0.5 -- the light behind it
+
 -- locked: a cast that can't be interrupted, in its own colour (may be secret)
 local function setBarColor(f, state, locked)
   local c, l = CastBar.colors[state], CastBar.colors.notInterruptible
   f.bar:SetStatusBarColor(Theme:ColorIf(locked, l[1], c[1]))
-  if c[2] then f.spark:SetColorTexture(Theme:ColorIf(locked, l[2], c[2])) end
+  if c[2] then
+    f.spark:SetVertexColor(Theme:ColorIf(locked, l[2], c[2]))
+    f.glow:SetVertexColor(Theme:ColorIf(locked, l[2], c[2]))
+    f.spark:SetAlpha(SPARK_ALPHA) -- (a colour brings its own opacity)
+    f.glow:SetAlpha(GLOW_ALPHA)
+  end
 end
 
 -- The words after the spell's name. A secret yes / no can't pick a text, but it can become
@@ -44,6 +52,7 @@ end
 
 local HOLD_TIME = 0.5   -- seconds a failed/interrupted bar stays visible
 local FADE_TIME = 0.3
+local FLASH_ALPHA = 0.4 -- a cast that went off lights the bar up once
 local PREVIEW_ICON = [[Interface\Icons\INV_Misc_QuestionMark]]
 
 local EVENTS = {
@@ -169,7 +178,7 @@ function BarMixin:ApplyLayout(opts)
   self.nameText:SetFont(Theme.media.font, fontSize, "")
   self.timeText:SetFont(Theme.media.font, fontSize, "")
   self.timeText:SetShown(opts.showTime ~= false)
-  self.spark:SetHeight(math.max(1, h - 2))
+  if self.art then self.art:Fit(self, self, h) end
 end
 
 function BarMixin:SetUnit(unit)
@@ -301,11 +310,8 @@ function BarMixin:Start(info)
     self.bar:SetMinMaxValues(0, 1)
     self.bar:SetValue(1)
   end
-  -- the leading edge: placed by maths, or riding the fill when the game drives it
-  self.spark:ClearAllPoints()
-  if self.mode == "native" then
-    self.spark:SetPoint("CENTER", self.bar:GetStatusBarTexture(), "RIGHT")
-  end
+  self.flash.fade:Stop()
+  self.flash:SetAlpha(0)
   self.timeText:SetText("")
   if type(info.texture) ~= "nil" then self.icon:SetTexture(info.texture) else self.icon:SetTexture(PREVIEW_ICON) end
   local text = ns.Compat.Plain(info.text) -- secret text can't be compared
@@ -317,7 +323,7 @@ function BarMixin:Start(info)
   end
   self.spellName = spellName
   self.nameText:SetText(self.spellName)
-  self.spark:SetShown(self.mode ~= "open")
+  self.edge:SetShown(self.mode ~= "open")
   self:UpdateColor()
   self:UpdateLatency()
   self:SetAlpha(1)
@@ -361,6 +367,7 @@ end
 -- state: "success" or "failed"; label replaces the spell name (e.g. "Interrupted").
 function BarMixin:Finish(state, label)
   if not (self.casting or self.channeling) then return end
+  local flash = self.casting and state == "success"
   self.casting, self.channeling = false, false
   self:ClearTimer()
   setBarColor(self, state)
@@ -370,8 +377,9 @@ function BarMixin:Finish(state, label)
   end
   if label then self.nameText:SetText(label) end
   self.timeText:SetText("")
-  self.spark:Hide()
+  self.edge:Hide()
   self.safeZone:Hide()
+  if flash then self.flash.fade:Restart() end
   self.fadeStart = GetTime() + (state == "failed" and HOLD_TIME or 0)
 end
 
@@ -435,7 +443,6 @@ function BarMixin:OnUpdate(elapsed)
     end
     local value = self.casting and (now - self.startTime) or (self.endTime - now)
     self.bar:SetValue(value)
-    self.spark:SetPoint("CENTER", self.bar, "LEFT", self.bar:GetWidth() * value / self.duration, 0)
     if self.timeText:IsShown() then
       -- "~": the game hid the real times; this is counted from when the cast was seen
       self.timeText:SetFormattedText(mode == "estimate" and "~%.0f" or "%.1f", math.max(0, self.endTime - now))
@@ -499,12 +506,15 @@ end
 -- Factory
 --------------------------------------------------------------------------
 
-function CastBar:Create(parent)
+-- look: the skin's frame for it, "cast" or "small" (Core/Look.lua)
+function CastBar:Create(parent, look)
   local f = CreateFrame("Frame", nil, parent or UIParent, "BackdropTemplate")
   Mixin(f, BarMixin)
   Theme:ApplyBackdrop(f, "track")
   f:SetFrameStrata("MEDIUM")
   Theme:CreateShadow(f, 1)
+  f.art = look and ns.Look:Frame(f, look, f, f, 18)
+  if f.art then f.shadow:Hide() end -- the frame has its own
   f:Hide()
 
   local icon = f:CreateTexture(nil, "ARTWORK")
@@ -521,6 +531,7 @@ function CastBar:Create(parent)
   f.iconDivider = divider
 
   local bar = Theme:CreateStatusBar(f)
+  if look then ns.Look:Bar(bar, true) end
   f.bar = bar
 
   local safeZone = bar:CreateTexture(nil, "OVERLAY")
@@ -529,10 +540,49 @@ function CastBar:Create(parent)
   safeZone:Hide()
   f.safeZone = safeZone
 
-  local spark = bar:CreateTexture(nil, "OVERLAY", nil, 2)
-  spark:SetColorTexture(1, 1, 1, 1) -- flat leading edge, coloured per state
-  spark:SetWidth(2)
-  f.spark = spark
+  -- The leading edge: a thin line with light trailing off behind it, slowly breathing. It hangs
+  -- on the fill and is clipped to it: the fill does the measuring, so secret times work too.
+  local fill = bar:GetStatusBarTexture()
+  local edge = CreateFrame("Frame", nil, bar)
+  edge:SetPoint("TOPLEFT", bar)
+  edge:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT")
+  edge:SetClipsChildren(true)
+  edge:SetFrameLevel(bar:GetFrameLevel()) -- under the texts
+  f.edge = edge
+  local function light(file, width)
+    local t = edge:CreateTexture(nil, "ARTWORK", nil, 2)
+    t:SetTexture(file)
+    t:SetPoint("TOPRIGHT")
+    t:SetPoint("BOTTOMRIGHT")
+    t:SetWidth(width)
+    return t
+  end
+  f.glow = light(Theme.media.path .. "bar-glow", GLOW_W)
+  f.glow:SetBlendMode("ADD")
+  f.spark = light(Theme.media.flat, 1)
+  local breath = f.glow:CreateAnimationGroup()
+  breath:SetLooping("BOUNCE")
+  local dim = breath:CreateAnimation("Alpha")
+  dim:SetFromAlpha(GLOW_ALPHA)
+  dim:SetToAlpha(GLOW_ALPHA * 0.6)
+  dim:SetDuration(1.1)
+  dim:SetSmoothing("IN_OUT")
+  edge:SetScript("OnShow", function() breath:Play() end)
+  edge:SetScript("OnHide", function() breath:Stop() end)
+
+  local flash = bar:CreateTexture(nil, "ARTWORK", nil, 3)
+  flash:SetTexture(Theme.media.flat)
+  flash:SetVertexColor(Theme:Color("castEdge"))
+  flash:SetBlendMode("ADD")
+  flash:SetAllPoints()
+  flash:SetAlpha(0)
+  flash.fade = flash:CreateAnimationGroup()
+  local out = flash.fade:CreateAnimation("Alpha")
+  out:SetFromAlpha(FLASH_ALPHA)
+  out:SetToAlpha(0)
+  out:SetDuration(FADE_TIME)
+  out:SetSmoothing("OUT")
+  f.flash = flash
 
   local nameText = Theme:CreateFontString(bar)
   nameText:SetPoint("LEFT", bar, "LEFT", 4, 0)

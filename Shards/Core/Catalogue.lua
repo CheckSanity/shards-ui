@@ -145,7 +145,7 @@ Catalogue.modules = {
     summary = "A small button that opens the emote picker, and how the picker looks.",
     does = { "21 common emotes with small animations, the rest as commands", "Voice emotes, macros and your language", "Docks beside your action bars" } },
   { id = "Skins", label = "Blizzard Windows", category = "interface", pack = "Interface", icon = "windows",
-    summary = "The Shards look for Blizzard's fonts, menus, game menu, confirmation popups, books and letters, talents, the Legacy and friends windows and objective tracker.",
+    summary = "The Shards look for Blizzard's fonts, menus, game menu, confirmation popups, books and letters, talents, the Legacy window and objective tracker, and a new friends window.",
     replaces = "window look",
     does = { "Inter in Blizzard windows", "Dropdowns, popups and the game menu in the Shards look" } },
   { id = "Spellbook", label = "Spellbook", category = "interface", pack = "Interface", icon = "spellbook",

@@ -65,7 +65,7 @@ const list = name => specs(braces(base, base.indexOf('{', base.indexOf(`local ${
 const pictures = lua['Shards/Config/PanelPreview.lua'];
 const panels = [...pictures.matchAll(/\n  (\w+) = \{\n    key = "(\w+)"/g)].map(m => [m[1], m[2]]);
 const shared = [['Meter', 'gameMeter'], ...panels];
-const asked = { desktop: [...specs(base), ...shared], pad: [...list('SEE'), ...list('AUTO'), ...list('PLATES'), ...list('TIPS'), ...specs(pad), ...shared] };
+const asked = { desktop: [...specs(base), ...shared], pad: [...list('STYLE'), ...list('SEE'), ...list('AUTO'), ...list('TIPS'), ...specs(pad), ...shared] };
 
 let bad = 0;
 const fail = text => { bad++; console.log('FAIL ' + text); };
@@ -85,6 +85,14 @@ for (const [id, key] of panels) {
   const body = braces(pictures, pictures.indexOf('{', pictures.indexOf(`\n  ${id} = {`)));
   const drawn = [...braces(body, body.indexOf('{', body.indexOf('choices ='))).matchAll(/(\w+) = \{ "/g)].map(m => m[1]);
   if (!options.length || options.join() !== drawn.join()) fail(`${id}.${key}: choices ${options} but pictures of ${drawn}`);
+}
+// the parts of Shards it tells about (SetupFeatures.lua): in the catalogue, each with the picture meant for it
+const told = lua['Shards/Config/SetupFeatures.lua'], { ORDER } = require('./setup-art.js');
+const features = [...told.matchAll(/\{ id = "(\w+)",( art = (\d+),)?/g)];
+if (features.length < 15) fail(`only ${features.length} parts found in SetupFeatures.lua`);
+for (const [, id, , art] of features) {
+  if (!new RegExp(`\\{ id = "${id}"`).test(lua['Shards/Core/Catalogue.lua'])) fail(`${id} is not in the catalogue`);
+  if (art && ORDER[art - 1] !== id) fail(`${id} has the picture of ${ORDER[art - 1]}`);
 }
 // a role (Core/Role.lua) -> a setup of Group Frames
 const setups = braces(lua[fileOf('GroupFrames')], lua[fileOf('GroupFrames')].indexOf('{', lua[fileOf('GroupFrames')].indexOf('local SETUPS')));

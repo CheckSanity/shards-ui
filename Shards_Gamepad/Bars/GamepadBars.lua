@@ -184,11 +184,13 @@ end
 -- call: "classic Blizzard style, Blizzard icons, keep our shape") - the icon
 -- filling the button, the Quickslot frame around it (the empty-slot art when
 -- nothing is there), Blizzard's number font. Our layout, Blizzard's buttons.
+-- A skin with buttons of its own (ns.Look) puts its rim in place of the Quickslot frame.
 local QUICKSLOT = [[Interface\Buttons\UI-Quickslot2]]   -- the frame around a filled button
 local EMPTY_SLOT = [[Interface\Buttons\UI-Quickslot]]   -- an empty slot
 local FRAME_RATIO = 64 / 36                             -- Blizzard's 64 px art around a 36 px button
 
 local function setFilled(b, has)
+  if not b.blizzFrame then return end -- the skin's rim
   if b.blizzFilled == has then return end
   b.blizzFilled = has
   b.blizzFrame:SetTexture(has and QUICKSLOT or EMPTY_SLOT)
@@ -200,14 +202,22 @@ local function padLook(b, size, big)
   b.hotkey:Hide()
   -- our own dressing off: dark cell, edge, shadow
   b.bg:Hide() -- shown again only behind Blizzard's see-through pictures (mirror)
-  b.bg:ClearAllPoints()
-  b.bg:SetAllPoints(b)
   if b.shadow then b.shadow:Hide() end
   for _, t in ipairs(b.edge or {}) do t:Hide() end
-  b.icon:ClearAllPoints()
-  b.icon:SetAllPoints(b)
+  if b.rim then
+    if not b.rimBack then -- an empty slot
+      b.rimBack = b:CreateTexture(nil, "BACKGROUND", nil, -8)
+      b.rimBack:SetAllPoints(b.icon)
+      b.rimBack:SetColorTexture(unpack(ns.Look:Current().button.empty))
+    end
+  else
+    b.bg:ClearAllPoints()
+    b.bg:SetAllPoints(b)
+    b.icon:ClearAllPoints()
+    b.icon:SetAllPoints(b)
+  end
   b.icon:SetTexCoord(0, 1, 0, 1)
-  if not b.blizzFrame then
+  if not b.blizzFrame and not b.rim then
     b.blizzFrame = b.over:CreateTexture(nil, "ARTWORK", nil, -1)
     b.blizzFrame:SetPoint("CENTER", b, "CENTER", 0, -1)
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
@@ -215,14 +225,13 @@ local function padLook(b, size, big)
     hl:SetBlendMode("ADD")
     hl:SetAllPoints(b)
   end
-  local frame = math.floor(size * FRAME_RATIO + 0.5)
-  b.blizzFrame:SetSize(frame, frame)
+  if b.blizzFrame then
+    local frame = math.floor(size * FRAME_RATIO + 0.5)
+    b.blizzFrame:SetSize(frame, frame)
+  end
   b.blizzFilled = nil
   setFilled(b, b.hasAction or b.mirrorHas or false)
-  if _G.NumberFontNormal then
-    local font, _, flags = _G.NumberFontNormal:GetFont()
-    if font then b.count:SetFont(font, math.max(10, math.floor(size * 0.33 + 0.5)), flags) end
-  end
+  b.count:SetFont(ns.Theme:Font("semibold"), math.max(10, math.floor(size * 0.33 + 0.5)), "OUTLINE")
 end
 
 local function newButton(parent, i)
@@ -752,7 +761,7 @@ function M:BuildPlacing()
   -- above tooltips: the spellbook's skill tooltip must not cover it
   hint:SetFrameStrata("TOOLTIP")
   hint:SetFrameLevel(100)
-  ns.Kit:Panel(hint)
+  ns.Kit:Panel(hint, "panel")
   hint.text = Theme:CreateFontString(hint, 15, "OVERLAY", nil, "medium")
   hint.text:SetPoint("TOP", 0, -16)
   hint.text:SetJustifyH("CENTER")

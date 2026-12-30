@@ -475,6 +475,15 @@ General.settings = {
     get = function() return Theme:Current() end, set = function(_, v) Theme:Use(v) end,
     isDefault = function() return Theme:Current() == "shards" end, reset = function() Theme:Use("shards") end,
     show = function() return #Theme.list > 1 end },
+  { key = "look", pad = "shared", type = "choice", label = "Skin", reload = true,
+    desc = "How the HUD is drawn. Old bronze: dark iron with worn bronze around bars, buttons, icons, panels and windows, and enamel in the bars. Simple: flat bars and buttons.",
+    options = function() return ns.Look:Options() end,
+    get = function() return ns.Look:Saved() end, set = function(_, v) ns.Look:Save(v) end,
+    isDefault = function() return ns.Look:Saved() == ns.Look:Default() end, reset = function() ns.Look:Save(ns.Look:Default()) end },
+  { key = "fonts", pad = "shared", type = "choice", label = "Fonts", reload = true, options = Theme.fontSets,
+    desc = "Alegreya Sans + Inter: titles and large text in Alegreya Sans, everything else in Inter. Or one of them for all text. Goes with any skin.",
+    get = function() return Theme:FontSet() end, set = function(_, v) Theme:SaveFontSet(v) end,
+    isDefault = function() return Theme:FontSet() == Theme:DefaultFontSet() end, reset = function() Theme:SaveFontSet(Theme:DefaultFontSet()) end },
   { key = "readingFont", type = "choice", label = "Reading font", options = Theme.readingFonts,
     desc = "Quest, gossip and book text. Golos is drawn for Russian.",
     get = function() return Theme:ReadingFontKey() end, set = function(_, v) Theme:SetReadingFont(v) end,
@@ -997,6 +1006,7 @@ end
 
 function Config:ShowPage(key, find)
   if not self.frame then self:Create() end
+  if self.stale then self:DropPages() end
   key = pageKey(key)
   if not (builders[key] or Catalogue:Get(key)) then key = "home" end
   if self.current and self.pages[self.current] then self.pages[self.current]:Hide() end
@@ -1041,6 +1051,13 @@ function Config:RebuildPage(key)
     self.frame.scroll:SetVerticalScroll(math.max(0, math.min(scroll, range)))
     self:UpdateScrollBar()
   end
+end
+
+-- all of them, the open one too: made anew when next shown
+function Config:DropPages()
+  self.stale = nil
+  for _, f in pairs(self.pages) do f:Hide(); f:SetParent(nil) end
+  wipe(self.pages)
 end
 
 -- every cached page goes (another profile)
@@ -1223,7 +1240,7 @@ function Config:Create()
   search:SetSize(240, 28)
   search:SetPoint("RIGHT", apply, "LEFT", -10, 0)
   search:SetAutoFocus(false)
-  search:SetFont(Theme:Font("medium"), 12, "")
+  search:SetFont(Theme:Font("medium"), Theme:TextSize(12), "")
   search:SetTextColor(Theme:Color("text"))
   search:SetTextInsets(28, 8, 0, 0)
   search.bg = tex(search, "BACKGROUND", "settingsContent")
@@ -1324,13 +1341,23 @@ function Config:Toggle()
     self:ShowPage("home")
     return
   end
-  if self.frame:IsShown() then self.frame:Hide() else self.frame:Show() end
+  if self.frame:IsShown() then return self.frame:Hide() end
+  if self.stale then return self:ShowPage(self.current or "home") end
+  self.frame:Show()
 end
 
 function Config:Open()
   if not (self.frame and self.frame:IsShown()) then self:Toggle() end
 end
 
+-- headers and cards are placed by the height of their words
+ns:RegisterCallback("SCALE_CHANGED", Config, function()
+  if not Config.frame then return end
+  Config.stale = true
+  if not Config.frame:IsShown() then return end
+  Config:DropPages()
+  Config:RebuildPage(Config.current)
+end)
 ns:RegisterCallback("RELOAD_PENDING", Config, function()
   if Config.bannerDismissed and Config.bannerDismissed ~= ns.Reload:Count() then Config.bannerDismissed = nil end
   Config:UpdateBanner()

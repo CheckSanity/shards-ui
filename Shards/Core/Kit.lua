@@ -61,8 +61,8 @@ end
 --------------------------------------------------------------------------
 
 local TEXT = {
-  title = { size = 13, weight = "semibold", color = "text" },
-  heading = { size = 17, weight = "semibold", color = "text" },
+  title = { size = 13, weight = "heading", color = "title" },
+  heading = { size = 17, weight = "heading", color = "heading" },
   body = { size = 13, weight = "reading", color = "text" },
   label = { size = 12, weight = "medium", color = "text" },
   muted = { size = 11, weight = "medium", color = "textMuted" },
@@ -74,7 +74,7 @@ function Kit:Text(parent, role, size, layer)
     spec.weight == "reading" and "medium" or spec.weight)
   fs:SetJustifyH("LEFT")
   fs.kitRole = spec.color
-  local px = size or spec.size
+  local px = Theme:TextSize(size or spec.size)
   Theme:Paint(fs, function(f)
     f:SetTextColor(Theme:Color(f.kitRole))
     if spec.weight == "reading" then
@@ -106,7 +106,7 @@ local VARIANT = {
   primary = { bg = "primary", hover = "primaryHover", text = "primaryText" },
   secondary = { bg = "raised", hover = "raisedHover", text = "text" },
   ghost = { bg = nil, hover = "raised", text = "textSecondary", hoverText = "text" },
-  danger = { bg = nil, hover = "danger", text = "danger", hoverText = "text", line = "danger" },
+  danger = { bg = "raised", hover = "dangerHover", text = "danger", hoverText = "text" },
 }
 
 local function paintButton(b)
@@ -115,16 +115,13 @@ local function paintButton(b)
   local hover = enabled and (b.kitHover or b.kitFocus)
   local bgKey = hover and v.hover or v.bg
   if bgKey then color(b.bg, bgKey); b.bg:Show() else b.bg:Hide() end
+  if v.bg and b.rim == nil and b.kitButton then b.rim = ns.Look:Press(b) or false end
+  if b.rim then b.rim:SetShown(v.bg ~= nil) end
   if b.kitDown and enabled then b.bg:SetVertexColor(0.85, 0.85, 0.85) else b.bg:SetVertexColor(1, 1, 1) end
-  if b.kitLine then
-    b.kitLine:SetShown(v.line ~= nil and not hover)
-    if v.line then for _, t in ipairs(b.kitLine.parts) do color(t, v.line) end end
-  end
   local tKey = (hover and v.hoverText) or v.text
   if not enabled then
     -- disabled: same shape, flat and quiet (never a faded colour)
-    if v.bg or v.line then color(b.bg, "raised", 0.6); b.bg:Show() end
-    if b.kitLine then b.kitLine:Hide() end
+    if v.bg then color(b.bg, "raised", 0.6); b.bg:Show() end
     tKey = "textMuted"
   end
   if b.text then b.text:SetTextColor(Theme:Color(tKey)) end
@@ -136,7 +133,7 @@ local function paintButton(b)
   if b.focus then b.focus:SetShown(b.kitFocus and true or false) end
 end
 
--- 1 px outline (danger) or focus ring, made of four lines; d: how far
+-- 1 px outline or focus ring, made of four lines; d: how far
 -- outside the frame it sits
 local function outline(b, d, layer)
   d = d or 0
@@ -186,11 +183,10 @@ function Kit:DressButton(b, variant, text)
   b.variant = variant or "secondary"
   b.bg = b:CreateTexture(nil, "BACKGROUND", nil, 1)
   b.bg:SetAllPoints()
-  if b.variant == "danger" then b.kitLine = outline(b) end -- not "line": windows keep their own data there (Professions: the profession)
   addFocus(b)
   b.text = text or b.text or (b.GetFontString and b:GetFontString())
   if b.text then
-    b.text:SetFont(Theme:Font("semibold"), 12, "")
+    b.text:SetFont(Theme:Font("semibold"), Theme:TextSize(12), "")
     b.text:SetShadowOffset(0, 0)
   end
   buttonScripts(b)
@@ -239,11 +235,11 @@ function Kit:IconButton(parent, icon, title, text, onClick, size)
   return b
 end
 
--- the one close button: a line ✕; on hover the square turns danger red
+-- the one close button: a line ✕; on hover the square turns red (a skin has its own shade)
 local function paintClose(b)
   local hover = b.kitHover or b.kitFocus
   -- raised: sits in a row of raised icon buttons (bags), so it has a square at rest
-  if hover then color(b.bg, b.kitDanger and "danger" or "raisedHover"); b.bg:Show()
+  if hover then color(b.bg, b.kitDanger and "dangerHover" or "raisedHover"); b.bg:Show()
   elseif b.kitRaised then color(b.bg, "raised"); b.bg:Show()
   else b.bg:Hide() end
   b.bg:SetVertexColor(b.kitDown and 0.85 or 1, b.kitDown and 0.85 or 1, b.kitDown and 0.85 or 1)
@@ -330,6 +326,7 @@ function Kit:ItemSlot(parent, size)
   s.icon:SetAllPoints()
   s.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
   Theme:CreateShadow(s, 1)
+  ns.Look:Icon(s, size)
   s.quality = s:CreateTexture(nil, "OVERLAY")
   s.quality:SetHeight(2)
   s.quality:SetPoint("BOTTOMLEFT")
@@ -370,10 +367,10 @@ local function paintPanel(f)
   f:SetBackdropColor(Theme:Color("surface"))
 end
 
--- the dark panel with a shadow (also used behind Blizzard windows)
-function Kit:Panel(frame)
+-- the dark panel with a shadow (also used behind Blizzard windows); edge: see Theme:CreateShadow
+function Kit:Panel(frame, edge)
   Theme:FlatBackdrop(frame)
-  Theme:CreateShadow(frame, 3)
+  Theme:CreateShadow(frame, 3, edge)
   Theme:Paint(frame, paintPanel)
   return frame
 end
@@ -644,7 +641,7 @@ function Kit:RefreshMenu()
       local tKey = it.isTitle and "textMuted" or (it.disabled and "textMuted" or "text")
       if it.color and not it.disabled then r.text:SetTextColor(it.color[1], it.color[2], it.color[3])
       else r.text:SetTextColor(Theme:Color(tKey)) end
-      r.text:SetFont(Theme:Font(it.isTitle and "semibold" or "medium"), it.isTitle and 11 or 12, "")
+      r.text:SetFont(Theme:Font(it.isTitle and "semibold" or "medium"), Theme:TextSize(it.isTitle and 11 or 12), "")
       local on = isChecked(it)
       r.mark:SetShown(on and true or false)
       r.mark:SetVertexColor(Theme:Color("mark"))
@@ -704,13 +701,14 @@ function Kit:DressDropdown(b, text)
   b.kitDrop = true
   b.kitDropBg = b:CreateTexture(nil, "BACKGROUND", nil, 1)
   b.kitDropBg:SetAllPoints()
+  ns.Look:Press(b)
   b.kitArrow = b:CreateTexture(nil, "OVERLAY", nil, 7)
   b.kitArrow:SetSize(14, 14)
   b.kitArrow:SetPoint("RIGHT", -6, 0)
   b.kitArrow:SetTexture(ICONS .. "chevron")
   b.kitText = text
   if text then
-    text:SetFont(Theme:Font("medium"), 12, "")
+    text:SetFont(Theme:Font("medium"), Theme:TextSize(12), "")
     text:SetJustifyH("LEFT")
   end
   local function paint(self)

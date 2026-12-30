@@ -265,6 +265,43 @@ function M:HasSuggestedSet()
   return SUGGESTED[class] ~= nil
 end
 
+function M:BasicSet() return BASIC end
+
+-- for a class that doesn't heal: what helps anyone in a group, and the few spells it has for others
+local HANDY = {
+  MAGE = { ["3"] = { "Remove Curse", "Remove Lesser Curse" }, ["alt-1"] = { "Arcane Intellect" } },
+  WARLOCK = { ["alt-1"] = { "Unending Breath" } },
+}
+
+function M:HandySet()
+  local set = { ["shift-1"] = { kind = "assist" }, ["ctrl-1"] = { kind = "focus" } }
+  for slot, b in pairs(BASIC) do set[slot] = b end
+  local _, class = UnitClass("player")
+  for slot, names in pairs(HANDY[class] or {}) do
+    for _, name in ipairs(names) do
+      if self:Knows(name) then set[slot] = { kind = "spell", spell = name } break end
+    end
+  end
+  return set
+end
+
+local function same(a, b)
+  for k, v in pairs(a) do
+    local o = b[k]
+    if not o or o.kind ~= v.kind or o.spell ~= v.spell or o.id ~= v.id then return false end
+  end
+  for k in pairs(b) do if not a[k] then return false end end
+  return true
+end
+
+-- which set the bindings are now: "suggested", "handy", "basic" (target and menu) or "own"
+function M:SetInUse()
+  local now = self:CharDB().bindings
+  if self:HasSuggestedSet() and same(now, self:SuggestedSet()) then return "suggested" end
+  if not self:HasSuggestedSet() and same(now, self:HandySet()) then return "handy" end
+  return (next(now) == nil and not self:CharDB().seeded or same(now, BASIC)) and "basic" or "own"
+end
+
 function M:UseSet(set)
   local d = self:CharDB()
   wipe(d.bindings)

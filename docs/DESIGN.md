@@ -19,6 +19,32 @@ When the code needs to deviate, change this file in the same commit.
 7. White is the focus colour: current target, selection, procs.
 8. On handheld show less (hide elements) rather than shrinking below the floor sizes.
 
+## Skins
+
+These rules are the **Simple** skin. Another skin, like Old bronze, the default, (General "Skin", `docs/LOOKS.md`) may break rule 2 (it has frames) and
+the flat fills, nothing else: sizes, places, texts and the data colours are the same in all of them, detail sits on edges and ends and never
+under text, and no part of a skin is brighter than the numbers beside it.
+
+- **Old bronze:** a dark iron frame (3 px) around health and power as one block, lit from above; a point with a worn bronze lozenge on
+  the outer end (left for you, right for your target), small bronze straps on the inner corners; cast bars pointed at both ends. Small bars (target of
+  target, focus, pet, breath, your target's nameplate; the others have a dark rim of 1 px): a thinner, darker frame with a blunt bronze tip on each end, so the big two stay the loudest. Party and raid tiles:
+  a plain dark rim of 1.5 px, no bronze; the same rim on aura and buff icons from 16 px up. Combo points sit in iron sockets, 4 px apart; the level is
+  a plain dim number beside the name, no box (a plaque was tried 2026-12-30: it ran into the frame and drew the eye). Rings are a line round the bars in the state's colour with a faint glow on the metal; threat on a tile is an
+  orange line inside the edge, so that it shows on your target too. Fills are
+  enamel: a light upper half, a little grain, a warm 1 px line where they end. Buttons: a darker iron rim with cut corners and hardly any
+  light on top (there are dozens, side by side), pale bronze while active, empty slots dark brown, no glass plate behind the bar. No bright edges: metal is lit just enough to read as metal,
+  no light rim, no bright gold (tried 2026-12-30, both competed with the numbers). Your target's frame has no white ring: its shape says it already;
+  only states (low health, dispel) light it.
+  Panels (minimap, chat, loot, meter, quest list, tooltips, menus): a dark rim of 2 px and its shadow, no bronze. Windows: 3 px, with a short dull
+  bronze strap on each corner, the only ornament in them. Text buttons, dropdowns, items and spells: the tiles' rim. Tabs, rows and speech bubbles
+  as in Simple. The greys are a touch warmer (`colors`). The gamepad's buttons have the same rim in place of Blizzard's slot frame.
+  Windows are lit from the middle left and dark at the edges, with no pattern (tooled leather, hammered iron and stone were tried 2026-12-30: all three
+  refused). What is read is on dark parchment (nearly as dark as the window, its edge hardly darker: a lighter one with black edges read badly): quests, NPC dialogue, the stats of the character and inspect windows; on it no plates, only dots to the
+  numbers, and rare and epic names a little lighter. The slots' plates run out away from their icons.
+  Two fonts: Alegreya Sans Medium for titles, headings, tabs of the character window, names from 15 up and numbers from 17 up in windows (its letters made as
+  large as Inter's, digits of one width); Inter for all content, everything small and the whole HUD. A new large text asks for the weight "heading". (Alegreya
+  Bold and Philosopher for headings, and Alegreya Sans for all text, were tried 2026-12-30.) General "Fonts" has the pair or one of the two for everything, in any skin; the pair is the default in all of them.
+
 ## Logo
 
 `store/logo/mark.svg`: an S of two interlocked shards, one white, one gold (cast `#E6B450`, the pad focus' family); the 2 px gap rule at
@@ -68,6 +94,9 @@ Reading text (quest, gossip, books) uses the reading font: Inter Regular by defa
 | Secondary | 11 / 12 | 500 |
 | Timer, small | 10 / 12 | 600 |
 | Cooldown number | 15 / 18 | 600 |
+
+The sizes of texts in windows, lists and tooltips in this file are the ones asked for: `Theme:TextSize` draws them 1 px larger, 11 at least (2026-12-30: all of it
+was too small), except on a handheld and over icons and bars.
 
 Weights 500 and 600 only (700 for keybind glyphs). Floor: 9px desktop, 11px handheld (map corners and count badges: 10).
 
@@ -136,7 +165,8 @@ Weights 500 and 600 only (700 for keybind glyphs). Floor: 9px desktop, 11px hand
   - Below 30% (Warnings, "Low health"): red fill, red ring, red text.
     Out of range: 45%. Dead/offline: empty bar, grey name, "Dead".
 - **Cast bar (style 1):** deep fill (cast `#9A7228`, channel `#5D8259`, can't interrupt
-  `#5E5E62` plus the words "can't interrupt") with a 2px bright leading edge; white
+  `#5E5E62` plus the words "can't interrupt") with a soft glow behind the leading edge (64 px, breathing) and a thin 1 px edge; a cast that
+  succeeds lights the whole bar once. Both skins; white
   text with shadow, spell name left, time right.
 - **Breath bar:** same style as the cast bar, no icon: breath water blue `#2A5E9C` / edge `#CDE4FF` (a data colour, like mana),
   fatigue deep amber `#8F5427` / edge `#FFD2A8`, feign death the locked grey. Label left, seconds right.
@@ -201,9 +231,22 @@ Weights 500 and 600 only (700 for keybind glyphs). Floor: 9px desktop, 11px hand
   space, above the other bars. Bars: "Glass" backdrop (see-through lifted charcoal, no shadow, faint top
   highlight, shadow) by default; empty slots translucent. Tooltip: action buttons use the same
   panel as auras (icon, name, type · rank, key chip, stat rows, description, cooldown bar).
-- **Friends (Blizzard's window, reskinned):** section titles are text and a thin line, no plate; who is online has a `raised` plate, who is offline
+- **Character model (both skins, inspect too):** no plate: a soft dark spot behind it (`spot`) and a shadow on the floor.
+- **Game menu:** the buttons are narrower than the window, 28 px free on each side, with 3 px between their plates and their rows.
+- **Unit frames and cast bars in Old bronze:** no two side by side alike: where bronze is left on the rim, how long the straps are, bites out of the edge, metal
+  rubbed bright, how dull the gem is. It is thrown, not a pattern (the same throw each login), some frames more worn than
+  others, most of it on the upper edge: on the dark lower one it looks dirty (2026-12-30). It must show at 1x (a first, fainter version didn't); nothing of it brighter than the straps, nothing over the bars.
+  Cast bars have a thinner rim (2 px) than the health frames (3 px).
+- **Under the mouse:** a list row takes `rowHover` (Simple: the raised grey; Old bronze: a faint warm light, no plate; on parchment the label turns white too);
+  a close or delete button takes `dangerHover` (Simple: danger; Old bronze: dull brick).
+- **Action buttons in a look with rims:** the bronze corners differ from button to button, the icons are a little greyer and darker at the edges.
+- **Friends:** 410 wide, tabs under the title with a 2 px `tabLine`, a count on Requests on `primary`. Tools 28 high: search, own status with its
+  dot. Groups (heading, count, chevron) fold. In the game: cards of 50 with a 34 px square in the class colour (18%) and the class's first letter,
+  the character in the class colour, level and real name after it, dot and place under it; Whisper secondary, Invite `primary`. Everyone else:
+  a line of 32, no plate: dot, name, game or last online on the right. Footer: BattleTag, ignore list, Add friend.
+- **Friends, Blizzard's own pages (groups, raid) and dialogs, reskinned:** section titles are text and a thin line, no plate; who is online has a `raised` plate, who is offline
   none (thin line under the text); status dot in its own column before the name; `primary` only on what can be done or is open (invite, main
-  button, open side tab); the fields of the two top rows are 28 high.
+  button); the fields of the two top rows are 28 high.
 - **Mailbox:** kit window "Mailbox" (400×560 desktop), tabs under the title. Inbox rows 60 px on `row`
   (unread on `raised` with a 2 px `focus` bar on the left, open letter `selected`): 40 px icon, sender 12/600
   (`text` unread, `textSecondary` read), subject 12/500, days left right-aligned 11/500 (`textMuted`, `warning`

@@ -6,6 +6,8 @@
 //   bar-heat    glow rising from the bottom (rage)
 //   bar-sweep   soft vertical band (health sweep)
 //   bar-edge    glow for the bar's leading edge
+//   bar-glow    light growing towards the right: behind a cast bar's edge
+//   spot        a round soft spot: the dark behind the character
 //   pill        capsule for tabs and chips
 //   shadow      soft falloff, drawn in 8 pieces around frames (Theme:CreateShadow)
 // Usage: node scripts/gen-bar-textures.js Shards/Media/Textures
@@ -40,6 +42,8 @@ writeTGA('bar-spark', 16, 16, (u, v) => smooth(1 - Math.hypot((u - 0.5) * 2, (v 
 writeTGA('bar-heat', 8, 64, (u, v) => Math.pow(v, 1.8));
 writeTGA('bar-sweep', 64, 8, (u) => Math.pow(Math.sin(Math.PI * u), 2));
 writeTGA('bar-edge', 32, 8, (u) => Math.exp(-Math.pow((u - 0.5) / 0.18, 2)));
+writeTGA('bar-glow', 64, 8, (u) => Math.pow(u, 1.9));
+writeTGA('spot', 128, 128, (u, v) => Math.pow(smooth(1 - Math.hypot((u - 0.5) * 2, (v - 0.5) * 2)), 0.8));
 console.log('written to', out);
 
 // pill: a capsule for tabs and chips; drawn as left cap / middle / right cap

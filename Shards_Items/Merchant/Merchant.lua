@@ -97,7 +97,7 @@ end
 local M = ns:NewModule("Merchant", {})
 
 local function paintRow(row)
-  row.bg:SetColorTexture(Theme:Color(row.hover and "raised" or "row"))
+  row.bg:SetColorTexture(Theme:Color(row.hover and "rowHover" or "row"))
 end
 
 -- the item's tooltip, its owner already set

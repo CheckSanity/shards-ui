@@ -22,7 +22,7 @@ local Theme, Kit = ns.Theme, ns.Kit
 local Plain, IsSecret = ns.Compat.Plain, ns.Compat.IsSecret
 
 -- text size: points added to every line of the list
-local TEXT_SIZES = { small = -1, normal = 0, large = 1.5 }
+local TEXT_SIZES = { small = 0, normal = 1, large = 2.5 }
 
 local FADE_SOURCE, FADE_OPACITY = ns.Fade.Rows({ desc = "How faint the list gets when it fades.",
   enable = function(m) return m.db.fadeIdle ~= false end })
@@ -517,7 +517,7 @@ function M:Build()
   f.panel:SetPoint("TOPLEFT", -6, 2)
   f.panel:SetPoint("BOTTOMRIGHT", 6, -2)
   f.panel:SetFrameLevel(math.max(0, f:GetFrameLevel() - 1))
-  Kit:Panel(f.panel)
+  Kit:Panel(f.panel, "panel")
   f.panel:SetAlpha(0)
 
   -- header: Quests  4 / 20 ........ [sort] [collapse]
@@ -589,6 +589,7 @@ function M:Build()
       b.icon:SetAllPoints()
       b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
       Theme:CreateShadow(b, 1)
+      ns.Look:Icon(b, 26)
       b:SetScript("OnEnter", function(self)
         if self.link then GameTooltip:SetOwner(self, "ANCHOR_LEFT"); GameTooltip:SetHyperlink(self.link); GameTooltip:Show() end
       end)

@@ -31,6 +31,8 @@ Database.profileDefaults = {
   },
   theme = {
     preset = "shards",
+    look = "bronze",       -- the HUD's skin (Core/Look.lua)
+    fonts = "pair",        -- "pair", "inter" or "alegreya", in any skin (Core/Theme.lua)
   },
   -- (`pad`: the gamepad's own values, Shards_Gamepad/Core/Profile.lua)
   positions = {},       -- [moverKey] = { point, relPoint, x, y }

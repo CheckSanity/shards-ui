@@ -51,7 +51,7 @@ function Dock:Strip()
   s:SetHeight(40)
   s:SetPoint("TOPLEFT", MerchantFrame, "BOTTOMLEFT", 0, -4)
   s:SetPoint("TOPRIGHT", MerchantFrame, "BOTTOMRIGHT", 0, -4)
-  Kit:Panel(s)
+  Kit:Panel(s, "panel")
   s.buy = Kit:Button(s, "Buy missing", "primary", function()
     ns:SafeCall("Professions:buy", D.BuyMissing, D)
     C_Timer.After(0.5, function() Dock:Refresh() end)
@@ -88,7 +88,7 @@ end
 --------------------------------------------------------------------------
 
 local function paintRow(b)
-  b.bg:SetColorTexture(Theme:Color((b.on or b.hover) and "raised" or "row"))
+  b.bg:SetColorTexture(Theme:Color((b.on or b.hover) and "rowHover" or "row"))
 end
 
 function Dock:Row(parent)
@@ -158,7 +158,7 @@ function Dock:Panel()
   p:SetPoint("TOPLEFT", ah, "TOPRIGHT", 2, 0)
   p:SetPoint("BOTTOMLEFT", ah, "BOTTOMRIGHT", 2, 0)
   p:EnableMouse(true)
-  Kit:Panel(p)
+  Kit:Panel(p, "panel")
   self.panel = p
 
   -- header: which profession
@@ -202,7 +202,7 @@ function Dock:Panel()
   eb:SetPoint("TOPLEFT", 8, -HEAD_H - TAB_H - 8)
   eb:SetPoint("TOPRIGHT", -8, -HEAD_H - TAB_H - 8)
   eb:SetAutoFocus(false)
-  eb:SetFont(Theme:Font("medium"), 12, "")
+  eb:SetFont(Theme:Font("medium"), Theme:TextSize(12), "")
   eb:SetTextColor(Theme:Color("text"))
   eb:SetTextInsets(24, 6, 0, 0)
   eb.bg = bg(eb, "raised")

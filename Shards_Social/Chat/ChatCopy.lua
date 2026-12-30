@@ -48,7 +48,7 @@ function M:CreateCopyWindow()
   table.insert(UISpecialFrames, f:GetName()) -- Escape closes it
   f:Hide()
 
-  local title = Theme:CreateFontString(f, 13)
+  local title = Theme:CreateFontString(f, 13, nil, nil, "heading")
   title:SetPoint("TOPLEFT", 14, -12)
   title:SetText("Copy chat")
   f.title = title
@@ -73,7 +73,7 @@ function M:CreateCopyWindow()
   local box = CreateFrame("EditBox", nil, scroll)
   box:SetMultiLine(true)
   box:SetAutoFocus(false)
-  box:SetFont(Theme.media.font, 12, "")
+  box:SetFont(Theme.media.font, Theme:TextSize(12), "")
   box:SetWidth(590)
   box:SetScript("OnEscapePressed", function() f:Hide() end)
   scroll:SetScrollChild(box)

@@ -6,19 +6,32 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 ## Unreleased
 
 ### Added
+- Skins: how your HUD is drawn is now a choice, on the General page. Old bronze is the new default; Simple is the look you know, one click away. Old bronze puts dark iron and worn bronze around the unit frames, cast bars, the breath bar and the action buttons, a thin iron rim around party and raid tiles, buffs and debuffs, items, panels and tooltips, a frame on your target's nameplate and a thin rim on the others, and bronze corners on windows. Quests, NPC dialogue and your stats are on dark parchment, the bronze corners of the action buttons and unit frames differ from one to the next, and their iron is worn. With a gamepad too, its action buttons included. Close the game and start it again after this update, or the new pictures are missing
+- Fonts, on the General page: Alegreya Sans for titles and large text with Inter for the rest, or one of the two for everything. Both together is the default, and any choice goes with any skin
+- A new first setup that shows you around: chapters down the side, the skin and fonts on one page with a picture of both together, a picture and a switch for each part of Shards, and a page that teaches click casting with two frames to try it on. In a hurry: "Quick start" asks only for the look and your role. Open it again with "Set up again" on the General page
 - Emotes, macros and the language you speak are back in the chat: a smile at its top right, beside the copy button and the eye, opens them. Emotes with icons, the rest of the game's emotes as commands, and a second tab for the ones your character says aloud ("heal me", "charge", "for the Horde"). It can be turned off under Chat
 - Eight more quick emotes with icons of their own: chicken, train, kiss, applaud, flex, roar, bow and salute
 - Emotes with a gamepad: a smile beside Space on the chat's keyboard opens a page of them; X changes to the voice emotes, B goes back to the letters. Macros open from there too
 - Chat: typing the start of an emote offers the rest, "/da" gives /dance
 - A new inspect window, in the look of the character window: the other player's items by name around their model, what their gear adds up to beside yours, their talent trees side by side on a page of their own, honor and guild. Click an item to see it against the one you wear. With a gamepad: A compares, the D-pad walks the talents, LB / RB change the page, B goes back; on a handheld the side panel opens with X. It can be turned off under Interface
 - Bank: the bag slots you buy can be used. The bag button at the top of the bank shows them all, with a lock on those not bought yet: drag a bag onto a slot to put it in, drag it off to take it out. Swapping a bag that holds items moves them to free slots in the bank first. Click a bag to see only its items. With a gamepad: pick a bag up with A and place it on the slot, Y takes one out
-- The friends window is in the Shards look: friends, recent allies, requests and raid, the ignore list beside it and the window to add a friend. It works as before, with the mouse and with a gamepad, and can be turned off under Blizzard Windows
+- A new friends window: friends in the game are cards with their class, level and place and buttons to whisper and invite, everyone else is one line each, in groups you can fold. The tabs are at the top: friends, recent allies, requests, groups to join and raid. Search finds BattleTags, characters, places and your notes. Right-click someone for everything else. With a gamepad: A invites, X whispers, Y makes a favorite, LB / RB change the tab. It can be turned off under Blizzard Windows
 - Fishing: cast it without a pole on and the best pole from your bags goes on, press again to cast. Your weapons return to the hands they were in after a pause (30 seconds, you choose), on a mount, and when you target an enemy or are attacked. Attacked with the bobber in the water, one click on the weapons button does it, or a key you give it in the key bindings. It can be turned off under Items
 
 ### Changed
+- The red "Out of range", "Not enough rage" and "not ready yet" messages no longer show, and the voice that says them is quiet. To have them back: Combat Text, "Hide "can't use that yet""
+- Cast bars: a soft glow follows the end of the bar in place of the moving light, and the bar lights up once when the cast succeeds
+- The game menu: its buttons are narrower than the window, with space around them
+- Character and inspect windows: a soft shadow behind the character in place of the grey plate
+- Text in windows, lists and tooltips is a little larger (not on a handheld), most of all in the reputation and skills lists; the quest list on the screen too
+- The quest list on the map: its filters and a quest's buttons share the width evenly and no longer overlap, and Abandon is a button like the others, with red text
 - The professions window is larger, with more room between its parts: more recipes at once, longer names, a wider search. On a handheld it stays as it was
+- Nameplates: after your debuffs an enemy's plate shows only its short buffs, a minute or less (shields, cooldowns), so hour-long ones no longer fill the row. "Enemy buffs" under Nameplates has the choice: None, Short, Removable or All
 
 ### Fixed
+- Changing the UI scale with the settings, a quest or the character window open no longer leaves text sticking out of its row
+- Quest window: Continue is no longer written twice while you can't hand the quest in yet
+- Nameplates: "Enemy buffs: Removable" shows only the buffs you can remove, also in a fight; before, it showed them all. Debuffs of yours that the game keeps for nameplates only are shown too
 - The first setup reloads the UI again when you finish it with the mouse ("Reload and play", "Arrange frames"); the game refused it and asked you to type /reload
 - Opening professions, the character window or another menu window while the spellbook is open works: the spellbook closes and the new window stays. Before, the new window could close at once
 - Less work for your computer in groups, raids and big fights: group tiles, unit frames, nameplates and action buttons redraw only the part that changed (health, threat, a cooldown), buff reminders and the quest tracker no longer wake up when nothing about them changed, plain health and power bars no longer run a hidden effect, and a closed merchant window no longer redraws on every bag change

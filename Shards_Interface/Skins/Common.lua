@@ -37,8 +37,90 @@ local FONTS = {
   "Tooltip_Med", "Tooltip_Small", "MailFont_Large", "InvoiceTextFontNormal", "InvoiceTextFontSmall",
 }
 
--- titles and big text SemiBold, the rest Medium
+-- the rest of the game's, when Alegreya Sans is in use: a third font beside it would stand out
+local MORE_FONTS = {
+  "AchievementCriteriaFont", "AchievementDateFont", "AchievementDescriptionFont", "AchievementFont_Small",
+  "AchievementPointsFont", "AchievementPointsFontSmall", "ChatFontNormal", "ChatFontSmall", "CombatTextFont",
+  "CombatTextFontOutline", "DialogButtonHighlightText", "DialogButtonNormalText", "ErrorFont", "Fancy12Font",
+  "Fancy14Font", "Fancy16Font", "Fancy18Font", "Fancy20Font", "Fancy22Font", "Fancy24Font", "Fancy27Font",
+  "Fancy30Font", "Fancy32Font", "Fancy36Font", "Fancy40Font", "Fancy48Font", "FriendsFont_11", "Game11Font_Shadow",
+  "Game120Font", "Game15Font_Shadow", "Game17Font_Shadow", "Game19Font", "Game21Font", "Game22Font", "Game27Font",
+  "Game30Font", "Game32Font", "Game32Font_Shadow2", "Game36Font", "Game36Font_Shadow2", "Game40Font",
+  "Game40Font_Shadow2", "Game42Font", "Game46Font", "Game46Font_Shadow2", "Game48Font", "Game48FontShadow",
+  "Game52Font_Shadow2", "Game58Font_Shadow2", "Game60Font", "Game69Font_Shadow2", "Game72Font",
+  "Game72Font_Shadow", "GameFont72Highlight", "GameFont72HighlightShadow", "GameFont72Normal",
+  "GameFont72NormalShadow", "GameFontBlackMedium", "GameFontBlackSmall2", "GameFontBlackTiny",
+  "GameFontBlackTiny2", "GameFontDarkGraySmall", "GameFontDisableHuge", "GameFontDisableLeft",
+  "GameFontDisableMed2", "GameFontDisableMed3", "GameFontDisableOutline22", "GameFontDisableSmall2",
+  "GameFontDisableSmallLeft", "GameFontDisableTiny", "GameFontDisableTiny2", "GameFontGreenLarge",
+  "GameFontGreenSmall", "GameFontHighlightCenter", "GameFontHighlightExtraSmall",
+  "GameFontHighlightExtraSmallLeft", "GameFontHighlightExtraSmallLeftTop", "GameFontHighlightHuge2",
+  "GameFontHighlightHugeOutline", "GameFontHighlightLarge2", "GameFontHighlightMed2",
+  "GameFontHighlightMed2Outline", "GameFontHighlightOutline22", "GameFontHighlightRight",
+  "GameFontHighlightShadowHuge2", "GameFontHighlightShadowOutline22", "GameFontHighlightSmall2",
+  "GameFontHighlightSmallLeftTop", "GameFontHighlightSmallOutline", "GameFontHighlightSmallRight",
+  "GameFontHighlight_NoShadow", "GameFontNormalHuge2", "GameFontNormalHuge2Outline", "GameFontNormalHuge3",
+  "GameFontNormalHuge3Outline", "GameFontNormalHuge4", "GameFontNormalHuge4Outline", "GameFontNormalHugeBlack",
+  "GameFontNormalHugeOutline", "GameFontNormalLarge2", "GameFontNormalLargeLeft", "GameFontNormalLargeLeftTop",
+  "GameFontNormalLeftBottom", "GameFontNormalLeftGreen", "GameFontNormalLeftGrey", "GameFontNormalLeftLightBlue",
+  "GameFontNormalLeftLightGreen", "GameFontNormalLeftLightGrey", "GameFontNormalLeftOrange",
+  "GameFontNormalLeftRed", "GameFontNormalLeftYellow", "GameFontNormalMed2Outline", "GameFontNormalMed3Outline",
+  "GameFontNormalOutline22", "GameFontNormalShadowHuge2", "GameFontNormalShadowOutline22", "GameFontNormalSmall2",
+  "GameFontNormalSmallBattleNetBlueLeft", "GameFontNormalSmallOutline", "GameFontNormalTiny",
+  "GameFontNormalTiny2", "GameFontNormalWTF2", "GameFontNormalWTF2Outline", "GameFontNormal_NoShadow",
+  "GameFontRedLarge", "GameFontRedSmall", "GameFontWhiteLarge", "GameFontWhiteTiny", "GameFontWhiteTiny2",
+  "GameFont_Gigantic", "Number11Font", "Number11FontWhite", "Number12FontOutline", "Number12Font_o1",
+  "Number13FontGray", "Number13FontRed", "Number13FontWhite", "Number13FontYellow", "Number14FontGray",
+  "Number14FontGreen", "Number14FontRed", "Number15FontWhite", "Number16Font", "Number18FontWhite",
+  "NumberFontNormal", "NumberFontNormalGray", "NumberFontNormalHuge", "NumberFontNormalLarge",
+  "NumberFontNormalLargeRight", "NumberFontNormalLargeRightGray", "NumberFontNormalLargeRightGreen",
+  "NumberFontNormalLargeRightRed", "NumberFontNormalLargeRightYellow", "NumberFontNormalLargeYellow",
+  "NumberFontNormalRight", "NumberFontNormalRightGray", "NumberFontNormalRightGreen", "NumberFontNormalRightRed",
+  "NumberFontNormalRightYellow", "NumberFontNormalSmall", "NumberFontNormalSmallGray", "NumberFontNormalYellow",
+  "NumberFontSmallBattleNetBlueLeft", "NumberFontSmallWhiteLeft", "NumberFontSmallYellowLeft",
+  "NumberFont_GameLarge", "NumberFont_GameNormal", "NumberFont_Normal_Med", "NumberFont_OutlineThick_Med1",
+  "NumberFont_OutlineThick_Med2", "NumberFont_OutlineThick_Mono_Small", "NumberFont_Outline_Huge",
+  "NumberFont_Outline_Large", "NumberFont_Outline_Large2", "NumberFont_Outline_Med", "NumberFont_Shadow_Large",
+  "NumberFont_Shadow_Med", "NumberFont_Shadow_Small", "NumberFont_Shadow_Tiny", "NumberFont_Small",
+  "ObjectiveFont", "ObjectiveTrackerFont12", "ObjectiveTrackerFont13", "ObjectiveTrackerFont14",
+  "ObjectiveTrackerFont15", "ObjectiveTrackerFont16", "ObjectiveTrackerFont17", "ObjectiveTrackerFont18",
+  "ObjectiveTrackerFont19", "ObjectiveTrackerFont20", "ObjectiveTrackerFont21", "ObjectiveTrackerFont22",
+  "ObjectiveTrackerHeaderFont", "ObjectiveTrackerLineFont", "OptionsFont", "OptionsFontHighlight",
+  "OptionsFontHighlightSmall", "OptionsFontHighlightSmallLeft", "OptionsFontHighlightSmallLeftTop",
+  "OptionsFontLarge", "OptionsFontLeft", "OptionsFontSmall", "OptionsFontSmallLeft", "PlayerChoiceTextFont",
+  "PriceFont", "PriceFontGray", "PriceFontGreen", "PriceFontRed", "PriceFontWhite", "PriceFontYellow", "QuestFont",
+  "QuestFontHighlightHuge", "QuestFontLeft", "QuestFontNormalHuge", "QuestFontNormalLarge", "QuestFontNormalSmall",
+  "QuestFont_30", "QuestFont_39", "QuestFont_Enormous", "QuestFont_Huge", "QuestFont_Large",
+  "QuestFont_Outline_Huge", "QuestFont_Shadow_Enormous", "QuestFont_Shadow_Huge", "QuestFont_Shadow_Small",
+  "QuestFont_Shadow_Super_Huge", "QuestFont_Super_Huge", "QuestFont_Super_Huge_Outline", "QuestMapRewardsFont",
+  "QuestTitleFont", "QuestTitleFontBlackShadow", "SubSpellFont", "SystemFont16_Shadow_ThickOutline",
+  "SystemFont18_Shadow_ThickOutline", "SystemFont22_Outline", "SystemFont22_Shadow_Outline",
+  "SystemFont22_Shadow_ThickOutline", "SystemFont_Huge1_Outline", "SystemFont_Huge1_Outline_Slug",
+  "SystemFont_Huge2", "SystemFont_Huge4", "SystemFont_Large2",
+  "SystemFont_OutlineThick_Huge2", "SystemFont_OutlineThick_Huge4", "SystemFont_OutlineThick_WTF",
+  "SystemFont_Outline_Med1", "SystemFont_Outline_Med2", "SystemFont_Outline_Slug_Huge2",
+  "SystemFont_Outline_Slug_Large2", "SystemFont_Outline_WTF2", "SystemFont_Shadow_Huge1_Outline",
+  "SystemFont_Shadow_Huge2", "SystemFont_Shadow_Huge2_Outline", "SystemFont_Shadow_Huge3",
+  "SystemFont_Shadow_Huge4", "SystemFont_Shadow_Huge4_Outline", "SystemFont_Shadow_Large2",
+  "SystemFont_Shadow_Large2_Outline", "SystemFont_Shadow_Large_Outline", "SystemFont_Shadow_Med1_Outline",
+  "SystemFont_Shadow_Med2_Outline", "SystemFont_Shadow_Med3_Outline", "SystemFont_Shadow_Outline_Gigantor",
+  "SystemFont_Shadow_Outline_Huge3", "SystemFont_Shadow_Outline_Large", "SystemFont_Shadow_Outline_Login",
+  "SystemFont_Shadow_Outline_Small", "SystemFont_Shadow_Small2", "SystemFont_Shadow_Small2_Outline",
+  "SystemFont_Shadow_Small_Outline", "SystemFont_Small2", "SystemFont_Tiny2", "SystemFont_WTF2",
+  "SystemFont_World", "SystemFont_World_ThickOutline", "TextStatusBarText", "TextStatusBarTextLarge",
+  "UserScaledFontGame15Shadow", "UserScaledFontGameHighlightLarge", "UserScaledFontGameHighlightRight",
+  "UserScaledFontGameNormalLarge", "UserScaledFontGameNormalMed2", "UserScaledFontNumberNormalRight",
+  "UserScaledFontNumberNormalRightGray", "UserScaledFontNumberNormalRightGreen",
+  "UserScaledFontNumberNormalRightRed", "UserScaledFontNumberNormalRightYellow", "UserScaledFontSystem_Body",
+  "UserScaledFontSystem_Header",
+}
+
+-- big text as headings, titles SemiBold, the rest Medium
 local function weightFor(name)
+  if not name:find("Number") and (name:find("Large") or name:find("Huge") or name:find("Zone") or name:find("Header") or name:find("Enormous")
+    or name:find("Gigantic") or name:find("QuestTitle")) then
+    return "heading"
+  end
   if name:find("Large") or name:find("Huge") or name:find("Normal") or name:find("Zone") or name:find("Number")
     or name:find("Med3") or name:find("Header") or name:find("15Shadow") or name:find("Font2[04]") then
     return "semibold"
@@ -47,7 +129,7 @@ local function weightFor(name)
 end
 
 Skins:AddSkin("fonts", "Inter in Blizzard windows", function()
-  for _, name in ipairs(FONTS) do
+  local function dress(name)
     local obj = _G[name]
     if obj and obj.GetFont and obj.SetFont then
       local _, size, flags = obj:GetFont()
@@ -56,6 +138,8 @@ Skins:AddSkin("fonts", "Inter in Blizzard windows", function()
       end
     end
   end
+  for _, name in ipairs(FONTS) do dress(name) end
+  if Theme:FontSet() ~= "inter" then for _, name in ipairs(MORE_FONTS) do dress(name) end end
 end)
 
 --------------------------------------------------------------------------
@@ -201,7 +285,7 @@ local function shadowFor(background)
   local s = table.remove(shadows)
   if not s then
     s = CreateFrame("Frame", nil, UIParent)
-    Theme:CreateShadow(s, 3)
+    Theme:CreateShadow(s, 3, "panel")
   end
   s:SetAllPoints(background)
   return s

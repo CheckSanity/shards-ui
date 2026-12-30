@@ -173,7 +173,7 @@ local function dressSpecTab(t)
   end
   t.skinText = fs
   if fs then
-    fs:SetFont(Theme:Font("semibold"), 12, "")
+    fs:SetFont(Theme:Font("semibold"), Theme:TextSize(12), "")
     fs:SetShadowOffset(0, 0)
   end
   for _, method in ipairs({ "SetTabSelected", "SetSelected", "SetSelectedState" }) do
@@ -401,7 +401,7 @@ local function dressSystemTab(tab)
   local fs = tab.Text or (tab.GetFontString and tab:GetFontString())
   tab.skinText = fs
   if fs then
-    fs:SetFont(Theme:Font("semibold"), 12, "")
+    fs:SetFont(Theme:Font("semibold"), Theme:TextSize(12), "")
     fs:SetShadowOffset(0, 0)
   end
   tab.skinSelected = tab.IsSelected and tab:IsSelected() or false

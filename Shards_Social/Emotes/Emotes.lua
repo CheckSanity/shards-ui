@@ -67,6 +67,8 @@ function M:CreateButton()
   b.icon:SetSize(20, 20)
   b.icon:SetPoint("CENTER")
   b.icon:SetVertexColor(Theme:Color("textSecondary"))
+  b.slot = b:CreateTexture(nil, "BACKGROUND")
+  if ns.Look:Button(b, BUTTON) then b:SetBackdropColor(0, 0, 0, 0) end -- the skin's rim, as the bars beside it
   b.motion = Picker.AddMotion(b.icon, "tilt")
   b:RegisterForClicks("LeftButtonUp")
   b:SetScript("OnClick", function() Picker:Toggle(b) end)

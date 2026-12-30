@@ -151,12 +151,16 @@ local function createBar(parent)
   Theme:CreateShadow(f, 1)
   f:Hide()
 
+  f.art = ns.Look:Frame(f, "small", f, f, 16)
+  if f.art then f.shadow:Hide() end -- the frame has its own
+
   local bar = Theme:CreateStatusBar(f)
+  ns.Look:Bar(bar, true)
   bar:SetPoint("TOPLEFT", 1, -1)
   bar:SetPoint("BOTTOMRIGHT", -1, 1)
   f.bar = bar
 
-  f.ring = Theme:CreateRing(f)
+  f.ring = f.art and f.art:Ring() or Theme:CreateRing(f)
   f.ring:Hide()
 
   -- bright leading edge, pinned to the fill's end (no maths on the value)
@@ -235,8 +239,9 @@ function M:ApplyLayout()
   local fontSize = math.max(9, math.min(12, h - 5))
   for i, f in ipairs(self.bars) do
     f:SetSize(w, h)
+    if f.art then f.art:Fit(f, f, h) end
     f:ClearAllPoints()
-    f:SetPoint("TOP", self.holder, "TOP", 0, -(i - 1) * (h + GAP))
+    f:SetPoint("TOP", self.holder, "TOP", 0, -(i - 1) * (h + GAP + ns.Look:Spread()))
     f.label:SetFont(Theme.media.font, fontSize, "")
     f.timeText:SetFont(Theme.media.font, fontSize, "")
     f.timeText:SetShown(db.showTime ~= false)
@@ -304,7 +309,7 @@ function M:Restack()
   local slot = 0
   for _, f in ipairs(running) do
     f:ClearAllPoints()
-    f:SetPoint("TOP", self.holder, "TOP", 0, -slot * (h + GAP))
+    f:SetPoint("TOP", self.holder, "TOP", 0, -slot * (h + GAP + ns.Look:Spread()))
     slot = slot + 1
   end
 end

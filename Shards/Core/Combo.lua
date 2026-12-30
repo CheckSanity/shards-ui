@@ -97,16 +97,19 @@ end
 -- The row of pips
 --------------------------------------------------------------------------
 
-function Combo.CreateRow(parent)
+-- look: drawn by the skin, if it has pips (Core/Look.lua)
+function Combo.CreateRow(parent, look)
   local row = CreateFrame("Frame", nil, parent)
   row.pips = {}
+  local frames = look and ns.Look:Current().frames
+  row.look = frames and frames.pip
   row:Hide()
   return row
 end
 
 -- spread `count` pips over `width` (`gap` px apart), `height` tall
 function Combo.Place(row, count, width, height, gap)
-  gap = gap or 2
+  gap = row.look and row.look.gap or gap or 2
   if row.count == count and row.width == width and row.pipHeight == height then return end
   row.count, row.width, row.pipHeight = count, width, height
   local w = (width - gap * (count - 1)) / count
@@ -116,6 +119,11 @@ function Combo.Place(row, count, width, height, gap)
       if not pip then
         pip = Theme:CreateStatusBar(row, true)
         pip.bg:SetColorTexture(Theme:Color("selected")) -- empty pips stay visible on a dark track
+        if row.look then
+          ns.Look:Bar(pip, true)
+          pip.shadow:Hide() -- the rim has its own
+          pip.art = ns.Look:Frame(pip, "pip", pip, pip, height)
+        end
         row.pips[i] = pip
       end
       pip:SetMinMaxValues(i - 1, i)

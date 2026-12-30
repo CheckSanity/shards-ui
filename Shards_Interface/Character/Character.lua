@@ -61,7 +61,7 @@ local function textColor(fs, key) fs:SetTextColor(Theme:Color(key or "text")) en
 
 local function qualityColor(q)
   if not q then return Theme:Color("text") end
-  return Kit.QualityRGB(q)
+  return ns.Look:Readable(Kit.QualityRGB(q))
 end
 
 -- a number we could read as text; else the raw (maybe secret) value
@@ -79,8 +79,8 @@ local function fs(parent, size, weight, justify)
 end
 
 local function caps(parent)
-  local f = fs(parent, 11, "semibold")
-  textColor(f, "textSecondary")
+  local f = fs(parent, 11, "heading")
+  textColor(f, "caption")
   return f
 end
 
@@ -109,8 +109,9 @@ M.C = { W = W, H = H, DOLL_W = DOLL_W, RAIL_W = RAIL_W, TITLE_H = TITLE_H, HEAD_
 
 -- on: chosen, or lit for a targeting cursor
 local function paintSlotAs(b, on)
-  paint(b.bg, (on or b.hover) and "raised" or "row")
+  paint(b.bg, (on or b.hover) and "rowHover" or "slot")
   b.bg:SetAlpha(b.worn and 1 or 0.6)
+  ns.Look:Fade(b.bg, b.side == "r")
   if on then paint(b.bar, "focus") end
   b.bar:SetShown(on and true or false)
 end
@@ -537,9 +538,17 @@ end
 function M:BuildModel(parent, unit)
   local box = CreateFrame("Frame", nil, parent)
   box.unit = unit or "player"
-  box.bg = box:CreateTexture(nil, "BACKGROUND")
-  box.bg:SetAllPoints()
-  Theme:Paint(box.bg, function(t) paint(t, "track") end)
+  -- a soft dark spot behind them and a shadow under their feet: no box, no edge
+  local function spot(alpha)
+    local t = box:CreateTexture(nil, "BACKGROUND")
+    t:SetTexture(Theme.media.path .. "spot")
+    t:SetVertexColor(0, 0, 0, alpha)
+    return t
+  end
+  spot(0.8):SetAllPoints()
+  local floor = spot(0.85)
+  floor:SetPoint("BOTTOM", 0, 16)
+  floor:SetSize(150, 34)
   local ok, m = pcall(CreateFrame, "PlayerModel", nil, box)
   if ok and m then
     m:SetPoint("TOPLEFT", 4, -4)
@@ -614,6 +623,14 @@ end
 
 -- The pane's parts below serve the inspect window too (Inspect/Inspect.lua): `view` is the
 -- window they are for, with its own ui, pane, selected, Refresh and Help.
+-- a tab is as wide as its word. Measured each time they are painted: a font's first text has no width yet.
+function M.FitTabs(pane)
+  for _, c in ipairs(pane.tabs) do
+    local w = Plain(c.text:GetStringWidth()) or 0
+    c:SetWidth(w > 0 and w + 24 or 64)
+  end
+end
+
 function M:BuildPaneTabs(pane, defs)
   local view = self
   pane.tabs = {}
@@ -622,10 +639,9 @@ function M:BuildPaneTabs(pane, defs)
     local c = CreateFrame("Button", nil, pane)
     c:SetHeight(30)
     c.key = def[1]
-    c.text = fs(c, 12, "semibold", "CENTER")
+    c.text = fs(c, 12, "heading", "CENTER")
     c.text:SetPoint("CENTER")
     c.text:SetText(def[2])
-    c:SetWidth(Plain(c.text:GetStringWidth()) and (Plain(c.text:GetStringWidth()) + 24) or 64)
     c.line = c:CreateTexture(nil, "OVERLAY")
     c.line:SetHeight(2)
     c.line:SetPoint("BOTTOMLEFT", 8, 0)
@@ -637,6 +653,8 @@ function M:BuildPaneTabs(pane, defs)
     prev = c
     table.insert(pane.tabs, c)
   end
+  M.FitTabs(pane)
+  C_Timer.After(0, function() M.FitTabs(pane) end)
   pane.tabLine = Kit:Divider(pane)
   pane.tabLine:SetPoint("TOPLEFT", 0, -40)
   pane.tabLine:SetPoint("TOPRIGHT", 0, -40)
@@ -644,6 +662,7 @@ end
 
 function M:BuildPaneBody(pane)
   local view = self
+  local sheet = ns.Look:Sheet(pane, -4, -6, -8, -4) -- the skin's parchment: no plates on it, dots to the numbers
   -- help line (stats): what the hovered stat does
   pane.help = Theme:CreateFontString(pane, 11, "OVERLAY", nil, "medium")
   pane.help:SetJustifyH("LEFT")
@@ -687,6 +706,7 @@ function M:BuildPaneBody(pane)
     c:SetSize(math.floor((INNER - 8) / 5), 40)
     c.bg = c:CreateTexture(nil, "BACKGROUND"); c.bg:SetAllPoints()
     Theme:Paint(c.bg, function(t) paint(t, "row") end)
+    c.bg:SetShown(not sheet)
     c.k = fs(c, 10, "semibold", "CENTER"); c.k:SetPoint("TOP", 0, -6)
     textColor(c.k, "textSecondary")
     c.v = fs(c, 15, "semibold", "CENTER"); c.v:SetPoint("BOTTOM", 0, 5)
@@ -702,10 +722,15 @@ function M:BuildPaneBody(pane)
     r:SetHeight(22)
     r.padInfo, r.padShape, r.padClip, r.padHome = true, "row", true, "pane"
     r.bg = r:CreateTexture(nil, "BACKGROUND"); r.bg:SetAllPoints()
-    local function p(self) paint(self.bg, self.hover and "raised" or "row") end
+    local function p(self)
+      paint(self.bg, self.hover and "rowHover" or "row")
+      self.bg:SetShown(self.hover or not sheet)
+      textColor(self.k, self.hover and sheet and "text" or "textSecondary")
+    end
+    r.k = fs(r, 12, "medium"); r.k:SetPoint("LEFT", 10, 0)
     Theme:Paint(r, p)
-    r.k = fs(r, 12, "medium"); r.k:SetPoint("LEFT", 10, 0); textColor(r.k, "textSecondary")
     r.v = fs(r, 12, "semibold", "RIGHT"); r.v:SetPoint("RIGHT", -10, 0)
+    ns.Look:Leader(r, r.k, r.v)
     r:SetScript("OnEnter", function(self) self.hover = true; p(self); view:Help(self.help) end)
     r:SetScript("OnLeave", function(self) self.hover = false; p(self); view:Help(nil) end)
     return r
@@ -716,6 +741,7 @@ function M:BuildPaneBody(pane)
     c:SetSize(math.floor((INNER - 8) / 5), 22)
     c.bg = c:CreateTexture(nil, "BACKGROUND"); c.bg:SetAllPoints()
     Theme:Paint(c.bg, function(t) paint(t, "row") end)
+    c.bg:SetShown(not sheet)
     c.t = fs(c, 10, "semibold", "CENTER"); c.t:SetPoint("CENTER")
     c:EnableMouse(true)
     c.padInfo, c.padClip, c.padHome = true, true, "pane"
@@ -739,7 +765,7 @@ function M:BuildPaneBody(pane)
     c.bar = c:CreateTexture(nil, "ARTWORK"); c.bar:SetWidth(2)
     c.bar:SetPoint("TOPLEFT"); c.bar:SetPoint("BOTTOMLEFT")
     local function p(self)
-      paint(self.bg, (self.hover or self.on) and "raised" or "row")
+      paint(self.bg, (self.hover or self.on) and "rowHover" or "row")
       paint(self.bar, "focus")
       self.bar:SetShown(self.on and true or false)
     end
@@ -795,7 +821,7 @@ function M:BuildPaneBody(pane)
     r.bar = r:CreateTexture(nil, "ARTWORK"); r.bar:SetWidth(2)
     r.bar:SetPoint("TOPLEFT"); r.bar:SetPoint("BOTTOMLEFT")
     local function p(self)
-      paint(self.bg, (self.hover or self.on) and "raised" or "row")
+      paint(self.bg, (self.hover or self.on) and "rowHover" or "row")
       paint(self.bar, "focus"); self.bar:SetShown(self.on and true or false)
       self.mark:SetShown(self.on and true or false)
     end
@@ -817,10 +843,11 @@ function M:BuildPaneBody(pane)
 end
 
 function M:PaintTabs()
+  M.FitTabs(self.ui.pane)
   for _, c in ipairs(self.ui.pane.tabs) do
     local on = c.key == self.pane
     textColor(c.text, (on or c.hover) and "text" or "textSecondary")
-    paint(c.line, "primary")
+    paint(c.line, "tabLine")
     c.line:SetShown(on)
   end
 end
@@ -1261,7 +1288,7 @@ function M:BuildRail(ui)
   rail:SetWidth(RAIL_W)
   rail.bg = rail:CreateTexture(nil, "BACKGROUND")
   rail.bg:SetAllPoints()
-  Theme:Paint(rail.bg, function(t) paint(t, "void") end)
+  Theme:Paint(rail.bg, function(t) paint(t, "rail") end)
   -- a line between the tabs and the content
   local edge = Kit:Divider(rail)
   edge:SetWidth(1)
@@ -1307,7 +1334,7 @@ function M:BuildHeader(ui)
   h:SetHeight(HEAD_H)
   local top = Kit:Divider(h); top:SetPoint("TOPLEFT"); top:SetPoint("TOPRIGHT")
   local bottom = Kit:Divider(h); bottom:SetPoint("BOTTOMLEFT"); bottom:SetPoint("BOTTOMRIGHT")
-  h.name = fs(h, 15, "semibold")
+  h.name = fs(h, 15, "heading")
   h.name:SetPoint("BOTTOMLEFT", h, "LEFT", 16, 2)
   h.name:SetPoint("BOTTOMRIGHT", h, "RIGHT", -340, 2)
   h.sub = fs(h, 11, "medium")
@@ -1562,6 +1589,8 @@ function M:FitWidth()
   _G.CharacterFrame:SetSize(w, H)
   self.sizing = nil
 end
+
+ns:RegisterCallback("SCALE_CHANGED", M, function() M:Refresh() end) -- its texts are measured
 
 function M:Refresh()
   local ui = self.ui

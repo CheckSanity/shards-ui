@@ -177,6 +177,9 @@ if (process.argv[3]) {
     'mm-mail': union(rrect(8, 16, 56, 48, 4, W), seg(9, 18, 32, 36, W), seg(55, 18, 32, 36, W)),
     'mm-calendar': union(rrect(10, 14, 54, 54, 5, W), seg(10, 25, 54, 25, W), seg(22, 7, 22, 18, W), seg(42, 7, 42, 18, W),
       disc(22, 35, 3), disc(32, 35, 3), disc(42, 35, 3), disc(22, 45, 3), disc(32, 45, 3)),
+    // friends: whisper (a speech bubble) and invite
+    whisper: union(rrect(10, 13, 54, 43, 5, W), seg(22, 43, 22, 54, W), seg(22, 54, 34, 43, W)),
+    plus: union(seg(32, 15, 32, 49, W * 1.15), seg(15, 32, 49, 32, W * 1.15)),
     'mm-more': union(disc(18, 32, 4.5), disc(32, 32, 4.5), disc(46, 32, 4.5)),
     // loot window filters
     'loot-all': union(seg(14, 20, 50, 20, W), seg(14, 32, 50, 32, W), seg(14, 44, 50, 44, W)),

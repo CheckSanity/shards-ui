@@ -25,6 +25,8 @@ Core\Packs.lua
 Core\Profiles.lua
 Core\CVars.lua
 Core\Theme.lua
+Core\Look.lua
+Looks\Bronze.lua
 Core\Combo.lua
 Core\Tips.lua
 Core\TipsBlizzard.lua
@@ -54,7 +56,10 @@ Config\Page.lua
 Config\Config.lua
 Config\PanelPreview.lua
 Config\Tour.lua
+Config\LookPreview.lua
 Config\Setup.lua
+Config\SetupFeatures.lua
+Config\SetupClick.lua
 
 # Startup wiring (must be last)
 Core\Bootstrap.lua

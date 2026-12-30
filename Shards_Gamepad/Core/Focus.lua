@@ -136,7 +136,7 @@ local function buildMarker(host, row)
     mk.rowBar:SetPoint("BOTTOMLEFT")
     mk.rowBar:SetWidth(2)
   else
-    mk.halo = ns.Theme:CreateShadow(host, 3)
+    mk.halo = ns.Theme:CreateShadow(host, 3, false)
     mk.haloParts = { mk.halo:GetRegions() }
     mk.lift = host:CreateTexture(nil, "ARTWORK")
     mk.lift:SetAllPoints()
@@ -260,7 +260,7 @@ local function glowFor(win)
   g = CreateFrame("Frame", nil, UIParent)
   g:SetAllPoints(win)
   local r, gr, b = ns.Theme:Color("windowFocus")
-  local halo = ns.Theme:CreateShadow(g, 3)
+  local halo = ns.Theme:CreateShadow(g, 3, false)
   for _, t in ipairs({ halo:GetRegions() }) do t:SetVertexColor(r, gr, b, WIN_HALO) end
   ns.Theme:CreateRing(g):SetColor("windowFocus", WIN_EDGE)
   g:SetAlpha(0)

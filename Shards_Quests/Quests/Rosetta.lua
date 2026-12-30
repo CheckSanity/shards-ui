@@ -52,7 +52,7 @@ local function dressText(fs, role, locale, text)
   local spec = ROLES[role]
   local path = locale == "ruRU" and Theme.media.fontGolos or Theme:Font(spec[1])
   if OWN_FONT[locale] or not path then path = fs:GetFont() end
-  if path then fs:SetFont(path, spec[2], "") end
+  if path then fs:SetFont(path, Theme:TextSize(spec[2]), "") end
   fs:SetSpacing(spec[4])
   fs:SetTextColor(Theme:Color(spec[3]))
   fs:SetShadowColor(0, 0, 0, 0.8)

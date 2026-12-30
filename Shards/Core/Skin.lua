@@ -88,8 +88,9 @@ end
 
 -- keep a font string in our font and a theme colour, whatever Blizzard sets
 local ROLES = {
-  title = { "semibold", 13, "text" },
-  heading = { "semibold", 17, "text" },
+  title = { "heading", 13, "title" },
+  heading = { "heading", 17, "heading" },
+  plain = { "semibold", 13, "title" }, -- a title with numbers in it
   body = { "reading", 13, "text" },
   label = { "medium", 12, "text" },
   muted = { "medium", 11, "textMuted" },
@@ -101,7 +102,7 @@ function Skin:Text(fs, role, size)
   if fs:IsObjectType("SimpleHTML") then
     local spec = ROLES[role or "body"] or ROLES.body
     local path = Theme:Font(spec[1])
-    if path then pcall(fs.SetFont, fs, "P", path, size or spec[2], "") end
+    if path then pcall(fs.SetFont, fs, "P", path, Theme:TextSize(size or spec[2]), "") end
     pcall(fs.SetTextColor, fs, "P", Theme:Color(spec[3]))
     return
   end
@@ -114,7 +115,7 @@ function Skin:Text(fs, role, size)
   if not fs then return end
   local spec = ROLES[role or "body"] or ROLES.body
   fs.skinRole = spec
-  fs.skinSize = size or spec[2]
+  fs.skinSize = Theme:TextSize(size or spec[2])
   local function font(f)
     if f.skinFonting then return end
     local path = Theme:Font(f.skinRole[1])
@@ -491,7 +492,7 @@ local function paintTab(t)
     text:SetTextColor(Theme:Color(on and "text" or (t.skinHover and "text" or "textSecondary")))
   end
   t.skinLine:SetShown(on and true or false)
-  t.skinLine:SetColorTexture(Theme:Color("primary"))
+  t.skinLine:SetColorTexture(Theme:Color("tabLine"))
   t.skinHoverBg:SetShown(t.skinHover and not on or false)
 end
 
@@ -522,7 +523,7 @@ function Skin:Tab(tab, owner)
   local text = tab.Text or (tab.GetFontString and tab:GetFontString())
   tab.skinText = text
   if text then
-    text:SetFont(Theme:Font("semibold"), 12, "")
+    text:SetFont(Theme:Font("semibold"), Theme:TextSize(12), "")
     text:SetShadowOffset(0, 0)
     -- Blizzard nudges the text down on the selected tab: keep it still
     hooksecurefunc(text, "SetPoint", function(fs)
@@ -595,7 +596,7 @@ function Skin:EditBox(box)
   bg:SetPoint("TOPLEFT", -4, 0)
   bg:SetPoint("BOTTOMRIGHT", 0, 0)
   Theme:Paint(bg, function(t) t:SetColorTexture(Theme:Color("raised")) end)
-  if box.SetFont then box:SetFont(Theme:Font("medium"), 12, "") end
+  if box.SetFont then box:SetFont(Theme:Font("medium"), Theme:TextSize(12), "") end
   if box.SetTextColor then box:SetTextColor(Theme:Color("text")) end
 end
 

@@ -126,7 +126,7 @@ local function buildCard(holder)
     tail:SetColorTexture(r, g, b, BG_ALPHA) -- the plate's bottom colour
     top:SetColorTexture(1, 1, 1, 0.06)
   end)
-  Theme:CreateShadow(card, 2) -- outside the plate only
+  Theme:CreateShadow(card, 2, false) -- outside the plate only; no skin's rim: it would cut the tail off
 
   -- our copy of the text: same font and size as the game's, so it wraps
   -- the same inside the same box

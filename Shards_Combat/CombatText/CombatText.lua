@@ -60,6 +60,10 @@ local settings = {
   { key = "minAmount", pad = false, type = "range", default = 0, min = 0, max = 2000, step = 10, unit = "", label = "Hide numbers below",
     desc = "Small hits and heals are left out. 0 shows every number. Amounts the game hides from addons always show." },
 
+  { section = "Red messages" },
+  { key = "quietErrors", pad = "shared", type = "toggle", default = true, label = "Hide \"can't use that yet\"",
+    desc = "Out of range, not enough rage, mana or energy, not ready yet: no red text at the top and no voice. Others, like a full bag, stay." },
+
   { section = "Blizzard's numbers", pad = "follow",
     desc = "The game draws these itself: their colour can't be changed, their size and motion can." },
   { key = "hideBlizzard", type = "toggle", default = true, label = "Hide over your character",
@@ -384,6 +388,18 @@ function M:OnEnable()
   f:SetScript("OnEvent", function(_, event, ...) ns:SafeCall("CombatText:unit", self.OnUnitCombat, self, event, ...) end)
   self:RegisterEvent("PLAYER_ENTERING_WORLD", "ApplyBlizzard")
   self:ApplyBlizzard()
+  if self.db.quietErrors then self:ApplyErrors() end
+end
+
+-- Blizzard's own switch for each kind of message: no text, and so no voice or sound either
+-- (UIErrorsMixin:TryDisplayMessage). The game's list is made anew at every reload.
+local NOT_YET = { LE_GAME_ERR_SPELL_OUT_OF_RANGE, LE_GAME_ERR_OUT_OF_RANGE, LE_GAME_ERR_OUT_OF_RAGE, LE_GAME_ERR_OUT_OF_MANA,
+  LE_GAME_ERR_OUT_OF_ENERGY, LE_GAME_ERR_OUT_OF_FOCUS, LE_GAME_ERR_OUT_OF_COMBO_POINTS, LE_GAME_ERR_OUT_OF_POWER_DISPLAY,
+  LE_GAME_ERR_ABILITY_COOLDOWN, LE_GAME_ERR_SPELL_COOLDOWN, LE_GAME_ERR_ITEM_COOLDOWN,
+  LE_GAME_ERR_SPELL_FAILED_ANOTHER_IN_PROGRESS }
+
+function M:ApplyErrors()
+  for _, kind in ipairs(NOT_YET) do UIErrorsFrame:SetMessageTypeEnabled(kind, not self.db.quietErrors) end
 end
 
 -- live apply from the settings page (the rest is read as numbers arrive)
@@ -392,6 +408,7 @@ local BLIZZARD_KEYS = { hideBlizzard = true, hideBlizzardTargets = true,
 
 function M:OnSettingChanged(key)
   if BLIZZARD_KEYS[key] then self:ApplyBlizzard() end
+  if key == "quietErrors" then self:ApplyErrors() end
 end
 
 -- sample numbers

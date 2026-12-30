@@ -124,7 +124,7 @@ local function buildHintBar()
   bar:SetFrameStrata("DIALOG")
   bar:SetHeight(28)
   bar:SetClampedToScreen(true)
-  Kit:Panel(bar)
+  Kit:Panel(bar, "panel")
   bar.legend = Pad:Legend(bar, 24, 12)
   bar.legend:SetPoint("LEFT", 10, 0)
   function bar:Set(list, maxWidth) -- { { key, label }, ... }

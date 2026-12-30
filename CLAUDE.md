@@ -35,7 +35,7 @@
   (or a prefix like `"unit:"`); they leave the module page and open in the Edit Mode panel when the
   frame is clicked (`module:OnLayoutSelect(moverKey)` for per-frame rows). No separate preview buttons.
 - Onboarding (`Config/Setup.lua`, docs/ONBOARDING.md): a step only names rows that exist in a module's schema and fit the input; no
-  settings or defaults of its own. The gamepad's steps are in `Shards_Gamepad/Config/SetupPad.lua`; `node scripts/check-setup.js` checks the rows.
+  settings or defaults of its own. The parts of Shards it tells about: `Config/SetupFeatures.lua`, pictures by `scripts/setup-art.js`. The gamepad's steps are in `Shards_Gamepad/Config/SetupPad.lua`; `node scripts/check-setup.js` checks the rows.
 - Game settings (CVars): only through `module:SetCVar(name, value)` / `ns.CVars` so they are restored
   when the module is turned off. Chat message groups: `ns.CVars:RemoveChatGroup`; chat colours:
   `ns.CVars:SetChatColor`.
@@ -92,6 +92,8 @@
   Releases, store page, logo, screenshots: `store/README.md`. `Shards_Shots/` is a screenshot tool, not a pack; it never ships.
 - What is left: `docs/PLAN.md` (open work only: no built things, no lists of in-game checks; delete a line when it is done). Packs, settings schema and the
   rules between modules: `docs/MODULES.md`.
+- Skins of the HUD (docs/LOOKS.md): a skin is plain data (`Shards/Looks/<Name>.lua`) and pictures made by `scripts/looks/<name>.js`; frames ask
+  `ns.Look` for a part and never which skin is on. Old bronze is the default; Simple has no parts and must stay as it is. `node scripts/looks.js check`.
 - Visual rules (colours, fonts, sizes, shadows, states): `docs/DESIGN.md`. Use `ns.Theme` tokens,
   never hard-coded colours; no borders (use `Theme:CreateShadow`), no blue/purple theme colours.
 - Game functions: look them up in Blizzard's source before use, no `C_X.Y or OldY` fallbacks (this client and retail are both the

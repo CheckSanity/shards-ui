@@ -25,6 +25,7 @@ ns.GameMenuSkin = G
 local GAP = 10      -- between the title row's divider and the first row
 local SECTION = 10  -- between our row and Blizzard's first button
 local ROW_H = 36    -- Blizzard's menu button (MainMenuFrameButtonTemplate)
+local INSET = 3    -- our button inside it: Blizzard stacks its own without a gap
 local FADE_IN, FADE_OUT = 0.15, 0.22
 
 --------------------------------------------------------------------------
@@ -51,8 +52,9 @@ local function paint(b)
   if fs then
     local path = Theme:Font("semibold")
     local p, s = fs:GetFont()
-    if path and (p ~= b.skinFontGot or s ~= 12) then
-      fs:SetFont(path, 12, "")
+    local size = Theme:TextSize(13)
+    if path and (p ~= b.skinFontGot or math.abs(s - size) > 0.5) then
+      fs:SetFont(path, size, "")
       fs:SetShadowOffset(0, 0)
       b.skinFontGot = fs:GetFont() -- as the game reports it back
     end
@@ -84,9 +86,13 @@ local function dressRow(rows, b, primary)
   if not b.skinRow then
     b.skinRow = true
     b.skinT = 0
-    b.skinBg = b:CreateTexture(nil, "BACKGROUND", nil, 1)
-    b.skinBg:SetPoint("TOPLEFT", 0, -1) -- a hair between stacked rows
-    b.skinBg:SetPoint("BOTTOMRIGHT", 0, 1)
+    local plate = CreateFrame("Frame", nil, b)
+    plate:SetPoint("TOPLEFT", 0, -INSET)
+    plate:SetPoint("BOTTOMRIGHT", 0, INSET)
+    plate:SetFrameLevel(b:GetFrameLevel()) -- under the button's own text
+    b.skinBg = plate:CreateTexture(nil, "BACKGROUND", nil, 1)
+    b.skinBg:SetAllPoints()
+    ns.Look:Press(plate) -- the skin's rim, if it has one
     -- no script hooks: the menu sets its buttons' scripts again each time it
     -- builds them, which drops hooks; tick() reads hover / pressed instead
   end

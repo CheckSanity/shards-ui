@@ -30,7 +30,7 @@ local WINDOWS = {
   ProfessionsBookFrame = "professions", ProfessionsFrame = "professions",
   LegacySystemFrame = "legacy", AchievementFrame = "legacy",
   QuestLogFrame = "map", WorldMapFrame = "map",
-  FriendsFrame = "social", CommunitiesFrame = "guild", GuildFrame = "guild",
+  FriendsFrame = "social", SocialUIFrame = "social", CommunitiesFrame = "guild", GuildFrame = "guild",
   LFGParentFrame = "lfg", PVEFrame = "lfg", PVPFrame = "pvp", PVPParentFrame = "pvp", PVPUIFrame = "pvp",
   CollectionsJournal = "collections", EncounterJournal = "journal",
   HelpFrame = "help",
@@ -44,7 +44,7 @@ local WINDOWS = {
 -- join it in their own module). Not the map (its own place), Help (centred)
 -- or the Shards settings (a centred dialog)
 local ROW = {
-  "FriendsFrame", "CommunitiesFrame", "GuildFrame", "LFGParentFrame", "PVEFrame", "PVPFrame", "PVPParentFrame",
+  "FriendsFrame", "SocialUIFrame", "CommunitiesFrame", "GuildFrame", "LFGParentFrame", "PVEFrame", "PVPFrame", "PVPParentFrame",
   "PVPUIFrame", "CollectionsJournal", "EncounterJournal", "AchievementFrame", "TalentFrame", "PlayerTalentFrame",
 }
 

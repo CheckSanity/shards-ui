@@ -142,6 +142,7 @@ function M:CreateIcon(i)
   b:SetAttribute("filter", "HELPFUL")
   b:SetAttribute("type2", "cancelaura")
   Theme:CreateShadow(b, 1)
+  ns.Look:Icon(b, size)
 
   b.icon = b:CreateTexture(nil, "ARTWORK")
   b.icon:SetAllPoints()
@@ -346,6 +347,7 @@ function M:StyleButton(button)
     if button.SetHighlightTexture then pcall(button.SetHighlightTexture, button, "") end
     if button.SetHideTooltipInCombat then pcall(button.SetHideTooltipInCombat, button, false) end
     Theme:CreateShadow(button, 1)
+    ns.Look:Icon(button, size)
 
     local icon = button:CreateTexture(nil, "ARTWORK")
     icon:SetAllPoints()

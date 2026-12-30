@@ -570,7 +570,7 @@ function M:CreateWindow()
   lineTex:SetAllPoints()
   line.bg = { SetColor = function(_, r, g, b, a) lineTex:SetColorTexture(r, g, b, a or 1) end }
   line.bg:SetColor(M.Background(self))
-  Theme:CreateShadow(line, 1)
+  Theme:CreateShadow(line, 1, "panel")
   -- the last three drops as small overlapping icons, newest in front
   line.icons = {}
   for i = 1, 3 do
