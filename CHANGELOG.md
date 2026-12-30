@@ -8,6 +8,7 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 ### Added
 - A new inspect window, in the look of the character window: the other player's items by name around their model, what their gear adds up to beside yours, their talent trees side by side on a page of their own, honor and guild. Click an item to see it against the one you wear. With a gamepad: A compares, the D-pad walks the talents, LB / RB change the page, B goes back; on a handheld the side panel opens with X. It can be turned off under Interface
 - Bank: the bag slots you buy can be used. The bag button at the top of the bank shows them all, with a lock on those not bought yet: drag a bag onto a slot to put it in, drag it off to take it out. Swapping a bag that holds items moves them to free slots in the bank first. Click a bag to see only its items. With a gamepad: pick a bag up with A and place it on the slot, Y takes one out
+- The friends window is in the Shards look: friends, recent allies, requests and raid, the ignore list beside it and the window to add a friend. It works as before, with the mouse and with a gamepad, and can be turned off under Blizzard Windows
 
 ### Fixed
 - The first setup reloads the UI again when you finish it with the mouse ("Reload and play", "Arrange frames"); the game refused it and asked you to type /reload

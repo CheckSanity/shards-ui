@@ -36,6 +36,7 @@ Skins\Talents.lua
 Skins\TalentsPad.lua
 Skins\Legacy.lua
 Skins\LegacyPad.lua
+Skins\Friends.lua
 Spellbook\Spellbook.lua
 Spellbook\SpellbookPad.lua
 Trainer\Trainer.lua

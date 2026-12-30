@@ -30,13 +30,17 @@ local FONTS = {
   "Number12Font", "Number13Font", "Number14FontWhite", "Number15Font", "Number18Font",
   "WorldMapTextFont", "SubZoneTextFont", "ZoneTextFont", "PVPInfoTextFont",
   "FriendsFont_Normal", "FriendsFont_Small", "FriendsFont_Large", "FriendsFont_UserText",
+  -- the friends window: each has a size of its own (the game's text size), and with it its own typeface
+  "UserScaledFontHeader", "UserScaledFontBody", "UserScaledFontSystem15Shadow", "UserScaledFontGameNormal",
+  "UserScaledFontGameHighlight", "UserScaledFontGameDisable", "UserScaledFontGameNormalSmall",
+  "UserScaledFontGameHighlightSmall", "UserScaledFontGameDisableSmall",
   "Tooltip_Med", "Tooltip_Small", "MailFont_Large", "InvoiceTextFontNormal", "InvoiceTextFontSmall",
 }
 
 -- titles and big text SemiBold, the rest Medium
 local function weightFor(name)
   if name:find("Large") or name:find("Huge") or name:find("Normal") or name:find("Zone") or name:find("Number")
-    or name:find("Med3") or name:find("Font2[04]") then
+    or name:find("Med3") or name:find("Header") or name:find("15Shadow") or name:find("Font2[04]") then
     return "semibold"
   end
   return "medium"

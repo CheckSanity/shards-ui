@@ -201,6 +201,9 @@ Weights 500 and 600 only (700 for keybind glyphs). Floor: 9px desktop, 11px hand
   space, above the other bars. Bars: "Glass" backdrop (see-through lifted charcoal, no shadow, faint top
   highlight, shadow) by default; empty slots translucent. Tooltip: action buttons use the same
   panel as auras (icon, name, type · rank, key chip, stat rows, description, cooldown bar).
+- **Friends (Blizzard's window, reskinned):** section titles are text and a thin line, no plate; who is online has a `raised` plate, who is offline
+  none (thin line under the text); status dot in its own column before the name; `primary` only on what can be done or is open (invite, main
+  button, open side tab); the fields of the two top rows are 28 high.
 - **Mailbox:** kit window "Mailbox" (400×560 desktop), tabs under the title. Inbox rows 60 px on `row`
   (unread on `raised` with a 2 px `focus` bar on the left, open letter `selected`): 40 px icon, sender 12/600
   (`text` unread, `textSecondary` read), subject 12/500, days left right-aligned 11/500 (`textMuted`, `warning`

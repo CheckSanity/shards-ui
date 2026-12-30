@@ -47,7 +47,7 @@ How things fit together: `ARCHITECTURE.md`. Primary client: `_forever_` (interfa
 - Comparison: hand-edited weights, on-use trinkets, hit cap, "Pass" when a group member needs it
 
 **Windows, chat, quests**
-- Skins: friends and guild, group finder, auction house
+- Skins: guild, group finder, auction house
 - Spellbook: cooldowns on rows, trainer cost of spells to come
 - Quests: skip daily / low-level / shared ones when accepting, pick the reward that sells best; key binding for the quest item;
   distance from Questie's objective positions; list opacity in a fight
