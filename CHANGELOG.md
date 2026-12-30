@@ -5,6 +5,9 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+### Fixed
+- Gamepad: with the Old bronze skin the window in focus has its gold glow again; the bronze edge covered it
+
 ## 0.3.0 (2026-12-30)
 
 ### Added

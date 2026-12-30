@@ -111,7 +111,8 @@ Weights 500 and 600 only (700 for keybind glyphs). Floor: 9px desktop, 11px hand
 - Focus: 1px white ring + soft white glow (Theme:CreateRing) on the element's own edge, never a hard
   box offset around it. List rows instead: raised fill + a 2px white bar on the left edge.
 - Pad window focus: the focused window gets a soft gold glow (`windowFocus`: the e3 shadow in gold, 22%)
-  and a faint gold edge (focus ring, 45%) outside its bounds, just under it. Each window has its own: it
+  and a faint gold edge (focus ring, 45%) outside its bounds, just under it; with a skin that draws the window's edge, outside its rim and over
+  the shadow painted round it. Each window has its own: it
   fades in on the window taking the focus (0.25s) and out on the one losing it (0.3s); nothing travels
   across the screen; when the window closes the glow goes at once (no fade left behind). It replaces Blizzard's
   gold `FrameGlow` on windows Shards draws (`ns.Pad:Dress`).

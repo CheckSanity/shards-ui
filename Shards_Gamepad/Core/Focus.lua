@@ -258,7 +258,6 @@ local function glowFor(win)
   local g = glows[win]
   if g then return g end
   g = CreateFrame("Frame", nil, UIParent)
-  g:SetAllPoints(win)
   local r, gr, b = ns.Theme:Color("windowFocus")
   local halo = ns.Theme:CreateShadow(g, 3, false)
   for _, t in ipairs({ halo:GetRegions() }) do t:SetVertexColor(r, gr, b, WIN_HALO) end
@@ -269,15 +268,38 @@ local function glowFor(win)
   return g
 end
 
+-- The edge the skin draws round a window (Theme:CreateShadow): on the window itself, on the panel
+-- behind a Blizzard window (Skin:Window), or on our page over one (Pad:Walk). nil: a plain shadow
+local function edgeOf(win)
+  local opts = Pad.Windows.Opts(win)
+  local ui = opts and opts.walk and opts.walk.opts.ui
+  for _, host in ipairs({ win, win.skinPanel or false, ui or false }) do
+    local art = host and host.shadow
+    if art and art.Outset and art:IsVisible() then return art end
+  end
+end
+
+-- Just under the window, in its strata. A skin's edge covers that place with its rim and the shadow
+-- painted round it: there the glow starts outside the rim and lies over that shadow.
+local function placeGlow(g, win)
+  local art = edgeOf(win)
+  local around = art or win
+  local out = art and art:Outset() * art:GetEffectiveScale() / g:GetEffectiveScale() or 0
+  g:ClearAllPoints()
+  g:SetPoint("TOPLEFT", around, "TOPLEFT", -out, out)
+  g:SetPoint("BOTTOMRIGHT", around, "BOTTOMRIGHT", out, -out)
+  g:SetFrameStrata(around:GetFrameStrata())
+  -- (the halo is one level below g)
+  g:SetFrameLevel(art and art:GetFrameLevel() + 2 or math.max(0, win:GetFrameLevel() - 1))
+end
+
 -- every frame: each glow towards 1 (its window has the focus) or 0
 local function winGlide(elapsed)
   local target = state.winTarget
   if target and target:IsVisible() then
     local g = glowFor(target)
     if not g:IsShown() then
-      -- just under the window, in its strata
-      g:SetFrameStrata(target:GetFrameStrata())
-      g:SetFrameLevel(math.max(0, target:GetFrameLevel() - 1))
+      placeGlow(g, target)
       g:Show()
     end
   end
