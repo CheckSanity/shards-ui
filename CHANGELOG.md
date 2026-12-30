@@ -10,6 +10,9 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 - Bank: the bag slots you buy can be used. The bag button at the top of the bank shows them all, with a lock on those not bought yet: drag a bag onto a slot to put it in, drag it off to take it out. Swapping a bag that holds items moves them to free slots in the bank first. Click a bag to see only its items. With a gamepad: pick a bag up with A and place it on the slot, Y takes one out
 - The friends window is in the Shards look: friends, recent allies, requests and raid, the ignore list beside it and the window to add a friend. It works as before, with the mouse and with a gamepad, and can be turned off under Blizzard Windows
 
+### Changed
+- The professions window is larger, with more room between its parts: more recipes at once, longer names, a wider search. On a handheld it stays as it was
+
 ### Fixed
 - The first setup reloads the UI again when you finish it with the mouse ("Reload and play", "Arrange frames"); the game refused it and asked you to type /reload
 - Opening professions, the character window or another menu window while the spellbook is open works: the spellbook closes and the new window stays. Before, the new window could close at once

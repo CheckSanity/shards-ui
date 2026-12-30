@@ -20,7 +20,7 @@ local D = ns.ProfData
 local Theme = ns.Theme
 local Plain = ns.Compat.Plain
 
-local TITLE_H, TOOL_H, LIST_W = 32, 44, 360 -- as in the base
+local TITLE_H, TOOL_H, LIST_W, SIDE = 32, 44, M.size.list, M.size.side -- as in the base
 
 M.words.spells = "Move to the icon to put it on your bar"
 M.words.spell = nil -- the hint bar says it
@@ -380,9 +380,9 @@ function M:BuildProfession(body)
   ns.Pad:Glyph(p.toolbar, "PADRSHOULDER"):SetPoint("LEFT", c, "RIGHT", 2, 0)
   -- no tabs and no buttons: the pages start at the top
   d.tabs:Hide()
-  d.recipe:SetPoint("TOPLEFT", 18, -10)
+  d.recipe:SetPoint("TOPLEFT", SIDE, -10)
   d.recipe.none:SetPoint("TOP", d, "TOP", 0, -60)
-  d.queue:SetPoint("TOPLEFT", 18, -14)
+  d.queue:SetPoint("TOPLEFT", SIDE, -14)
   d.recipe.actions:Hide()
   d.queue.actions:Hide()
   for _, row in ipairs(d.queue.rows) do

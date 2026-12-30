@@ -30,19 +30,24 @@ local Theme, Kit, Skin = ns.Theme, ns.Kit, ns.Skin
 local Plain = ns.Compat.Plain
 local D = ns.ProfData
 
+-- width, height; list: the list's width, the recipe pane has the rest (its buttons need ~430);
+-- line: a row of the list with its 2 px gap; side: the pane's margins; gap: between reagents;
+-- air: added between the pane's parts; card, fact: a profession's card, a line of text on it
 local SIZE = {
-  desktop = { 900, 600 }, -- list 360, the recipe pane the rest (its buttons need ~430)
-  handheld = { 860, 560 },
+  desktop = { 1000, 680, list = 400, line = 36, side = 24, gap = 4, air = 2, card = 172, fact = 17 },
+  handheld = { 860, 560, list = 360, line = 34, side = 18, gap = 2, air = 0, card = 156, fact = 15 },
 }
+local S = SIZE[ns.Input:Layout()] or SIZE.desktop
 
 local TITLE_H, BANNER_H, TOOL_H, FOOT_H = 32, 44, 44, 44
-local RAIL_W, LIST_W = 56, 360
-local LINE = 34 -- a 32 px row + 2 px gap
+local RAIL_W, LIST_W = 56, S.list
+local LINE = S.line
 local ICONS = [[Interface\AddOns\Shards\Media\Textures\Chat\]]
 local QUESTION = [[Interface\Icons\INV_Misc_QuestionMark]]
 
 local M = { view = "all", filter = "all", query = "", tab = "recipe", count = 1, closed = {} }
 ns.ProfessionsView = M
+M.size = S -- (ProfessionsPad.lua)
 -- what the window says about using it (ProfessionsPad.lua has its own words)
 M.words = {
   spells = "Drag the icon to your action bar",
@@ -405,10 +410,10 @@ function M:BuildOverview(body)
   local o = CreateFrame("Frame", nil, body)
   o:SetPoint("TOPLEFT", RAIL_W, 0); o:SetPoint("BOTTOMRIGHT")
   o.head = sectionLabel(o)
-  o.head:SetPoint("TOPLEFT", 18, -16)
+  o.head:SetPoint("TOPLEFT", S.side, -16)
   o.head:SetText("YOUR PROFESSIONS")
   o.headMeta = Kit:Text(o, "muted")
-  o.headMeta:SetPoint("TOPRIGHT", -18, -16)
+  o.headMeta:SetPoint("TOPRIGHT", -S.side, -16)
   o.cards = {}
   o.altHead = sectionLabel(o)
   o.altHead:SetText("OTHER CHARACTERS")
@@ -425,7 +430,7 @@ function M:OverviewCard(i)
   local c = o.cards[i]
   if c then return c end
   c = CreateFrame("Frame", nil, o)
-  c:SetHeight(156)
+  c:SetHeight(S.card)
   c.bg = bg(c, "row")
   c.slot = Kit:ItemSlot(c, 32)
   c.slot:SetPoint("TOPLEFT", 12, -12)
@@ -442,7 +447,7 @@ function M:OverviewCard(i)
   c.facts = {}
   for k = 1, 3 do
     local f = Theme:CreateFontString(c, 11, "OVERLAY", nil, "medium")
-    f:SetPoint("TOPLEFT", 12, -74 - (k - 1) * 15)
+    f:SetPoint("TOPLEFT", 12, -74 - S.air * 2 - (k - 1) * S.fact)
     f:SetPoint("RIGHT", -12, 0)
     f:SetJustifyH("LEFT"); f:SetWordWrap(false)
     c.facts[k] = f
@@ -493,12 +498,12 @@ function M:FillOverview(cur)
   local primaries, secondaries = 0, 0
   for _, p in ipairs(list) do if p.primary then primaries = primaries + 1 else secondaries = secondaries + 1 end end
   o.headMeta:SetText(primaries .. " of 2 primary · " .. secondaries .. " secondary")
-  local w = (Plain(o:GetWidth()) or 900) - 36
+  local w = (Plain(o:GetWidth()) or 900) - S.side * 2
   local cw = math.floor((w - 20) / 3)
   for i, p in ipairs(list) do
     local c = self:OverviewCard(i)
     c:ClearAllPoints()
-    c:SetPoint("TOPLEFT", o, "TOPLEFT", 18 + ((i - 1) % 3) * (cw + 10), -40 - math.floor((i - 1) / 3) * 166)
+    c:SetPoint("TOPLEFT", o, "TOPLEFT", S.side + ((i - 1) % 3) * (cw + 10), -40 - math.floor((i - 1) / 3) * (S.card + 10))
     c:SetWidth(cw)
     c.slot:SetItem(p.icon or QUESTION)
     c.name:SetText(p.name)
@@ -544,10 +549,10 @@ function M:FillOverview(cur)
   o.empty:SetText(#list == 0 and "You have no professions yet. A trainer in any city teaches them." or "")
 
   local rows = math.ceil(#list / 3)
-  local y = -40 - rows * 166 - 8
+  local y = -40 - rows * (S.card + 10) - 8
   local alts = D:Alts()
-  o.altHead:ClearAllPoints(); o.altHead:SetPoint("TOPLEFT", o, "TOPLEFT", 18, y)
-  o.altMeta:ClearAllPoints(); o.altMeta:SetPoint("TOPRIGHT", o, "TOPRIGHT", -18, y)
+  o.altHead:ClearAllPoints(); o.altHead:SetPoint("TOPLEFT", o, "TOPLEFT", S.side, y)
+  o.altMeta:ClearAllPoints(); o.altMeta:SetPoint("TOPRIGHT", o, "TOPRIGHT", -S.side, y)
   o.altHead:SetShown(#alts > 0); o.altMeta:SetShown(#alts > 0)
   local room = math.max(0, math.floor(((Plain(o:GetHeight()) or 500) + y - 24) / 38))
   for i = 1, math.min(#alts, room) do
@@ -565,8 +570,8 @@ function M:FillOverview(cur)
       o.alts[i] = row
     end
     row:ClearAllPoints()
-    row:SetPoint("TOPLEFT", o, "TOPLEFT", 18, y - 20 - (i - 1) * 38)
-    row:SetPoint("RIGHT", o, "RIGHT", -18, 0)
+    row:SetPoint("TOPLEFT", o, "TOPLEFT", S.side, y - 20 - (i - 1) * 38)
+    row:SetPoint("RIGHT", o, "RIGHT", -S.side, 0)
     local a = alts[i]
     row.name:SetText(a.name)
     local parts = {}
@@ -608,7 +613,7 @@ function M:BuildProfession(body)
     table.insert(p.chips, c)
   end
   local eb = CreateFrame("EditBox", nil, tb)
-  eb:SetSize(96, 26)
+  eb:SetSize(LIST_W - 264, 26) -- the chips have the rest
   eb:SetPoint("RIGHT", -8, 0)
   eb:SetAutoFocus(false)
   eb:SetFont(Theme:Font("medium"), 12, "")
@@ -688,8 +693,8 @@ end
 
 function M:BuildRecipePane(d)
   local r = CreateFrame("Frame", nil, d)
-  r:SetPoint("TOPLEFT", 18, -TOOL_H - 16)
-  r:SetPoint("BOTTOMRIGHT", -18, 14)
+  r:SetPoint("TOPLEFT", S.side, -TOOL_H - 16 - S.air)
+  r:SetPoint("BOTTOMRIGHT", -S.side, 14 + S.air)
   d.recipe = r
   r.slot = Kit:ItemSlot(r, 44)
   r.slot:SetPoint("TOPLEFT")
@@ -709,7 +714,7 @@ function M:BuildRecipePane(d)
 
   r.upLabel = sectionLabel(r)
   r.upLabel:SetText("SKILL-UP")
-  r.upLabel:SetPoint("TOPLEFT", r.slot, "BOTTOMLEFT", 0, -16)
+  r.upLabel:SetPoint("TOPLEFT", r.slot, "BOTTOMLEFT", 0, -16 - S.air)
   r.up = Theme:CreateFontString(r, 12, "OVERLAY", nil, "semibold")
   r.up:SetPoint("TOPLEFT", r.upLabel, "BOTTOMLEFT", 0, -6)
   r.up:SetPoint("RIGHT")
@@ -717,7 +722,7 @@ function M:BuildRecipePane(d)
 
   r.makesLabel = sectionLabel(r)
   r.makesLabel:SetText("MAKES")
-  r.makesLabel:SetPoint("TOPLEFT", r.up, "BOTTOMLEFT", 0, -14)
+  r.makesLabel:SetPoint("TOPLEFT", r.up, "BOTTOMLEFT", 0, -14 - S.air)
   r.makes = makeCard(r, 40, 32)
   r.makes:SetPoint("TOPLEFT", r.makesLabel, "BOTTOMLEFT", 0, -6)
   r.makes:SetPoint("RIGHT")
@@ -762,8 +767,8 @@ end
 
 function M:BuildQueuePane(d)
   local q = CreateFrame("Frame", nil, d)
-  q:SetPoint("TOPLEFT", 18, -TOOL_H - 14)
-  q:SetPoint("BOTTOMRIGHT", -18, 14)
+  q:SetPoint("TOPLEFT", S.side, -TOOL_H - 14 - S.air)
+  q:SetPoint("BOTTOMRIGHT", -S.side, 14 + S.air)
   d.queue = q
   q.head = sectionLabel(q)
   q.head:SetText("QUEUE")
@@ -1063,9 +1068,9 @@ function M:FillRecipe(r, cur)
   local descH = desc ~= "" and math.min(self.descH, (Plain(pane.desc:GetStringHeight()) or 14)) + 6 or 0
 
   pane.reagentsLabel:ClearAllPoints()
-  pane.reagentsLabel:SetPoint("TOPLEFT", pane.makes, "BOTTOMLEFT", 0, -10 - descH)
+  pane.reagentsLabel:SetPoint("TOPLEFT", pane.makes, "BOTTOMLEFT", 0, -10 - S.air - descH)
   pane.canMake:ClearAllPoints()
-  pane.canMake:SetPoint("TOPRIGHT", pane.makes, "BOTTOMRIGHT", 0, -10 - descH)
+  pane.canMake:SetPoint("TOPRIGHT", pane.makes, "BOTTOMRIGHT", 0, -10 - S.air - descH)
   local n = D:Craftable(r, true)
   if cd then
     pane.canMake:SetText("On cooldown · " .. duration(cd)); pane.canMake:SetTextColor(Theme:Color("warning"))
@@ -1075,12 +1080,13 @@ function M:FillRecipe(r, cur)
     pane.canMake:SetText("Missing reagents"); pane.canMake:SetTextColor(Theme:Color("warning"))
   end
   local prev = pane.reagentsLabel
+  local gap = #(r.uses or {}) > 6 and 2 or S.gap -- a long list has to end above the buttons
   for i, c in ipairs(pane.cards) do
     local u = r.uses and r.uses[i]
     if u then
       local have, need = D:Bags(u[1]), u[2]
       c:ClearAllPoints()
-      c:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, prev == pane.reagentsLabel and -6 or -2)
+      c:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, prev == pane.reagentsLabel and -6 or -gap)
       c:SetPoint("RIGHT", pane, "RIGHT")
       c.link = itemLink(u[1])
       c.slot:SetItem(D:ItemIcon(u[1]) or QUESTION, nil, need > 1 and need or nil)
@@ -1121,7 +1127,7 @@ function M:FillQueue(cur)
     if e then
       local r = D:Recipe(e.id)
       c:ClearAllPoints()
-      c:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, prev == q.head and -6 or -2)
+      c:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, prev == q.head and -6 or -S.gap)
       c:SetPoint("RIGHT", q, "RIGHT")
       c.slot:SetItem(r and r.icon or QUESTION)
       c.name:SetText((r and r.name or ("Recipe " .. e.id)) .. Theme:Escape("textMuted") .. "  x" .. e.n)
@@ -1157,7 +1163,7 @@ function M:FillQueue(cur)
     local s = shop[i]
     if s then
       c:ClearAllPoints()
-      c:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, prev == q.shopHead and -6 or -2)
+      c:SetPoint("TOPLEFT", prev, "BOTTOMLEFT", 0, prev == q.shopHead and -6 or -S.gap)
       c:SetPoint("RIGHT", q, "RIGHT")
       c.link = itemLink(s.itemID)
       c.slot:SetItem(D:ItemIcon(s.itemID) or QUESTION)
@@ -1428,8 +1434,8 @@ function M:BuildSkin()
   end
   if tf.TitleContainer then tf.TitleContainer:SetAlpha(0) end
 
-  local preset = ns.Input:Layout()
-  local size = SIZE[preset] or SIZE.desktop
+  -- a large UI scale leaves a low screen: the window row starts 100 px down (Core/Windows.lua)
+  local size = { S[1], math.min(S[2], math.max(560, math.floor(UIParent:GetHeight() - 110))) }
   tf:SetSize(size[1], size[2])
   local function keep(self)
     if self.skinSizing then return end
