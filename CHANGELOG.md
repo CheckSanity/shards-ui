@@ -5,6 +5,9 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+### Fixed
+- Chat with many tabs: pointing at the chat no longer brings the Combat Log's tab back under the others. While the tabs don't all fit, it is in the list behind the arrow, and in the row when you open it
+
 ## 0.3.1 (2026-12-31)
 
 ### Changed
