@@ -40,7 +40,8 @@ function M:LayTabs()
     local tab = tabOf(frame)
     local w = (Plain(tab:GetWidth()) or 0) + 1 -- (Blizzard hangs each 1 px from the last)
     if frame == _G.ChatFrame2 and frame.isStaticDocked then
-      log = { tab = tab, w = w, front = frame == front }
+      -- (hidden, it has the width Blizzard gave it: ours is the last one it was shown with)
+      log = { tab = tab, w = tab.shards and tab.shards.width and tab.shards.width + 1 or w, front = frame == front }
     elseif frame.isStaticDocked then
       fixed, anchor = fixed + w, tab
     else
@@ -59,6 +60,9 @@ function M:LayTabs()
     -- (only what we hid comes back: Blizzard hides tabs too)
     if not shown then self.logHidden = true; log.tab:Hide()
     elseif self.logHidden then self.logHidden = nil; log.tab:Show() end
+  elseif self.logHidden then -- taken out of the row, to a window of its own
+    self.logHidden = nil
+    _G.ChatFrame2Tab:Show()
   end
   more:SetShown(over)
   if #tabs == 0 then return end
@@ -216,6 +220,12 @@ function M:SetupTabs()
     if not list:IsMouseOver() and not b:IsMouseOver() then list:Hide() end
   end)
   hooksecurefunc("FCFDockOverflowList_Update", function(l) ns:SafeCall("Chat:tabList", self.DressTabList, self, l) end)
+
+  -- pointing at the chat fades every tab in, and Blizzard's fade shows what is hidden: the Combat Log's tab
+  -- came back under the others
+  _G.ChatFrame2Tab:HookScript("OnShow", function(tab)
+    if self.logHidden and _G.ChatFrame2.isDocked then tab:Hide() end
+  end)
 
   -- Blizzard scrolls by its own sums: back to ours
   hooksecurefunc(dock.scrollFrame, "SetHorizontalScroll", function(scroll, x)
