@@ -267,6 +267,7 @@ local function selectedFrame()
   end
   return SELECTED_CHAT_FRAME
 end
+M.FrontFrame = selectedFrame
 
 -- a group channel you can't talk in any more (not in a raid / group)
 local function groupUsable(chatType)

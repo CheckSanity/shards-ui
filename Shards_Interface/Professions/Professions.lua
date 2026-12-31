@@ -18,7 +18,7 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 --               All / Can make / Skill-up chips, search by name or reagent
 --   Recipe tab  what it makes, the skill-up colour (gray at N), reagents
 --               have / need with where to get the rest (bank, merchant, other
---               character, Auction House); count, Add to queue, Create all, Create
+--               character, Auction House); count, Queue, Create all, Create
 --   Queue tab   the queue across professions and its shopping list; Create next
 --   footer      skill bar, rank, the queue's state, Shopping list
 --
@@ -30,11 +30,11 @@ local Theme, Kit, Skin = ns.Theme, ns.Kit, ns.Skin
 local Plain = ns.Compat.Plain
 local D = ns.ProfData
 
--- width, height; list: the list's width, the recipe pane has the rest (its buttons need ~430);
+-- width, height; list: the list's width, the recipe pane has the rest (its buttons need ~385);
 -- line: a row of the list with its 2 px gap; side: the pane's margins; gap: between reagents;
 -- air: added between the pane's parts; card, fact: a profession's card, a line of text on it
 local SIZE = {
-  desktop = { 1000, 680, list = 400, line = 36, side = 24, gap = 4, air = 2, card = 172, fact = 17 },
+  desktop = { 890, 680, list = 400, line = 36, side = 20, gap = 4, air = 2, card = 172, fact = 17 },
   handheld = { 860, 560, list = 360, line = 34, side = 18, gap = 2, air = 0, card = 156, fact = 15 },
 }
 local S = SIZE[ns.Input:Layout()] or SIZE.desktop
@@ -52,7 +52,7 @@ M.size = S -- (ProfessionsPad.lua)
 M.words = {
   spells = "Drag the icon to your action bar",
   spell = "Drag it to your action bar",
-  queueEmpty = "Queue is empty. Pick a recipe and press Add to queue.",
+  queueEmpty = "Queue is empty. Pick a recipe and press Queue.",
 }
 
 --------------------------------------------------------------------------
@@ -283,7 +283,7 @@ function M:Build(tf)
   ft.name = Theme:CreateFontString(ft, 12, "OVERLAY", nil, "semibold")
   ft.name:SetPoint("LEFT", 14, 0)
   ft.bar = statusBar(ft, 14)
-  ft.bar:SetWidth(220)
+  ft.bar:SetWidth(160)
   ft.bar:SetPoint("LEFT", ft.name, "RIGHT", 12, 0)
   ft.tier = Kit:Text(ft, "muted")
   ft.tier:SetPoint("LEFT", ft.bar, "RIGHT", 12, 0)
@@ -686,6 +686,9 @@ function M:BuildProfession(body)
   d.tabQueue:SetPoint("LEFT", d.tabRecipe, "RIGHT", 0, 0)
   d.flash = Theme:CreateFontString(tabs, 11, "OVERLAY", nil, "semibold")
   d.flash:SetPoint("RIGHT", -14, 0)
+  d.flash:SetPoint("LEFT", d.tabQueue, "RIGHT", 8, 0)
+  d.flash:SetJustifyH("RIGHT")
+  d.flash:SetWordWrap(false)
   d.flash:SetTextColor(Theme:Color("success"))
   self.detail = d
   self:BuildRecipePane(d)
@@ -754,9 +757,11 @@ function M:BuildRecipePane(d)
   a.count:SetWidth(30)
   a.plus = Kit:Button(a, "+", "secondary", function() M.count = math.min(999, M.count + 1); M:Refresh() end, 28)
   a.plus:SetPoint("LEFT", a.count, "RIGHT", 0, 0)
-  a.queue = Kit:Button(a, "Add to queue", "secondary", function() M:Enqueue() end)
+  a.queue = Kit:Button(a, "Queue", "secondary", function() M:Enqueue() end)
+  a.queue:HookScript("OnEnter", function(self) ns.Hint:Show(self, "Add to queue", "Its missing reagents go on the shopping list.") end)
+  a.queue:HookScript("OnLeave", function(self) ns.Hint:Hide(self) end)
   a.queue:SetPoint("LEFT", a.plus, "RIGHT", 8, 0)
-  a.create = Kit:Button(a, "Create", "primary", function() M:Create(M.count) end, 96)
+  a.create = Kit:Button(a, "Create", "primary", function() M:Create(M.count) end, 88)
   a.create:SetPoint("RIGHT")
   a.all = Kit:Button(a, "Create all", "secondary", function() M:Create("all") end, 118)
   a.all:SetPoint("RIGHT", a.create, "LEFT", -8, 0)

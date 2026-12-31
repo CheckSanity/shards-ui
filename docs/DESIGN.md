@@ -242,7 +242,7 @@ Weights 500 and 600 only (700 for keybind glyphs). Floor: 9px desktop, 11px hand
   a close or delete button takes `dangerHover` (Simple: danger; Old bronze: dull brick).
 - **Action buttons in a look with rims:** the bronze corners differ from button to button, the icons are a little greyer and darker at the edges.
 - **Friends:** 410 wide, tabs under the title with a 2 px `tabLine`, a count on Requests on `primary`. Tools 28 high: search, own status with its
-  dot. Groups (heading, count, chevron) fold. In the game: cards of 50 with a 34 px square in the class colour (18%) and the class's first letter,
+  dot. Groups (heading, count, chevron) fold. In the game: cards of 50 with the class's icon, 34 px (no class known, or one this version lacks: the game's icon),
   the character in the class colour, level and real name after it, dot and place under it; Whisper secondary, Invite `primary`. Everyone else:
   a line of 32, no plate: dot, name, game or last online on the right. Footer: BattleTag, ignore list, Add friend.
 - **Friends, Blizzard's own pages (groups, raid) and dialogs, reskinned:** section titles are text and a thin line, no plate; who is online has a `raised` plate, who is offline
@@ -385,6 +385,9 @@ input, always shown; a black shade behind the text area at 25% (50% while hoveri
 (guild green, group blue #66A6FF: party, raid and instance alike, whisper pink, emote orange...), softened: 88% colour + 12% light grey; tab labels in the full colour (70% opaque when not selected). Mentions and the
 news dot in `warning` amber; links in sand #E6D3A6. Tabs and the channel pill use the pill
 texture (Media/Textures/pill.tga, three-slice).
+
+Many tabs (`Chat/ChatTabs.lua`): the row shows whole tabs only, the open one always, and stops before the buttons on the right. The rest are behind
+an arrow (amber: one of them has news) that lists every tab. The Combat Log's tab is only in that list then, unless it is open.
 
 Top right, seen while hovering or typing: copy (right-click: channels), the eye, and the smile. The smile opens the emote
 picker (`Emotes/Picker.lua`), which holds what Blizzard's chat menu button did: tabs Emotes and Voice, below them Macros

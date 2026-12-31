@@ -6,7 +6,7 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 --   look      one look: a translucent panel with a soft shadow, always there,
 --             and a light dark layer behind the text (darker on hover)
 --   tabs      pills, the selected one lit, an amber dot when a hidden tab has news
--- Lines (ChatLines.lua), the input box (ChatInput.lua), copy and the
+-- The row when there are many tabs (ChatTabs.lua), lines (ChatLines.lua), the input box (ChatInput.lua), copy and the
 -- jump-to-latest pill (ChatCopy.lua) add to this module.
 -- Taint: only textures are hidden and our own frames added; Blizzard's chat
 -- functions are hooked after the fact (hooksecurefunc), never replaced, so
@@ -397,6 +397,7 @@ function M:StyleTab(frame)
   if text then
     text:SetFont(Theme.media.font, Theme:TextSize(11), "")
     text:SetShadowOffset(0, 0)
+    text:SetWordWrap(false)
   end
   local pill = M.CreatePill(tab, "BACKGROUND")
   -- around the text itself (Blizzard draws it off-centre in the tab), so the
@@ -422,7 +423,12 @@ function M:StyleTab(frame)
   -- Blizzard's resizes (new / renamed windows) end at our compact size
   hooksecurefunc(tab, "SetWidth", function(t) M:SizeTab(t) end)
   tab:HookScript("OnShow", function(t) M:SizeTab(t) end)
-  -- Blizzard fades tabs on its own timer; here they follow the panel
+  self:HoldAlpha(tab)
+  self:UpdateTab(tab)
+end
+
+-- Blizzard fades tabs on its own timer; here they follow the panel
+function M:HoldAlpha(tab)
   hooksecurefunc(tab, "SetAlpha", function(t, a)
     local want = M.tabAlpha or 1
     if not M.settingTabs and math.abs((a or 0) - want) > 0.01 then
@@ -431,7 +437,6 @@ function M:StyleTab(frame)
       M.settingTabs = false
     end
   end)
-  self:UpdateTab(tab)
 end
 
 -- which chat type colours a tab's label: tabs that show one kind of chat
@@ -447,8 +452,9 @@ end
 function M:UpdateTab(tab)
   local s = tab and tab.shards
   if not s then return end
-  local selected = (SELECTED_CHAT_FRAME == s.frame) or (GeneralDockManager and FCFDock_GetSelectedWindow
-    and FCFDock_GetSelectedWindow(GeneralDockManager) == s.frame)
+  -- (a tab picked from Blizzard's list of tabs leaves SELECTED_CHAT_FRAME as it was)
+  local front = s.frame.isDocked and GeneralDockManager and FCFDock_GetSelectedWindow(GeneralDockManager) or SELECTED_CHAT_FRAME
+  local selected = front == s.frame
   s.pill.selected = selected and true or false -- SizeTab draws it (selected, or news)
   if s.text then
     -- the colour of the tab's messages (guild green, group blue, whisper pink),
@@ -476,6 +482,8 @@ local PAD = 8       -- label to the pill's ends, each side
 local DOT = 5       -- the news dot
 local GAP = 3       -- label letters to the dot / count
 local END_PAD = 5   -- dot / count to the pill's round end
+local LABEL_MAX = 120 -- a longer name ends in dots
+local LABEL_SECRET = 70 -- a name the game keeps to itself (a friend's whisper tab): it can't be measured
 local COUNT_W = 6   -- room kept for a one-digit count (more digits widen the tab)
 
 local function isWhisperTab(frame)
@@ -492,7 +500,9 @@ function M:SizeTab(tab)
   local whisper = isWhisperTab(s.frame)
   -- the label: PAD from the pill's ends, but the pill never narrower
   -- than its height (its two round ends would overlap and draw wrong)
-  local tw = ns.Compat.Plain(s.text:GetStringWidth()) or 20
+  local natural = ns.Compat.Plain(s.text:GetUnboundedStringWidth())
+  local tw = math.min(natural or LABEL_SECRET, LABEL_MAX)
+  s.text:SetWidth(tw == natural and 0 or tw) -- 0: as wide as its letters (Blizzard cuts them to its own size)
   local pad = math.max(PAD, (PILL_H - tw) / 2)
   local half = tw / 2 -- from the label's centre: Blizzard's box is wider than its letters
 
@@ -537,8 +547,13 @@ function M:SizeTab(tab)
   -- mostly in the pad, so tabs stay close together)
   local room = GAP + math.max(whisper and COUNT_W or DOT, newsW) + END_PAD
   tab.shardsSizing = true
-  tab:SetWidth(math.max(22, 2 + pad + tw + math.max(pad, room)))
+  local width = math.max(22, 2 + pad + tw + math.max(pad, room))
+  tab:SetWidth(width)
   tab.shardsSizing = nil
+  if s.width ~= width or s.laidNews ~= news then
+    s.width, s.laidNews = width, news
+    self:Once("LayTabs")
+  end
 end
 
 -- M[method], once on the next frame, however often it is asked for
@@ -556,6 +571,7 @@ function M:CompactTabs()
   for frame in pairs(self.frames) do
     self:SizeTab(_G[frame:GetName() .. "Tab"])
   end
+  self:LayTabs()
 end
 
 function M:UpdateTabs()
@@ -663,7 +679,7 @@ end
 
 -- one step; true while something still moves
 function M:Tick(elapsed)
-  local typing = self:Typing()
+  local typing = self:Typing() or self:TabListOpen()
   local dockActive, moving = false, false
   for _, state in pairs(self.frames) do
     if state.frame:IsVisible() then
@@ -714,6 +730,7 @@ function M:Tick(elapsed)
       local tab = _G[frame:GetName() .. "Tab"]
       if tab and tab.shards then tab:SetAlpha(self.uiAlpha) end
     end
+    if self.moreTabs then self.moreTabs:SetAlpha(self.uiAlpha) end
     self.settingTabs = false
   end
   return self:UpdateButtons(elapsed) or moving
@@ -1118,15 +1135,10 @@ function M:OnEnable()
 
   -- tabs: selection and alerts
   if FCFTab_UpdateColors then hooksecurefunc("FCFTab_UpdateColors", function(tab) self:UpdateTab(tab) end) end
-  if FCFDock_UpdateTabs then hooksecurefunc("FCFDock_UpdateTabs", function() self:Once("CompactTabs") end) end
+  ns:SafeCall("Chat:tabRow", self.SetupTabs, self)
   if FCF_ResetTabWidths then hooksecurefunc("FCF_ResetTabWidths", function() self:Once("CompactTabs") end) end
   C_Timer.After(1, function() self:CompactTabs() end)
   if FCF_Tab_OnClick then hooksecurefunc("FCF_Tab_OnClick", function() self:Once("UpdateTabs") end) end
-  -- a tab picked by code (Group Mode on joining / leaving a group): the pill
-  -- and the input's channel follow, as for a click
-  if FCF_SelectDockFrame then
-    hooksecurefunc("FCF_SelectDockFrame", function() self:Once("TabPicked") end)
-  end
   if FCF_StartAlertFlash then hooksecurefunc("FCF_StartAlertFlash", function(f) self:SetTabAlert(f, true) end) end
   if FCF_StopAlertFlash then hooksecurefunc("FCF_StopAlertFlash", function(f) self:SetTabAlert(f, false) end) end
 

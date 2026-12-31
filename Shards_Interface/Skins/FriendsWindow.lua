@@ -77,7 +77,12 @@ local function friend(index)
     when = Plain(info.lastOnlineTime) or 0,
   }
   if playing then
-    line.name, line.class, line.className, line.level = g.characterName, g.classFilename, g.className, g.characterLevel
+    -- (someone in another version of the game can come without a class)
+    local class = g.classID and C_CreatureInfo.GetClassInfo(g.classID)
+    line.name, line.level = g.characterName, g.characterLevel
+    line.class = filled(g.classFilename) and g.classFilename or class and class.classFile
+    line.className = filled(g.className) and g.className or class and class.className
+    line.game, line.gameIcon = g.clientProgram, g.subIcon
     line.place = whereabouts(info)
   elseif g.isOnline then
     line.place = filled(g.richPresence) and g.richPresence or "Battle.net"
@@ -341,14 +346,18 @@ function V:NewLine(kind, parent)
     r.name:SetPoint("RIGHT", r.place, "LEFT", -10, 0)
     return r
   end
-  -- the class: its colour and first letter
+  -- the class's icon, or the game's when there is no class to show
   r.badge = CreateFrame("Frame", nil, r)
   r.badge:SetSize(SQUARE, SQUARE)
   r.badge:SetPoint("LEFT", 8, 0)
   r.badge.bg = r.badge:CreateTexture(nil, "ARTWORK")
   r.badge.bg:SetAllPoints()
-  r.badge.letter = Kit:Text(r.badge, "label", 14, "OVERLAY")
-  r.badge.letter:SetPoint("CENTER")
+  Theme:Paint(r.badge.bg, function(t) t:SetColorTexture(Theme:Color("raised")) end)
+  r.badge.class = r.badge:CreateTexture(nil, "ARTWORK", nil, 1)
+  r.badge.class:SetAllPoints()
+  r.badge.game = r.badge:CreateTexture(nil, "ARTWORK", nil, 1) -- (its own: the picture can come later)
+  r.badge.game:SetPoint("TOPLEFT", 3, -3)
+  r.badge.game:SetPoint("BOTTOMRIGHT", -3, 3)
   Theme:CreateShadow(r.badge, 1)
   ns.Look:Icon(r.badge, SQUARE)
 
@@ -369,9 +378,14 @@ function V:NewLine(kind, parent)
   return r
 end
 
-local function firstLetter(text)
-  text = Plain(text)
-  return type(text) == "string" and text:match("^[%z\1-\127\194-\244][\128-\191]*") or ""
+local function setBadge(badge, line)
+  local class = Plain(line.class)
+  local atlas = type(class) == "string" and GetClassAtlas(class:lower())
+  if atlas and not C_Texture.GetAtlasInfo(atlas) then atlas = nil end -- (a class this version doesn't have)
+  badge.class:SetShown(atlas and true or false)
+  badge.game:SetShown(not atlas)
+  if atlas then badge.class:SetAtlas(atlas)
+  else C_Texture.SetTitleIconTexture(badge.game, line.game or BNET_CLIENT_WOW, Enum.TitleIconVersion.Medium, line.gameIcon) end
 end
 
 local function setDot(r, state)
@@ -393,10 +407,7 @@ function V:FillCard(r, line)
   r.badge:SetShown(not request)
   if not request then
     left = 8 + SQUARE + 11
-    local cr, cg, cb = Theme:ClassColor(line.class)
-    r.badge.bg:SetColorTexture(cr, cg, cb, 0.18)
-    r.badge.letter:SetTextColor(cr, cg, cb)
-    r.badge.letter:SetText(firstLetter(line.className))
+    setBadge(r.badge, line)
     r.badge:SetAlpha(off and 0.5 or 1)
   end
   r.accept:SetShown(request); r.decline:SetShown(request)

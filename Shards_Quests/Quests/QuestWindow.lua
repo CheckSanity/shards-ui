@@ -77,9 +77,11 @@ function M:HideProgress() keepHidden(_G.QuestProgressScrollFrame) end
 
 -- a Blizzard footer button (Goodbye, Decline, Cancel, Continue) dressed as
 -- ours. The button and its click stay Blizzard's (closing runs untainted);
--- its label is ours: Blizzard's own text is put back in its gold font each
--- time the button is hovered, pressed or enabled, so it is hidden and ours
--- follows what Blizzard writes.
+-- its label is ours and follows what Blizzard writes. Blizzard's own text can't
+-- be made see-through: the game puts its gold font back, opacity and all, whenever
+-- the button is shown, hovered, pressed or enabled. It hangs from a frame that is
+-- never shown instead.
+local unseen
 local function footerButton(b, variant)
   if not b then return end
   if not b.shardsLabel then
@@ -93,11 +95,11 @@ local function footerButton(b, variant)
     if b.SetFormattedText then hooksecurefunc(b, "SetFormattedText", follow) end
     local blz = b:GetFontString()
     if blz then
-      -- the font it changes to when enabled, disabled or hovered brings its opacity back
-      local function unseen() blz:SetAlpha(0) end
-      unseen()
-      for _, call in ipairs({ "Enable", "Disable", "SetEnabled" }) do hooksecurefunc(b, call, unseen) end
-      for _, script in ipairs({ "OnShow", "OnEnter", "OnLeave", "OnMouseDown", "OnMouseUp" }) do b:HookScript(script, unseen) end
+      if not unseen then
+        unseen = CreateFrame("Frame")
+        unseen:Hide()
+      end
+      blz:SetParent(unseen)
     end
     b.text = label -- Kit paints this one
   end

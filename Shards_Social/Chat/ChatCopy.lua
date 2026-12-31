@@ -86,7 +86,7 @@ function M:CreateCopyWindow()
 end
 
 function M:OpenCopy()
-  local frame = SELECTED_CHAT_FRAME or _G.ChatFrame1
+  local frame = M.FrontFrame() or _G.ChatFrame1
   local f = self.copyFrame
   if f:IsShown() then f:Hide() return end
   f:ClearAllPoints()
@@ -193,6 +193,7 @@ function M:ApplyEmoteButton()
   local on = self.db.emoteButton ~= false
   b:SetShown(on)
   ns.EmotePicker.chatButton = on and b or nil
+  self:Once("LayTabs") -- the tabs take its room, or give it
 end
 
 -- the eye: chat always shown, or fading when idle (shared, Core/Fade.lua);

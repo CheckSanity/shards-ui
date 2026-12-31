@@ -9,6 +9,7 @@
 
 Emotes\Picker.lua
 Chat\Chat.lua
+Chat\ChatTabs.lua
 Chat\ChatLines.lua
 Chat\ChatInput.lua
 Chat\ChatCopy.lua

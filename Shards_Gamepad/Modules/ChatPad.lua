@@ -1128,6 +1128,18 @@ function M:UpdateButtons()
   for _, b in ipairs({ self.copyButton, self.pinButton }) do b:SetAlpha(0) end
 end
 
+-- the tabs' row: LB's sign before the first tab, RB's after the last, none of the mouse's buttons
+function M:TabEnds() return 20, 22 end
+local layTabs = M.LayTabs
+function M:LayTabs()
+  if not layTabs(self) then return end
+  local dock = GeneralDockManager
+  dock.RightTabHint:ClearAllPoints()
+  if self.moreTabs:IsShown() then dock.RightTabHint:SetPoint("LEFT", self.moreTabs, "RIGHT", 1, 0)
+  else dock.RightTabHint:SetPoint("BOTTOMLEFT", dock.scrollFrame, "BOTTOMRIGHT", 1, 1) end
+  return true
+end
+
 -- the bigger text while writing
 local applyFonts = M.ApplyFonts
 function M:ApplyFonts()
