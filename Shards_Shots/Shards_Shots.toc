@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cffe6b450Shards|r UI · Screenshots (dev)
 ## Notes: Scenes for the store's screenshots: /shots. Not part of a release.
-## Version: 0.3.1
+## Version: 0.3.2
 ## IconTexture: Interface\AddOns\Shards\Media\Textures\logo
 ## Dependencies: Shards
 ## SavedVariables: ShardsShotsDB

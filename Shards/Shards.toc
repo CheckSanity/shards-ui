@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cffe6b450Shards|r UI
 ## Notes: All-in-one UI with gamepad support. Features come in packs (Shards_*), loaded only when used.
-## Version: 0.3.1
+## Version: 0.3.2
 ## IconTexture: Interface\AddOns\Shards\Media\Textures\logo
 ## X-Website: https://github.com/CheckSanity/shards-ui
 ## X-License: PolyForm Noncommercial 1.0.0 (LICENSE.md)

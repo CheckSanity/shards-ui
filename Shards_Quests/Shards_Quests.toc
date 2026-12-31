@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cffe6b450Shards|r UI · Quests
 ## Notes: Quest windows, the quest tracker and the world map's quest panel. Loaded by Shards UI when one is on.
-## Version: 0.3.1
+## Version: 0.3.2
 ## IconTexture: Interface\AddOns\Shards\Media\Textures\logo
 ## Dependencies: Shards
 ## LoadOnDemand: 1
