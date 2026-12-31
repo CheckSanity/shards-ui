@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cffe6b450Shards|r UI · Frames
 ## Notes: Unit frames, cast bars and your buffs. Loaded by Shards UI when one is on.
-## Version: 0.3.0
+## Version: 0.3.1
 ## IconTexture: Interface\AddOns\Shards\Media\Textures\logo
 ## Dependencies: Shards
 ## LoadOnDemand: 1

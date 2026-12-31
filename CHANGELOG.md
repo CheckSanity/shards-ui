@@ -5,6 +5,8 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+## 0.3.1 (2026-12-31)
+
 ### Changed
 - Friends window: a friend in the game has their class's icon; the grey square of someone in another version of the game is now that game's icon
 - The professions window is narrower: the side with the recipe and its reagents had too much empty room. "Add to queue" is now "Queue"
