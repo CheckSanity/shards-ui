@@ -5,6 +5,9 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ## Unreleased
 
+### Added
+- Professions: works with the addon ForeverRecipes. With it on, the top of a profession's page has "Shards" and "ForeverRecipes": the second shows that addon's page inside our window, with the recipes you have yet to learn, where to get them, and what each craft costs and earns. Your choice is remembered. Mouse and keyboard only for now
+
 ## 0.3.2 (2026-12-31)
 
 ### Fixed

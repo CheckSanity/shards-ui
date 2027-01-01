@@ -21,6 +21,8 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 --               character, Auction House); count, Queue, Create all, Create
 --   Queue tab   the queue across professions and its shopping list; Create next
 --   footer      skill bar, rank, the queue's state, Shopping list
+--   theirs      with the addon ForeverRecipes on: Blizzard's own page, which that
+--               addon builds on, in place of our list (M:ShowTheirs)
 --
 -- Crafting is the game's own call (C_TradeSkillUI.CraftRecipe) from our click.
 -- Data and the saved recipes: ProfessionsData.lua. The merchant strip and the
@@ -228,6 +230,11 @@ function M:Build(tf)
   ui.sub = Kit:Text(ui, "muted")
   ui.sub:SetPoint("LEFT", ui.title, "RIGHT", 6, 0)
   ui.close = Skin:OwnClose(tf, ui, -4, -4)
+  -- whose recipe page, while an addon that builds on Blizzard's is on
+  ui.theirs = tabButton(ui, "ForeverRecipes", function() M:WantTheirs(true) end)
+  ui.theirs:SetPoint("TOPRIGHT", -36, -1)
+  ui.ours = tabButton(ui, "Shards", function() M:WantTheirs(false) end)
+  ui.ours:SetPoint("RIGHT", ui.theirs, "LEFT")
   local tline = Kit:Divider(ui)
   tline:SetPoint("TOPLEFT", 0, -TITLE_H); tline:SetPoint("TOPRIGHT", 0, -TITLE_H)
 
@@ -289,6 +296,7 @@ function M:Build(tf)
   ft.tier:SetPoint("LEFT", ft.bar, "RIGHT", 12, 0)
   ft.list = Kit:Button(ft, "Shopping list", "secondary", function()
     M.tab = "queue"
+    M.wantTheirs = false -- (the queue is on our page)
     if M.view == "all" then M.view = D:Current() and "prof" or "all" end
     M:Refresh()
   end)
@@ -1295,10 +1303,15 @@ function M:Refresh()
   end
   self:PlaceBody(bn:IsShown())
 
+  local hasTheirs = self.view == "prof" and self:HasTheirs()
+  local theirs = self:ShowTheirs(hasTheirs and self.wantTheirs and self.blizzPage:IsShown())
+  if theirs then self.view = "prof" end -- (a fight can keep it up)
   self:FillRail(cur)
   local all = self.view == "all"
   self.overview:SetShown(all)
-  self.prof:SetShown(not all)
+  self.prof:SetShown(not all and not theirs)
+  ui.theirs:SetShown(hasTheirs); ui.ours:SetShown(hasTheirs)
+  ui.theirs:Paint(theirs); ui.ours:Paint(not theirs)
 
   local ft = ui.footer
   local missing, total = D:Missing(), 0
@@ -1319,8 +1332,9 @@ function M:Refresh()
     return
   end
 
-  ui.title:SetText(cur.name or "")
-  ui.sub:SetText("· " .. tierOf(cur.max))
+  ui.title:SetText(cur and cur.name or "")
+  ui.sub:SetText(cur and ("· " .. tierOf(cur.max)) or "")
+  if theirs then ft.name:Hide(); ft.bar:Hide(); ft.tier:Hide() return end -- their page has the skill bar
   ft.name:SetText(cur.name or ""); ft.name:Show()
   ft.bar:Set(cur.rank, cur.max); ft.bar:Show()
   local note = tierOf(cur.max)
@@ -1346,7 +1360,7 @@ end
 
 -- a cooldown started or ended: the rows you see and the recipe beside them
 function M:RefreshCooldowns()
-  if not (self.ui and self.ui:IsVisible()) or self.view ~= "prof" then return end
+  if not (self.ui and self.ui:IsVisible()) or self.view ~= "prof" or self.theirs then return end
   self:FillList()
   if self.tab == "recipe" then self:FillRecipe(self:Selected(), D:Current()) else self:FillQueue(D:Current()) end
 end
@@ -1394,11 +1408,103 @@ end
 -- own code, so it stays. deaf(frame): no mouse for it and all in it.
 function M:HidePart(child, keep, deaf)
   if keep then
-    child:HookScript("OnShow", function(self) self:SetAlpha(0); deaf(self) end)
+    child:HookScript("OnShow", function(self)
+      if M.theirs and self == M.blizzPage then return end
+      self:SetAlpha(0); deaf(self)
+    end)
   elseif not child:IsProtected() then
     child:Hide()
     child:HookScript("OnShow", function(self) self:Hide() end)
   end
+end
+
+--------------------------------------------------------------------------
+-- Blizzard's recipe page in our window, for an addon that builds on it
+--------------------------------------------------------------------------
+
+-- ForeverRecipes (missing recipes, where they come from, cost and profit) hangs its
+-- parts on Blizzard's page and keeps its data to itself, so its page is shown as it
+-- is: lifted over our body, its mouse back. Nothing of that addon is called or copied.
+local PAGE_W, PAGE_H = 673, 594 -- Blizzard's window
+local PAGE_WIDER = 210          -- that addon's own "expanded window"
+local PAGE_TOP = 21             -- the page's empty stretch for Blizzard's title row
+
+local heard = setmetatable({}, { __mode = "k" }) -- [frame] = the mouse it had before deaf()
+
+local function remember(f)
+  local click, motion, wheel = f:IsMouseClickEnabled(), f:IsMouseMotionEnabled(), f:IsMouseWheelEnabled()
+  if click or motion or wheel then heard[f] = { click = click, motion = motion, wheel = wheel } end
+end
+
+local function hearAgain(f)
+  local was = heard[f]
+  if was then
+    heard[f] = nil
+    f:SetMouseClickEnabled(was.click)
+    f:SetMouseMotionEnabled(was.motion)
+    f:EnableMouseWheel(was.wheel)
+  end
+  for _, c in ipairs({ f:GetChildren() }) do hearAgain(c) end
+end
+
+function M:HasTheirs()
+  return self.blizzPage ~= nil and ns.Compat.IsAddOnLoaded("ForeverRecipes")
+end
+
+-- a click on "Shards" / "ForeverRecipes": kept for the next time
+function M:WantTheirs(on)
+  self.wantTheirs = on
+  ns:GetModule("Professions").db.foreverRecipes = on
+  local cur = D:Current()
+  if on and cur and not self.blizzPage:IsShown() then D:Open(cur.line) end -- Blizzard is on its overview
+  self:Refresh()
+end
+
+-- returns whether it is up (in a fight a protected page stays as it is)
+function M:ShowTheirs(on)
+  on = on and true or false
+  local page, tf = self.blizzPage, _G.ProfessionsFrame
+  if not page or (not on and not self.theirs) then return false end
+  if InCombatLockdown() and (page:IsProtected() or tf:IsProtected()) then
+    if on ~= (self.theirs or false) and not self.theirsLater then
+      self.theirsLater = true
+      ns:RunAfterCombat(function() M.theirsLater = nil; M:Refresh() end)
+    end
+    return self.theirs or false
+  end
+  local switched = on ~= (self.theirs or false)
+  self.theirs = on
+  if not on then
+    page:SetScale(1)
+    page:ClearAllPoints()
+    page:SetAllPoints(tf)
+    page:SetFrameLevel(self.pageLevel)
+    page:SetAlpha(0)
+    self.deafPages()
+    self.setWidth(S[1])
+    return false
+  end
+  if switched then
+    self.pageLevel = page:GetFrameLevel()
+    page:SetFrameLevel(self.ui:GetFrameLevel() + 40)
+    page:SetAlpha(1)
+    hearAgain(page)
+    if page.TutorialButton then -- it stands over our title row
+      page.TutorialButton:SetAlpha(0)
+      page.TutorialButton:EnableMouse(false)
+    end
+    self.setWidth(RAIL_W + PAGE_W)
+  end
+  -- the room between the title row (or the merchant banner) and the footer
+  local db = _G.ForeverRecipesDB
+  local w = PAGE_W + (type(db) == "table" and db.expandedWindow == true and PAGE_WIDER or 0)
+  local h = self.windowH - self.ui.body.y - FOOT_H + PAGE_TOP
+  local scale = math.min(1, h / PAGE_H)
+  page:SetScale(scale)
+  page:ClearAllPoints()
+  page:SetPoint("TOP", self.ui.body, "TOP", RAIL_W / 2 / scale, PAGE_TOP / scale)
+  page:SetSize(w, h / scale)
+  return true
 end
 
 function M:BuildSkin()
@@ -1406,6 +1512,7 @@ function M:BuildSkin()
   if not tf then return false end
   local theirs = { tf:GetChildren() }
   Skin:Window(tf, { titleHeight = TITLE_H })
+  M.blizzPage = tf.CraftingPage
   -- protected frames can't be touched in combat (skill-ups fire SKILL_LINES_CHANGED
   -- mid-fight): skip them and go over the pages again once combat ends
   local deafLater
@@ -1417,6 +1524,7 @@ function M:BuildSkin()
       end
       return
     end
+    remember(f)
     if f.EnableMouse then pcall(f.EnableMouse, f, false) end
     if f.EnableMouseWheel then pcall(f.EnableMouseWheel, f, false) end
     for _, c in ipairs({ f:GetChildren() }) do deaf(c) end
@@ -1435,7 +1543,9 @@ function M:BuildSkin()
     end
   end
   M.deafPages = function()
-    for f in pairs(keepState) do if type(f) == "table" and f.GetChildren then deaf(f) end end
+    for f in pairs(keepState) do
+      if type(f) == "table" and f.GetChildren and not (M.theirs and f == M.blizzPage) then deaf(f) end
+    end
   end
   for _, region in ipairs({ tf:GetRegions() }) do
     if region:IsObjectType("FontString") then region:SetAlpha(0) end
@@ -1445,6 +1555,8 @@ function M:BuildSkin()
   -- a large UI scale leaves a low screen: the window row starts 100 px down (Core/Windows.lua)
   local size = { S[1], math.min(S[2], math.max(560, math.floor(UIParent:GetHeight() - 110))) }
   tf:SetSize(size[1], size[2])
+  M.windowH = size[2]
+  M.setWidth = function(w) size[1] = w; tf:SetSize(w, size[2]) end
   local function keep(self)
     if self.skinSizing then return end
     local w, h = self:GetSize()
@@ -1458,6 +1570,9 @@ function M:BuildSkin()
   Skin:InRow(tf, "menu") -- docs/WINDOWS.md
 
   M:Build(tf)
+  M.wantTheirs = ns:GetModule("Professions").db.foreverRecipes
+  -- that addon widens the window itself: its page follows
+  M.ui:HookScript("OnSizeChanged", function() if M.theirs then M:Soon() end end)
 
   local ev = CreateFrame("Frame")
   for _, e in ipairs({ "TRADE_SKILL_SHOW", "TRADE_SKILL_CLOSE", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED",
@@ -1483,6 +1598,7 @@ function M:BuildSkin()
   D:Watch(function() if tf:IsShown() then M:Soon() end end)
   tf:HookScript("OnShow", function()
     M.flash = nil
+    M.wantTheirs = ns:GetModule("Professions").db.foreverRecipes
     M.view = D:Current() and "prof" or "all"
     ns:SafeCall("Professions:read", M.Read, M)
     ns:SafeCall("Professions:refresh", M.Refresh, M)
@@ -1521,6 +1637,7 @@ end
 --------------------------------------------------------------------------
 
 local Professions = ns:NewModule("Professions", {
+  defaults = { foreverRecipes = false }, -- which recipe page was up last (M:WantTheirs)
   settings = {
     { section = "Shopping", pad = "follow", desc = "The queue's shopping list, where you buy reagents." },
     { key = "merchantStrip", type = "toggle", default = true, label = "At merchants",
