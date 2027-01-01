@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: |cffe6b450Shards|r UI · Gamepad
 ## Notes: Everything Shards does with a gamepad. Loaded by Shards UI when the game's Gamepad UI is on.
-## Version: 0.3.2
+## Version: 0.3.3
 ## IconTexture: Interface\AddOns\Shards\Media\Textures\logo
 ## Dependencies: Shards
 ## LoadOnDemand: 1
