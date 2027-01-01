@@ -6,7 +6,14 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 ## Unreleased
 
 ### Added
-- Professions: works with the addon ForeverRecipes. With it on, the top of a profession's page has "Shards" and "ForeverRecipes": the second shows that addon's page inside our window, with the recipes you have yet to learn, where to get them, and what each craft costs and earns. Your choice is remembered. Mouse and keyboard only for now
+- Professions, spellbook, trainer, character and inspect: an icon beside the close button switches between our window and Blizzard's, and back. Addons that build on Blizzard's window, like ForeverRecipes, work there as usual. A window always opens as ours. Mouse and keyboard only
+
+### Changed
+- Books and letters: the text starts level with the title and uses the full width of the window; on a monitor it is a step larger, like in our other windows
+
+### Fixed
+- Books and letters with a gamepad: the page arrows are in the title row by the page number, no longer yellow ones over the line under it, and gone when there is only one page. D-pad left / right turns the page, up / down scrolls a long one, and the key hints are ours
+- Books and letters: pages that fill the whole window are no longer cut off on the right
 
 ## 0.3.2 (2026-12-31)
 

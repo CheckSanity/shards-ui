@@ -171,14 +171,9 @@ local function setup(f)
   ns.Pad:Attach(f, { drive = "blizzard", hints = hints, keys = keys })
 
   -- the right stick's big glyph on the scroll thumb: the hint bar says it
-  local mine = {}
   for _, box in ipairs({ list or false, pane or false }) do
     local track2 = box and box.ScrollBar and box.ScrollBar.Track
-    if track2 and track2.Thumb then mine[track2.Thumb] = true end
-  end
-  local stick = _G.GamepadScrollBarHint
-  if stick and stick.SetOwner and stick.Texture then
-    hooksecurefunc(stick, "SetOwner", function(s, owner) s.Texture:SetAlpha(mine[owner] and 0 or 1) end)
+    ns.Pad:NoStickGlyph(track2 and track2.Thumb)
   end
 
   if panel then ns.TalentsSkin:PadWords(panel, canAdd, canRemove) end

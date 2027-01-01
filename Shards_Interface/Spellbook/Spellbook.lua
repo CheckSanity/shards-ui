@@ -879,6 +879,7 @@ function M:Refresh()
 end
 
 function M:Open()
+  if self.cover and not self.cover.stock then self.cover:Lay() end -- what its pages made since
   self:Raise()
   if InCombatLockdown() then
     -- the rows already on screen still cast; the rest after the fight
@@ -943,6 +944,40 @@ function M:HidePage(child)
   child:HookScript("OnShow", hideAway)
 end
 
+-- The switch in the title row (Core/Cover.lua). The title row stays ours either way: the
+-- talents share the window. Blizzard's pages are never hidden then, only unseen and without
+-- the mouse: shown by our code they would be tainted and their spells blocked.
+function M:Switched(stock)
+  local ui, c = self.ui, self.cover
+  local f, mm = ui.frame, ui.frame.MaximizeMinimizeButton
+  ui:SetShown(not stock)
+  if stock then c:Lift() else c:Lay() end
+  -- its maximize control is back beside the cross with its book
+  mm:SetAlpha(stock and 1 or 0)
+  mm.MaximizeButton:EnableMouse(stock)
+  mm.MinimizeButton:EnableMouse(stock)
+  c.swap:SetPoint("RIGHT", f.CloseButton, "LEFT", stock and -28 or -2, 0)
+  c.swap.title = stock and "Shards spellbook" or "Blizzard's spellbook"
+  if stock then
+    self.fitting = true
+    f:UpdateSize()
+    self.fitting = nil
+  else
+    self.fitSince = nil
+    self:Fit()
+  end
+end
+
+function M:BuildSwitch(f, book)
+  local c = ns.Cover:New({ frame = f, root = book, ui = self.ui, apply = function(stock) M:Switched(stock) end })
+  self.cover = c
+  c.swap = c:Icon(book, nil, function() c:SetStock(not c.stock) end)
+  c.swap:SetFrameLevel(f.CloseButton:GetFrameLevel())
+  c.own[c.swap] = true
+  c:SetStock(false)
+  book:HookScript("OnShow", function() C_Timer.After(0, function() c:Lay() end) end)
+end
+
 local function stripBook(book, ui)
   Skin:Strip(book)
   for _, child in ipairs({ book:GetChildren() }) do
@@ -958,7 +993,7 @@ end
 
 function M:Fit()
   local ui = self.ui
-  if not ui or self.fitting then return end
+  if not ui or self.fitting or (self.cover and self.cover.stock) then return end
   local f, book = ui.frame, ui.book
   if not (f:IsShown() and book:IsShown()) then return end
   local w = self:Width()
@@ -1040,7 +1075,7 @@ function M:BuildSkin()
   -- buttons tainted, blocked on every bar in combat. Blizzard's own areas
   -- stay ("centerOrLeft", auto-minimized beside other panels).
   M:Build(f, book)
-  stripBook(book, M.ui)
+  if ns.Cover:Enabled() then M:BuildSwitch(f, book) else stripBook(book, M.ui) end
   hookFit(f, book)
   M:Fit()
 

@@ -33,8 +33,10 @@ Windows.closes = {
 }
 
 -- a window's width in UIParent's units
+-- (shardsRowView: a view of ours over a window that keeps its own size)
 local function widthOf(f)
-  local w = f:GetWidth() or 0
+  local view = f.shardsRowView
+  local w = (view and view:IsShown() and view or f):GetWidth() or 0
   local s = UIParent:GetEffectiveScale()
   return s > 0 and w * f:GetEffectiveScale() / s or w
 end

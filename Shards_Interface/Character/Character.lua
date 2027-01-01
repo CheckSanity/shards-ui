@@ -1530,7 +1530,13 @@ function M:Build(cf)
   ui.title:SetPoint("LEFT", ui, "TOPLEFT", RAIL_W + 14, -TITLE_H / 2)
   ui.title:SetText(CHARACTER or "Character")
   -- Blizzard's own close (Skin:OwnClose): closing in combat stays untainted
-  ui.close = Skin:OwnClose(cf, ui, -4, -4)
+  if ns.Cover:Enabled() then -- with a switch to Blizzard's (Core/Cover.lua)
+    self.cover = ns.Cover:New({ frame = cf, ui = ui, apply = function(stock) M:Switched(stock) end })
+    ui.close = self.cover:Close()
+    self.cover:Icons()
+  else
+    ui.close = Skin:OwnClose(cf, ui, -4, -4)
+  end
   self:BuildHeader(ui)
   -- the Character tab's content; the other tabs get bodies of their own
   local body = CreateFrame("Frame", nil, ui)
@@ -1609,18 +1615,30 @@ function M:Refresh()
   end
 end
 
+-- the switch in the title row: Blizzard's window, or ours on the tab Blizzard's is on
+function M:Switched(stock)
+  if stock then
+    self:ReturnSlots()
+    self:Deactivate()
+  else
+    self:SetMode(self.mode or "char")
+  end
+end
+
 -- switch our window to a tab (Blizzard's tab frames call this as they show)
 function M:SetMode(mode)
   if not mode then return end
   self:ReturnSlots() -- before Cover / Uncover read their mouse; lent again next frame if still targeting
   local cf = _G.CharacterFrame
-  if not (cf and cf:IsShown()) then self.mode = mode; return end
+  if not (cf and cf:IsShown()) or (self.cover and self.cover.stock) then self.mode = mode; return end
   if not self:Supports(mode) then
     -- Blizzard's own page (pet, or statistics without the API): step aside
     self.mode = mode
     self:Deactivate()
+    if self.cover then self.cover:PlaceClose(true) end
     return
   end
+  if self.cover then self.cover:PlaceClose(false) end
   local changed = self.mode ~= mode
   self.mode = mode
   for key, body in pairs(self.ui.bodies) do body:SetShown(key == mode) end
@@ -1651,7 +1669,7 @@ local function coverTargets()
   local cf = _G.CharacterFrame
   local list, seen = {}, {}
   local function add(f)
-    if f and not seen[f] and f ~= M.ui and f ~= cf.skinHandle and f ~= (M.ui and M.ui.close) and f.SetAlpha then
+    if f and not seen[f] and f ~= M.ui and f ~= cf.skinHandle and f ~= (M.ui and M.ui.close) and not (M.cover and M.cover.own[f]) and f.SetAlpha then
       seen[f] = true
       table.insert(list, f)
     end

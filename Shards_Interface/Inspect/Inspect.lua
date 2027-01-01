@@ -633,7 +633,13 @@ function V:Build(frame)
   self:BuildRail(ui)
   ui.title = Kit:Text(ui, "title")
   ui.title:SetPoint("LEFT", ui, "TOPLEFT", SIZE.RAIL_W + 14, -SIZE.TITLE_H / 2)
-  ui.close = Skin:OwnClose(frame, ui, -4, -4) -- Blizzard's own: closes untainted
+  if ns.Cover:Enabled() then -- with a switch to Blizzard's (Core/Cover.lua)
+    self.cover = ns.Cover:New({ frame = frame, ui = ui, apply = function(stock) V:Switched(stock) end })
+    ui.close = self.cover:Close()
+    self.cover:Icons()
+  else
+    ui.close = Skin:OwnClose(frame, ui, -4, -4) -- Blizzard's own: closes untainted
+  end
   self:BuildHeader(ui)
 
   local body = CreateFrame("Frame", nil, ui)
@@ -681,7 +687,7 @@ function V:CoverTargets()
   local frame, ui = win(), self.ui
   local list = {}
   for _, c in ipairs({ frame:GetChildren() }) do
-    if c ~= ui and c ~= ui.close then list[#list + 1] = c end
+    if c ~= ui and c ~= ui.close and not (self.cover and self.cover.own[c]) then list[#list + 1] = c end
   end
   for _, r in ipairs({ frame:GetRegions() }) do list[#list + 1] = r end
   list[#list + 1] = _G.InspectModelFrame
@@ -733,8 +739,22 @@ function V:SetMode(mode)
   self:Refresh()
 end
 
+-- the switch in the title row
+function V:Switched(stock)
+  self.ui:SetShown(not stock)
+  if stock then
+    GameTooltip:Hide()
+    self:Uncover()
+    win():SetSize(self.theirs[1], self.theirs[2])
+  else
+    self.width = nil -- ours again at the next FitWidth
+    if win():IsShown() then self:Shown() end
+  end
+end
+
 -- the window opened, or another player came into it
 function V:Shown()
+  if self.cover and self.cover.stock then return end
   local unit = self:Unit()
   if not unit then return end
   self.selected, self.talents = nil, nil
@@ -779,6 +799,7 @@ end
 
 function V:Start()
   local frame = win()
+  self.theirs = { frame:GetSize() }
   self:Build(frame)
   self:FitWidth()
   self:Watch()

@@ -9,11 +9,18 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 -- re-anchors the page per material on ITEM_TEXT_READY: our fonts go back on
 -- after its OnEvent (HookScript runs after), anchors are pinned. Looks only:
 -- no item-text calls, the page buttons keep Blizzard's own handlers.
+-- With a gamepad: Shards_Gamepad/Modules/ItemTextPad.lua.
 
 local Theme, Kit, Skin = ns.Theme, ns.Kit, ns.Skin
 local Skins = ns:GetModule("Skins") -- Blizzard Windows (Skins.lua): registers these when enabled
 local hide = Skin.Hide
 
+local B = {} -- the steps the gamepad's side does differently
+ns.ItemTextSkin = B
+
+-- the page in the window: text level with the title, the full width up to the scroll bar
+-- (Blizzard's widest page, 301, fits its 338 window)
+local LEFT, RIGHT = Skin.PAD, 22
 
 -- the page's text types: weight, size, colour token
 local TAGS = {
@@ -27,7 +34,7 @@ local function paintPage(page)
   for tag, spec in pairs(TAGS) do
     local path = Theme:Font(spec[1])
     -- reading font "Blizzard": theirs stays (only the colour changes)
-    if path then pcall(page.SetFont, page, tag, path, spec[2], "") end
+    if path then pcall(page.SetFont, page, tag, path, Theme:TextSize(spec[2]), "") end
     pcall(page.SetTextColor, page, tag, Theme:Color(spec[3]))
     pcall(page.SetShadowColor, page, tag, 0, 0, 0, 0.6)
     pcall(page.SetShadowOffset, page, tag, 1, -1)
@@ -45,6 +52,27 @@ local function arrow(b, rotation)
   end
   Kit:DressSquare(b, "chevron")
   if b.icon and b.icon.SetRotation then b.icon:SetRotation(rotation) end
+end
+
+-- the page buttons, and where the right one goes
+function B:Pager(_, close)
+  return _G.ItemTextPrevPageButton, _G.ItemTextNextPageButton, close and { "RIGHT", close, "LEFT", -6, 0 }
+end
+
+function B:Dressed() end -- the window is dressed
+function B:PageShown() end -- a new text or page is up
+
+-- Blizzard insets the text and sets its width per material, before it measures the page
+local function fitPage(f, page)
+  Skin:Pin(page, { "TOPLEFT", page:GetParent(), "TOPLEFT", 0, 0 })
+  local function fit(p)
+    if p.skinFitting then return end
+    p.skinFitting = true
+    p:SetWidth(f:GetWidth() - LEFT - RIGHT)
+    p.skinFitting = nil
+  end
+  fit(page)
+  hooksecurefunc(page, "SetWidth", fit)
 end
 
 Skins:AddSkin("itemText", "Books and letters", function()
@@ -65,19 +93,21 @@ Skins:AddSkin("itemText", "Books and letters", function()
   local scroll = _G.ItemTextScrollFrame
   if scroll then
     Skin:Strip(scroll)
-    Skin:Pin(scroll, { "TOPLEFT", f, "TOPLEFT", Skin.PAD + 4, -(th + 12) },
-      { "BOTTOMRIGHT", f, "BOTTOMRIGHT", -(Skin.PAD + 14), 12 })
+    Skin:Pin(scroll, { "TOPLEFT", f, "TOPLEFT", LEFT, -(th + 12) },
+      { "BOTTOMRIGHT", f, "BOTTOMRIGHT", -RIGHT, 12 })
     Skin:ScrollBar(scroll.ScrollBar or _G.ItemTextScrollFrameScrollBar)
   end
   local page = _G.ItemTextPageText
   if page then
+    fitPage(f, page)
     Theme:Paint(page, function(p) ns:SafeCall("Skin:itemText", paintPage, p) end)
   end
 
   -- paging in the title row, left of the close button: < page 2 >
   local title = f.TitleContainer and f.TitleContainer.TitleText or _G.ItemTextFrameTitleText
   local close = f.CloseButton or _G.ItemTextFrameCloseButton
-  local prev, nxt, count = _G.ItemTextPrevPageButton, _G.ItemTextNextPageButton, _G.ItemTextCurrentPage
+  local count = _G.ItemTextCurrentPage
+  local prev, nxt, right = B:Pager(f, close)
   arrow(prev, -math.pi / 2)
   arrow(nxt, math.pi / 2)
   if count then
@@ -85,7 +115,7 @@ Skins:AddSkin("itemText", "Books and letters", function()
     count:SetWidth(0) -- Blizzard's is 192 wide: sized to its text instead
     count:SetJustifyH("CENTER")
   end
-  if close and nxt then Skin:Pin(nxt, { "RIGHT", close, "LEFT", -6, 0 }) end
+  if right and nxt then Skin:Pin(nxt, right) end
   if nxt and count then Skin:Pin(count, { "RIGHT", nxt, "LEFT", -6, 0 }) end
   if count and prev then Skin:Pin(prev, { "RIGHT", count, "LEFT", -6, 0 }) end
   if title then
@@ -124,6 +154,8 @@ Skins:AddSkin("itemText", "Books and letters", function()
         "ItemTextMaterialBotLeft", "ItemTextMaterialBotRight" }) do
         hide(_G[name])
       end
+      B:PageShown()
     end
   end)
+  B:Dressed(f)
 end)

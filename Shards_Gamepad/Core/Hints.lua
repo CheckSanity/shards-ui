@@ -151,6 +151,18 @@ function Pad:Glyph(parent, key, size)
   return g
 end
 
+-- Blizzard's big right stick glyph on a scroll thumb: not on this one
+local bareThumbs
+function Pad:NoStickGlyph(thumb)
+  local stick = _G.GamepadScrollBarHint
+  if not (thumb and stick and stick.SetOwner and stick.Texture) then return end
+  if not bareThumbs then
+    bareThumbs = {}
+    hooksecurefunc(stick, "SetOwner", function(s, owner) s.Texture:SetAlpha(bareThumbs[owner] and 0 or 1) end)
+  end
+  bareThumbs[thumb] = true
+end
+
 local bar, sigShown
 
 -- the bar for the window in focus (nil: none), up to date. Hints.holding: a held key's bar is filling

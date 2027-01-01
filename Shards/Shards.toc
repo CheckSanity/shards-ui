@@ -42,6 +42,7 @@ Core\Modules.lua
 Core\Context.lua
 Core\Movers.lua
 Core\Windows.lua
+Core\Cover.lua
 Core\EditMode.lua
 Core\Gamepad.lua
 Core\Screen.lua

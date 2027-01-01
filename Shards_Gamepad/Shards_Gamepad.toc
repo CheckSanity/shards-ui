@@ -41,6 +41,7 @@ Modules\ItemTipPad.lua
 Modules\GameMenuPad.lua
 Modules\TalentsPad.lua
 Modules\LegacyPad.lua
+Modules\ItemTextPad.lua
 Modules\SpellbookPad.lua
 Modules\TrainerPad.lua
 Modules\ProfessionsPad.lua

@@ -564,7 +564,12 @@ end
 
 function M:Build(tf)
   local ui = CreateFrame("Frame", nil, tf)
-  ui:SetAllPoints()
+  if self.ownSize then -- over a Blizzard window that keeps its own size (M:BuildOver)
+    ui:SetPoint("TOPLEFT")
+    ui:SetSize(self.ownSize[1], self.ownSize[2])
+  else
+    ui:SetAllPoints()
+  end
   ui:SetFrameLevel(tf:GetFrameLevel() + 40) -- over everything of Blizzard's in the window
   ui:EnableMouse(true) -- Blizzard's invisible widgets below never get a click
   self.ui = ui
@@ -584,7 +589,7 @@ function M:Build(tf)
   ui.sub = Kit:Text(ui, "muted")
   ui.sub:SetPoint("LEFT", ui.title, "RIGHT", 6, 0)
   -- Blizzard's own close (Skin:OwnClose): closing in combat stays untainted
-  ui.close = Skin:OwnClose(tf, ui, -4, -4)
+  if not self.ownSize then ui.close = Skin:OwnClose(tf, ui, -4, -4) end
 
   -- skill bar (profession trainers)
   local sk = CreateFrame("Frame", nil, ui)
@@ -1054,7 +1059,7 @@ end
 
 function M:Refresh()
   local ui = self.ui
-  if not ui or not ui:GetParent():IsShown() then return end
+  if not ui or not ui:GetParent():IsShown() or self:Stock() then return end
   self:Collect()
 
   -- title and skill bar
@@ -1170,7 +1175,7 @@ function M:Blank()
   if self.ui then self.ui:SetAlpha(0) end
   if self.petTrain then self.petTrain:SetAlpha(0) end
   local tf = self.ui and self.ui:GetParent()
-  if tf then for _, w in ipairs({ tf.ScrollBox, tf.ScrollBar }) do w:SetAlpha(0) end end
+  if tf and not self:Stock() then for _, w in ipairs({ tf.ScrollBox, tf.ScrollBar }) do w:SetAlpha(0) end end
 end
 
 --------------------------------------------------------------------------
@@ -1333,6 +1338,7 @@ function M:ShowPetList(on)
   local box, bar = tf.ScrollBox, tf.ScrollBar
   if not box then return end
   on = on and true or false
+  local was = self.petList
   self.petList = on
   self.list:SetShown(not on)
   ui.toolbar:SetShown(not on)
@@ -1349,7 +1355,7 @@ function M:ShowPetList(on)
     box:SetAlpha(ui:GetAlpha()) -- with our window (blank while a new list loads)
     box:Show()
     if bar then hear(bar); bar:SetAlpha(ui:GetAlpha()); bar:Show() end
-  else
+  elseif was then
     box:Hide()
     if bar then bar:Hide() end
   end
@@ -1397,6 +1403,8 @@ function M:ShowTrain(pet, can, sel)
     ui.train:Show()
     ui.train:SetEnabled(can and true or false)
   end
+  -- its Train button and rows are dressed as ours now: nothing of Blizzard's own to go back to
+  if self.petTrain and self.cover then self.cover.toTheirs:Hide() end
 end
 
 -- Train all asks first: how many and what it costs
@@ -1471,7 +1479,7 @@ local function setFilter(t, on)
 end
 
 function M:OpenFilters()
-  if not (GetTrainerServiceTypeFilter and SetTrainerServiceTypeFilter) then return end
+  if not (GetTrainerServiceTypeFilter and SetTrainerServiceTypeFilter) or self:Stock() then return end
   for _, t in ipairs(TYPES) do
     if not filterOn(t) then
       self.savedFilters = self.savedFilters or {}
@@ -1493,10 +1501,58 @@ end
 -- Skin
 --------------------------------------------------------------------------
 
+-- Blizzard's window is up in place of ours (Core/Cover.lua)
+function M:Stock() return self.cover ~= nil and self.cover.stock == true end
+
+function M:Switched(stock)
+  if stock then
+    self.queue, self.waiting = nil, nil
+    self:RestoreFilters()
+  end
+  self.ui:SetShown(not stock)
+  if stock then self.cover:Lift() return end
+  self.cover:Lay()
+  if _G.ClassTrainerFrame:IsShown() then
+    self:OpenFilters()
+    self:Blank()
+    self:Refresh()
+  end
+end
+
+-- over Blizzard's window, which stays as it is and can be switched to
+function M:BuildOver(tf, w, h)
+  self.ownSize = { w, h }
+  self:Build(tf)
+  local ui = self.ui
+  tf.shardsRowView = ui -- the window row goes by what you see (Core/Windows.lua)
+  local panel = CreateFrame("Frame", nil, ui, "BackdropTemplate")
+  panel:SetAllPoints()
+  panel:SetFrameLevel(ui:GetFrameLevel() - 1)
+  Kit:Panel(panel)
+  self.cover = ns.Cover:New({
+    frame = tf, ui = ui, apply = function(stock) M:Switched(stock) end,
+    hide = true, -- its list is in a higher strata and fills itself: unseen only, it took our clicks
+    keep = function(f) -- pet training: its Train and its list stand in ours
+      return (f == M.petTrain and M.petMode) or (M.petList and (f == tf.ScrollBox or f == tf.ScrollBar))
+    end,
+  })
+  ui.close = self.cover:Close()
+  self.cover:Icons()
+  self.cover:Lay()
+end
+
 -- the window dressed, once; false: Blizzard's isn't there yet
 function M:BuildSkin()
   local tf = _G.ClassTrainerFrame
   if not tf then return false end
+  Skin:InRow(tf, "npc") -- docs/WINDOWS.md
+  local size = SIZE[ns.Input:Layout()] or SIZE.desktop
+  if ns.Cover:Enabled() then self:BuildOver(tf, size[1], size[2]) else self:BuildInPlace(tf, size) end
+  self:Listen(tf)
+end
+
+-- Blizzard's window for good ours: its art off, its widgets away
+function M:BuildInPlace(tf, size)
   -- Blizzard's widgets: invisible (our overlay takes the clicks); its
   -- texts too. Collected before Skin:Window adds our panel.
   local theirs = { tf:GetChildren() }
@@ -1539,8 +1595,6 @@ function M:BuildSkin()
   end
   if tf.TitleContainer then tf.TitleContainer:SetAlpha(0) end
 
-  local preset = ns.Input:Layout()
-  local size = SIZE[preset] or SIZE.desktop
   tf:SetSize(size[1], size[2])
   local function keep(self)
     if self.skinSizing then return end
@@ -1552,10 +1606,10 @@ function M:BuildSkin()
   hooksecurefunc(tf, "SetWidth", keep)
   hooksecurefunc(tf, "SetHeight", keep)
   hooksecurefunc(tf, "SetSize", keep)
-  Skin:InRow(tf, "npc") -- docs/WINDOWS.md
-
   M:Build(tf)
+end
 
+function M:Listen(tf)
   local ev = CreateFrame("Frame")
   for _, e in ipairs({ "TRAINER_SHOW", "TRAINER_UPDATE", "TRAINER_DESCRIPTION_UPDATE", "TRAINER_CLOSED", "PLAYER_MONEY",
     "GET_ITEM_INFO_RECEIVED", "BAG_UPDATE_DELAYED", "SKILL_LINES_CHANGED", "ADDON_ACTION_FORBIDDEN",

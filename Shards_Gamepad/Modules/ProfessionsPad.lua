@@ -22,9 +22,6 @@ local Plain = ns.Compat.Plain
 
 local TITLE_H, TOOL_H, LIST_W, SIDE = 32, 44, M.size.list, M.size.side -- as in the base
 
--- ForeverRecipes' page is Blizzard's, with keys of its own: the focus here can't walk it
-function M:HasTheirs() return false end
-
 M.words.spells = "Move to the icon to put it on your bar"
 M.words.spell = nil -- the hint bar says it
 M.words.queueEmpty = "Queue is empty. Y on a recipe adds it."
