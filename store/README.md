@@ -12,6 +12,7 @@ Everything the CurseForge page and a release are made of. What is the source and
 | [art/screen.svg](art/screen.svg) | a drawn screen for the banner while there are no screenshots; `node scripts/store-art.js banner` makes the banner alone |
 | [shots/shots.json](shots/shots.json) | the gallery in order: which screenshot, how it is framed, its words |
 | [../CHANGELOG.md](../CHANGELOG.md) | what changed, for players |
+| [../FAQ.md](../FAQ.md) | questions and answers, and the addons we work with; linked at the top of both pages. The short list of addons is also in the README and in `curseforge.md` |
 
 Another logo: copy it over `logo/mark.svg` (one path has `class="lit"`: the gold one), then `node scripts/store-art.js logo`.
 

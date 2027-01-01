@@ -8,7 +8,7 @@ sorted bags, the banks of your other characters, click casting, gear comparison,
 mouse, a gamepad or a handheld. Any part can be switched off, and the game's own comes back.
 
 [Install](#install) · [What it does](#what-it-does) · [Gamepad and handheld](#gamepad-and-handheld) ·
-[Report a problem](#something-is-broken) · [Help out](#help-the-project) · [What changed](CHANGELOG.md)
+[Questions and answers](FAQ.md) · [Report a problem](#something-is-broken) · [Help out](#help-the-project) · [What changed](CHANGELOG.md)
 
 > [!NOTE]
 > For the **Forever** client (interface 16001). Retail and other Classic versions are not supported yet.
@@ -102,7 +102,10 @@ Missing buffs, forms, poisons, pet and reagents show as icons. Click one to cast
 
 ### Only what you like
 
-Every part has its own switch. Turn one off and the game's own comes back. Parts you don't use aren't loaded. The HUD can fade while nothing is going on, or stay as it is.
+Every part has its own switch on the Home page of `/shards`. Turn one off and, after a reload, the game's own comes back. Parts you don't use aren't loaded.
+The HUD can fade while nothing is going on, or stay as it is.
+
+Professions, spellbook, trainer, character and inspect need no reload: an icon beside the close button switches to Blizzard's window and back.
 
 <!-- shot: setup | The first setup -->
 ![The first setup](store/shots/22-setup.png)
@@ -119,6 +122,13 @@ sizes made for it.
 ![Bags and bank on a handheld](store/shots/10-handheld-bank.png)
 <!-- shot: handheld-chat | Writing in the chat with the on-screen keyboard -->
 ![Writing in the chat with the on-screen keyboard](store/shots/11-handheld-chat.png)
+
+## Works with other addons
+
+Made to fit: **Questie**, **ForeverRecipes**, **Forever Rosetta Stone**, **MultiLanguage** and **TomTom**. Minimap buttons of other addons are gathered in one place,
+and their pins stay on the world map. [What happens with each](FAQ.md#which-addons-does-shards-work-with)
+
+Have a favourite for bags, bars or nameplates? Keep it and [turn off our part](FAQ.md#turning-parts-off).
 
 ## Install
 
@@ -139,6 +149,8 @@ Using another full UI addon? Turn one of them off, or switch off the parts that 
 | `/shards help` | Every command |
 
 ## Something is broken
+
+Is it a question and not a bug? Look in [Questions and answers](FAQ.md) first.
 
 1. Type `/reload`. If it is still there, turn your other addons off and try once more.
 2. Look whether [someone reported it already](https://github.com/CheckSanity/shards-ui/issues). If so, add what you know there.

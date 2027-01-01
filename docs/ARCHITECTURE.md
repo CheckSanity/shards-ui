@@ -5,7 +5,7 @@
 ```
 Shards/                 the core addon: always loaded, changes nothing in Blizzard's UI by itself
   Shards.toc            load order lives here
-  Bindings.xml          key bindings (Reload UI, cast next missing buff)
+  Bindings.xml          key bindings (reload, settings, emotes, next missing buff, weapons after fishing)
   Locales/enUS.lua      ns.L strings (other locales fall back to enUS)
   Core/
     Init.lua            namespace, print/debug, error log, event dispatcher, callbacks
@@ -19,6 +19,7 @@ Shards/                 the core addon: always loaded, changes nothing in Blizza
     Profiles.lua        a profile as one string: export, import
     CVars.lua           CVar guard: keeps pre-Shards values, restores them when a module is off
     Theme.lua           colors, fonts, textures, frame/bar factories
+    Look.lua            the skins of the HUD, drawn from Looks/<Name>.lua (docs/LOOKS.md)
     Fade.lua            one idle behaviour (chat, quest list, loot, meter...): opacity, delay, eye button
     Combo.lua           combo point pips (target frame, player frame, nameplates)
     Tips.lua, TipsBlizzard.lua   the only code that shows, times or fades a tooltip; Blizzard's tooltips through it
@@ -33,6 +34,7 @@ Shards/                 the core addon: always loaded, changes nothing in Blizza
     Context.lua         solo / party / raid, and where: world, dungeon, raid, battleground
     Movers.lua          mover registry, saved positions, smart anchors
     Windows.lua         the window row (docs/WINDOWS.md); closing every open window
+    Cover.lua           our window over Blizzard's, with a switch between the two
     EditMode.lua        layout editor: grid, snapping, guides, save/cancel/undo (Desktop)
     Gamepad.lua         short names of the pad's buttons, is Blizzard's gamepad UI live (the rest: Shards_Gamepad)
     Screen.lua          play in a window the size of a handheld's screen
@@ -45,8 +47,7 @@ Shards/                 the core addon: always loaded, changes nothing in Blizza
     Words.lua           shorter words for rows shown away from their own page
     Page.lua            renders a settings schema into rows
     Config.lua          the settings window: Home, General, module pages, Profiles, Advanced, search
-    PanelPreview.lua    small pictures of panels for the onboarding
-    Tour.lua, Setup.lua   the first run (docs/ONBOARDING.md)
+    Setup*.lua, Tour.lua, PanelPreview.lua, LookPreview.lua   the first run (docs/ONBOARDING.md)
   Media/                textures and fonts shipped with the addon
 
 Shards_<Pack>/          load-on-demand packs (## Dependencies: Shards, ## LoadOnDemand: 1)

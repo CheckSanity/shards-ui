@@ -49,25 +49,17 @@ Confirmed by `/shards spellbook` (2026-12-13, hunter: 4 lines, 44 spells / 74 ra
   load it ourselves (loading it from our code would run its file tainted); if it first opens in
   combat our view is built after the fight.
 
-## 2. Features
+## 2. What it does
 
-What players want from a Classic spellbook, and what Blizzard's book doesn't do:
+- **One list**, a header per line (General, schools, professions). No pages.
+- **Ranks folded**: one row per spell; a click on the row opens every rank, each draggable.
+- **Not on bars** and **Old ranks** chips; **Update bars** puts the highest rank in every slot that holds an older one, out of combat.
+- **Passives** after the actives, muted, with a switch. **Pet** spells on a tab of their own. **Professions**: what they let you cast, not counted in "Not on bars".
+- **Upcoming** shows only when the client provides such spells (now it doesn't).
+- No detail pane (dropped 2026-12-13): the tooltip says what a spell does and which slots hold it.
+- With a gamepad: `SpellbookPad.lua` (PAD_FLOW.md 3).
 
-| # | Feature | Why | State |
-|---|---|---|---|
-| 1 | **One list, every line** (General, schools, professions) with headers, scrolled with the wheel | no pages, no tab hunting | ✅ |
-| 2 | **Ranks folded**: one row per spell, "Rank 4" in its name; click the row to open a line with every rank, each draggable | Classic books are 3× longer than they need to be | ✅ |
-| 3 | **Search** by name | find Mind Vision without paging | ✅ |
-| 4 | **Old ranks on your bars** chip + **Update bars** (puts the highest rank in every slot that holds an older one, out of combat) | after the trainer, every bar is outdated | ✅ |
-| 5 | **Not on your bars** chip | the spell you trained and forgot | ✅ |
-| 6 | ~~Detail pane~~: dropped (2026-12-13): the tooltip says what a spell does; it now also lists the bar slots that hold it | one column, a medium window | ✅ in the tooltip |
-| 7 | **Passives** apart: listed after the actives, muted, no cast | they clutter the castable list | ✅ (toggle) |
-| 8 | **Upcoming**: spells you get at a later level | plan the next trainer visit | ✅ when the client provides it |
-| 9 | Pet spells (hunter, warlock) | the pet book is a separate tab in Blizzard's | ✅ own Pet tab |
-| 13 | **Professions** line: what they let you cast (Fishing, Basic Campfire), not counted in "Not on your bars" | the game keeps them outside the book's lines | ✅ |
-| 10 | Cooldown on rows | rarely needed in the book | later (secret check first) |
-| 11 | Trainer cost for upcoming spells (Trainer module data) | plan gold | later |
-| 12 | Gamepad | A casts, X binds, Y edits the bar | ✅ `SpellbookPad.lua` (PAD_FLOW.md 3) |
+Open: `PLAN.md`.
 
 ## 3. Layout (desktop)
 

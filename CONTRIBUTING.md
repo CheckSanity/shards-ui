@@ -61,7 +61,7 @@ The scripts can't see the game. Try your change there, with mouse and keyboard a
 
 - One change per pull request, with what it does and how you tried it
 - A screenshot, before and after, if it can be seen
-- A line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) if players notice it, in plain words
+- A line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md) if players notice it, in plain words. If it changes an answer in [FAQ.md](FAQ.md), change that too
 
 ## Licence of what you send
 
@@ -84,5 +84,7 @@ terms as part of Shards UI; otherwise nobody could ever agree to a use the licen
 | [GAMEPAD_BINDING](docs/GAMEPAD_BINDING.md) | the gamepad bar editor |
 | [GROUP_FRAMES](docs/GROUP_FRAMES.md) | party, raid, click casting, Group Mode |
 | [SPELLBOOK](docs/SPELLBOOK.md) | the spellbook |
+| [LOOKS](docs/LOOKS.md) | the skins of the HUD, making a new one |
+| [FAQ](FAQ.md) | players' questions, addons we work with |
 | [PLAN](docs/PLAN.md) | what is left |
 | [store/README](store/README.md) | screenshots, the CurseForge page, changelog and releases |

@@ -1,7 +1,7 @@
 # Desktop base, gamepad on top
 
-How pad code is kept apart from the rest. Built in eight stages, 2026-12-23 and 24 (`git log`); 29 exceptions are left in
-`scripts/pad-exceptions.json`, all in the core. Section numbers are kept: code refers to them.
+How pad code is kept apart from the rest. Built in eight stages, 2026-12-23 and 24 (`git log`); the exceptions that are left are in
+`scripts/pad-exceptions.json`. Section numbers are kept: code refers to them.
 
 1. Blizzard's "Gamepad UI" option alone decides Desktop or Gamepad.
 2. Gamepad has three screen sizes: Monitor, Laptop, Handheld.

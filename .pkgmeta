@@ -26,5 +26,6 @@ ignore:
   - Shards_Shots
   - CHANGELOG.md
   - CLAUDE.md
+  - FAQ.md
   - README.md
   - RELEASE_NOTES.md

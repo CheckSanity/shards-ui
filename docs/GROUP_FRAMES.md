@@ -46,7 +46,7 @@ Unit Frames keeps player, target, target of target, focus and pet.
 | Health text | Missing (`-2.4k`) | Missing / Percent / None (raid default None) |
 | Power bar | **mana users only** | All / Mana only / Healers only / None. Thin (3–4 px) |
 | Role icon | **tank and healer only**, DPS get nothing; our own plain white shield / plus, never Blizzard's | `UnitGroupRolesAssigned`, fallback raid Main Tank / Main Assist |
-| Level | **off** | not useful in a group (was on in the party preset) |
+| Level | on | party only |
 | Incoming heals, absorbs | on | yours bright, others' deep green, overheal cap (existing) |
 | Damage taken | on | the lost chunk lingers as a light segment and drains (0.4 s) — "trail" |
 | Dispellable debuffs | on | own icon slot (`HARMFUL|RAID` group of the game's aura container), so it works in combat; the green ring only out of combat |
@@ -58,7 +58,6 @@ Unit Frames keeps player, target, target of target, focus and pet.
 | Leader / assist / master looter | tiny icon top-left | hidden in raids by default |
 | Raid mark | small icon top-right | on |
 | Range | 60% alpha out of range (UnitInRange is secret: faded through SetAlphaFromBoolean) | existing setting, shared |
-| Pets | off | "Group pets" toggle (hunters / warlocks in raid) |
 
 ### 2.2 Group behaviour
 
@@ -67,12 +66,10 @@ Unit Frames keeps player, target, target of target, focus and pet.
 - Visibility: party frames in party, raid frames in raid; option "Use raid frames for party".
   Solo: hidden (option to show yourself for testing = Preview already does this).
 - Fading ("don't take too much room"):
-  - **Out of combat opacity** (default 100%, raid preset 60%) — comes back on hover or combat
+  - **Out of combat opacity** (default 100%; the Tank setup 70%, Damage 60%) — comes back on hover or combat
   - ~~Fade healthy members~~ — dropped: health is secret on this client
-  - **Compact when idle**: power bars and debuffs hidden out of combat
   - Raid: hide empty groups, groups 6–8 off (switch per group for 20-man)
-- Blizzard: hide `CompactRaidFrameContainer` and `CompactRaidFrameManager`. A small **group tools**
-  button (not built) gives back ready check, role check, raid marks, convert to raid, everyone assist.
+- Blizzard: `CompactRaidFrameContainer` is hidden; `CompactRaidFrameManager` (ready check, marks) stays unless "Hide Blizzard's raid tools" is on.
 
 ### 2.3 Click casting
 
@@ -100,24 +97,16 @@ Alt           Resurrect   —           —           —      —      —     
   Shaman (and a small set for others: Target / Menu / dispel / buff).
 - Where it applies (chips): Group frames ✓, Player / target / focus frames ✓, Blizzard frames ✗.
 - Hover tooltip on a tile can show the bindings (option, held key like the aura tooltip details).
-- Gamepad (later): a "cursor target + face button" scheme; not in the first pass.
+- Not with a gamepad.
 
 ### 2.4 Group mode (the rest of the UI)
 
-One page, rows from other modules, each with "when": Party / Raid / Dungeon / Raid instance / BG.
-Each row only shows when that module is on (`ns:IsModuleActive`).
-
-| Row | Default | Owner |
-|---|---|---|
-| Chat: switch to the Group tab when you join, back to General when you leave | on | Chat |
-| Chat: Enter talks to the group (party / raid / instance) on every tab | off | Chat |
-| Chat: always shown (not faded) while in a group | on | Chat |
-| Unit frames: lift player / target for the party row | automatic with the row layout | Unit Frames |
-| Meter: show in groups only, open in instances | on | Meter |
-| Quest tracker: collapse in dungeons and raids | on | Quests |
-| Action bars: out-of-combat fade off in instances | off | Action Bars |
-| Buff reminders: "only in a group" checks become active | — | Missing Buffs |
-| Nameplates: enemy plates on in instances | off | Nameplates (CVar via `SetCVar`) |
+| Row | Default |
+|---|---|
+| Switch to the Group chat tab when you join, back to the first when you leave | on |
+| Chat in a group: always shown / fades / as set | as set |
+| Quest tracker folds in dungeons and raids | off |
+| Enemy plates in dungeons and raids (the game's CVar, put back on leaving) | off |
 
 Built on a core **context service** (`ns.Context`): states `solo / party / raid` × `world / dungeon /
 raid instance / battleground`, fired as a callback (`GROUP_CONTEXT_CHANGED`) after `GROUP_ROSTER_UPDATE`
@@ -148,7 +137,7 @@ always leave room for the row, so nothing moves when a group forms, ends or chan
 - No HUD movement: the player / target cluster already sits above the row's room (see above).
 - Your own Shards player frame stays (option: hide it while the row shows you — off by default).
 
-### C0. Raid · side — default for raids (decided 2026-12-11)
+### C. Raid · side — default for raids (decided 2026-12-11)
 - Groups as rows of five compact tiles, stacked down, top left 60 px in, where the mail and quest
   windows open (`TOPLEFT, TOPLEFT, 60, -130`), away from the centre. 20 players: ~492 × 150;
   40 players: ~412 × 190. Edit Mode spot `group:raidSide`. The bindings panel opens to its right.
@@ -184,12 +173,6 @@ always leave room for the row, so nothing moves when a group forms, ends or chan
   Blizzard. Party and raid share no setting (raid has its own class colour, role icons, heals).
   The Preview button sits in the page's "Size and look" card, next to Edit layout (every module).
 
-### C. Raid · left grid
-- Groups as rows, 5 compact tiles per row. Up to 20 players: 96 × 32 (+3 power); above 20: 80 × 24,
-  gap 3, group gap 6. In the party column's spot (`LEFT, CENTER, -600, 120`): party and raid never
-  show together. Edit Mode spot `group:raid`.
-- Health text None, power Healers only, 2 small debuffs inside, empty groups closed up.
-
 ### D. Raid · healer block, centre
 - In the middle, between the player and target frames, standing on the player cast bar:
   `BOTTOM, BOTTOM, 0, 280`, groups as columns of five, 4 across: 4 × 88 + 3 × 6 = 370 wide (the
@@ -205,35 +188,12 @@ Handheld and small-laptop presets come later (DESIGN.md: desktop first). Every l
 
 ## 4. Presets ("set up and go")
 
-First time Group Frames turns on (or "Choose a setup" button on its page): **What do you play?**
+The Healer, Tank and Damage setups are buttons on the module's page and the answer to "Your role" in the onboarding. What each writes: `SETUPS` in
+`GroupFrames.lua`. Suggested: healer for priest, druid, paladin and shaman; tank for warrior; damage for the rest. A setup writes its options once.
 
-| Setup | Party | Raid | Power bars | Click casting | Fade |
-|---|---|---|---|---|---|
-| **Healer** | B row, you included, HoTs on | D healer block | mana only | suggested class set turned on | none |
-| **Tank** | A column | C grid | party: mana only, raid: none | off (Target / Menu) | out of combat 70% |
-| **Damage** | A column, compact | C grid, small | party: mana only, raid: none | off | out of combat 60% |
+## 5. Settings page
 
-Class default: Priest → Healer; Druid / Paladin / Shaman → Healer offered first but asks; Warrior → Tank;
-others → Damage. Picking a setup writes the module's settings once (like layout presets); "Reset to
-setup" returns to it. Separate from Desktop / Handheld (that one picks sizes).
-
----
-
-## 5. Settings page (Group Frames)
-
-Schema rows, as every module (`Shards/Core/Settings.lua`):
-
-- **Setup**: Choose a setup (Healer / Tank / Damage) · Party layout (Left column / Row above bars) ·
-  Raid layout (Left grid / Healer block) · Use raid frames for party.
-- **Who**: Show yourself · Sort by (Group / Role / Class / Name) · Group pets · Groups shown (chips 1–8).
-- **Tile** (`layout = "group:party"` / `"group:raid"`, opens in Edit Mode): width, health height, power
-  (All / Mana / Healers / None), health text, class highlight, debuffs count, name length.
-- **Indicators**: role icons (tanks and healers), leader, raid mark, aggro, your HoTs, damage trail.
-- **Fading**: out-of-combat opacity, compact when idle, out-of-range opacity
-  (shared with Unit Frames).
-- **Blizzard**: hide raid manager.
-
-Click Casting and Group Mode get their own pages.
+The schema in `GroupFrames.lua`. Size and look rows are edited on the frame (`layout = "group:..."`).
 
 ---
 

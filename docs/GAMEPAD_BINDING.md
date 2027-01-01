@@ -85,8 +85,7 @@ RT + Y", "Swapped with Rend: choose a button for Rend", "Rend cleared", "That bu
 - Manage mode: a focus on the bar's slots (D-pad within the held layer), the slot's action name and tooltip, Y clears it, undo.
 - More ways in: a key binding "Edit gamepad bar", a row on the Gamepad Bars page; mounts, macros, equipment sets.
 - The pet bar (possess bar slots).
-- In game: bind on each layer and page, swap, clear, refused (passive, wrong type), a fight while editing, bindings after a reload,
-  no `ADDON_ACTION_FORBIDDEN` after a session of editing (`/shards errors`), LB / RB targeting after it. Then the trace goes.
+- The editor's trace (`M:Trace` in `GamepadBars.lua`) goes once nothing odd is reported.
 
 ## 5. Found in game
 

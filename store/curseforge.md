@@ -4,6 +4,8 @@
 sorted bags, the banks of your other characters, click casting, gear comparison, nameplates, a crafting queue, fishing and more. It all shares one look and works with a
 mouse, a gamepad or a handheld. Any part can be switched off, and the game's own comes back.
 
+**[Questions and answers](https://github.com/CheckSanity/shards-ui/blob/main/FAQ.md)**: how to turn off a part, which addons it works with, how to move things.
+
 > **For the Forever client (interface 16001).** Retail and other Classic versions are not supported yet.
 > This is an early version: please [report what breaks](https://github.com/CheckSanity/shards-ui/issues/new/choose).
 
@@ -87,7 +89,20 @@ sizes made for it.
 
 ## Use only what you like
 
-Every part has its own switch. Turn one off and the game's own comes back. Parts you don't use aren't loaded. The HUD can fade while nothing is going on, or stay as it is.
+Every part has its own switch on the Home page of `/shards`. Turn one off and, after a reload, the game's own comes back. Parts you don't use aren't loaded.
+The HUD can fade while nothing is going on, or stay as it is.
+
+Professions, spellbook, trainer, character and inspect need no reload: an icon beside the close button switches to Blizzard's window and back.
+
+## Works with other addons
+
+- **Questie:** its map icons and tooltips stay; you can hide its quest list and keep ours
+- **ForeverRecipes:** works in Blizzard's professions window, one click away from ours
+- **Forever Rosetta Stone, MultiLanguage:** their translations stand beside our windows, in the same look
+- **TomTom:** keeps `/way`; without it `/way 45 62` is built in
+- **Minimap buttons** of other addons are gathered in one place, and their pins stay on the world map
+
+Have a favourite for bags, bars or nameplates? Keep it and turn off our part.
 
 ## Getting started
 
@@ -106,6 +121,7 @@ Every part has its own switch. Turn one off and the game's own comes back. Parts
 
 ## Links
 
+- [Questions and answers](https://github.com/CheckSanity/shards-ui/blob/main/FAQ.md)
 - [Report a bug or suggest something](https://github.com/CheckSanity/shards-ui/issues/new/choose) (add what `/shards errors` says)
 - [What changed](https://github.com/CheckSanity/shards-ui/blob/main/CHANGELOG.md)
 - [Source code](https://github.com/CheckSanity/shards-ui)

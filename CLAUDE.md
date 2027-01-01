@@ -89,6 +89,7 @@
   `if not ns.Input:IsPad() or not ns:GetModule("<Module>") then return end` and wraps the base's small steps; what the core does differently is in
   `Shards_Gamepad/Core/Adapt.lua`. Never a check in the base file: `node scripts/check-pad.js` fails on it (its exceptions may only shrink: `--update`).
 - Changelog: a change a player notices gets a line under Unreleased in `CHANGELOG.md`, in plain words, with the change itself.
+  Players' questions and the addons we work with: `FAQ.md`; support for another addon, a renamed setting or a changed default is updated there too.
   Releases, store page, logo, screenshots: `store/README.md`. `Shards_Shots/` is a screenshot tool, not a pack; it never ships.
 - What is left: `docs/PLAN.md` (open work only: no built things, no lists of in-game checks; delete a line when it is done). Packs, settings schema and the
   rules between modules: `docs/MODULES.md`.

@@ -14,6 +14,7 @@
     "source": "https://github.com/CheckSanity/shards-ui",
     "issues": "https://github.com/CheckSanity/shards-ui/issues",
     "newIssue": "https://github.com/CheckSanity/shards-ui/issues/new/choose",
+    "faq": "https://github.com/CheckSanity/shards-ui/blob/main/FAQ.md",
     "changelog": "https://github.com/CheckSanity/shards-ui/blob/main/CHANGELOG.md",
     "releases": "https://github.com/CheckSanity/shards-ui/releases"
   }

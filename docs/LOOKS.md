@@ -50,23 +50,11 @@ A skin changes how the HUD is drawn, never where things stand, what they show or
   `shade` (over the icon's edges), `calm` = { grey, light } of the icons, `canvas`, `size` (the button in it), `inset` (rim width), `empty` (an empty slot), `plate = true` to keep
   the glass plate behind the bars (without it: none, the rims are enough).
 
-## The plan
+## What has a skin
 
-Each step gives every skin the part at once, and is checked in the game before the next.
-
-1. **Built, to be checked in the game:** `frames.unit` (player, target), `frames.cast` (their cast bars), `bar`, `button` (all action
-   bars, drawers, the emotes button).
-2. **Built, to be checked in the game:** `frames.small`, a quieter frame for bars 8 to 16 high, both ends alike: target of target, focus
-   and its cast bar, pet, breath and fatigue.
-3. **Built, to be checked in the game:** party and raid tiles (`frames.tile`), the rings (target, threat, dispel, low health, breath running out)
-   in the shape of their frame (`ring`, `inner`).
-4. **Built, to be checked in the game:** `icon` (auras, missing buffs), `pip` (combo points on the unit frames). The level is a plain number beside the name in every skin but Simple: no box, it touched the frame.
-5. **Built, to be checked in the game:** nameplates: `small` on your target's, the thin `plate` on the rest, the look's fill on both; the cast line,
-   the icons and the pips stay plain, so that a crowd stays readable.
-6. **Built, to be checked in the game:** `panel`: minimap, chat, loot, meter, quest list, tooltips, menus, alerts. Speech bubbles stay plain (their tail).
-7. **Built, to be checked in the game:** `window`, `press` (buttons, dropdowns), `icon` on items and spells, `colors`. Tabs and title rows stay plain.
-8. **Built, to be checked in the game:** the gamepad's bars and rings: `button` in place of Blizzard's slot frame.
-9. **Built, to be checked in the game:** `ground`, `sheet` (quests, dialogue, the map's quest page, stats).
+Everything a description names: unit frames, cast bars, action bars, group tiles, auras, pips, nameplates, panels, windows, buttons, reading pages, the gamepad's
+bars and rings. Kept plain on purpose: the cast line, icons and pips of nameplates (a crowd stays readable), speech bubbles (their tail), tabs and title rows.
+The level is a number beside the name in every skin but Simple: a box touched the frame.
 
 Still to decide: skins with moving parts (a crystal that lights up in a fight needs a state, `lit`, on `frames`), and a choice per
 module instead of one for the whole HUD (no, unless someone asks).

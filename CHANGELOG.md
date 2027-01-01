@@ -8,7 +8,6 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 ### Added
 - Professions, spellbook, trainer, character and inspect: an icon beside the close button switches between our window and Blizzard's, and back. Addons that build on Blizzard's window, like ForeverRecipes, work there as usual. With a gamepad, click the left stick. A window always opens as ours
 - Chat with a gamepad: click the left stick to put the keyboard away and read. The lines take its place, D-pad up / down turns the pages, the right stick scrolls. The left stick again, or B, brings the keyboard back with what you had written
-
 - Professions: while you craft, the line at the bottom of the window shows the cast with its time, which one of how many it is, and how long the whole series will take. With a gamepad, X stops it
 
 ### Changed

@@ -51,9 +51,9 @@ async function check() {
   if (!VERSION.test(field(main, 'Version'))) bad.push(`version ${field(main, 'Version')} is not like 1.2.3 or 1.2.3-beta.1`);
   if (section('Unreleased') === null) bad.push('CHANGELOG.md has no "## Unreleased"');
   const links = JSON.parse(read('store/project.json')).links, page = read('store/curseforge.md');
-  for (const key of ['source', 'newIssue', 'changelog']) if (!page.includes(`(${links[key]})`)) bad.push(`store/curseforge.md: no link to ${links[key]}`);
+  for (const key of ['source', 'newIssue', 'changelog', 'faq']) if (!page.includes(`(${links[key]})`)) bad.push(`store/curseforge.md: no link to ${links[key]}`);
 
-  for (const f of ['README.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'store/README.md']) { // links to files and to headings
+  for (const f of ['README.md', 'FAQ.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'store/README.md']) { // links to files and to headings
     for (const [, to] of read(f).matchAll(/\]\((?!https?:)([^)\s]+)\)/g)) {
       const [file, heading] = to.split('#'), target = file ? path.posix.join(path.posix.dirname(f), file) : f;
       if (!fs.existsSync(path.join(ROOT, target))) bad.push(`${f}: no file ${to}`);

@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Questions and answers
+    url: https://github.com/CheckSanity/shards-ui/blob/main/FAQ.md
+    about: How to turn off a part, other addons, moving things, removing Shards.
   - name: What changed
     url: https://github.com/CheckSanity/shards-ui/blob/main/CHANGELOG.md
     about: It may be fixed already. See the newest version first.

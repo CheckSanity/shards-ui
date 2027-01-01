@@ -18,7 +18,7 @@ How things fit together: `ARCHITECTURE.md`. Primary client: `_forever_` (interfa
 **Core**
 - Top Strip: build the secure menu row after the fight when the reload was in one
 - Laptop sizes of its own, if Monitor at 80% isn't enough
-- Colour and font picker controls; more themes (one table of roles + an entry in `Theme.list`; no blue or purple)
+- Colour picker control; more themes (one table of roles + an entry in `Theme.list`; no blue or purple)
 - Names for the pad's buttons per controller (PlayStation, `labelStyle`) where Blizzard's glyphs aren't used
 
 **Frames**
