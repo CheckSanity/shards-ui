@@ -17,6 +17,7 @@ Core\Hints.lua
 Core\Keys.lua
 Core\Walk.lua
 Core\Window.lua
+Core\Switch.lua
 Core\Combat.lua
 Core\Fight.lua
 Core\Panels.lua

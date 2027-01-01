@@ -112,6 +112,7 @@ function M:Build(tf)
     end,
     tabs = function(step) self:PadTabs(step) end,
     asleep = isPet,
+    covers = function() return self.cover:Parts() end,
     hints = function(_, asleep) return asleep and { PAD1 = "Train" } or nil end, -- (Blizzard's own A)
     closeButton = function() return tf.CloseButton or _G.ClassTrainerFrameCloseButton end,
   })
@@ -124,12 +125,36 @@ function M:ShowTrain(...)
   showTrain(self, ...)
   self.ui.train:Hide()
   self.ui.trainAll:Hide()
+  self:PadPet()
+end
+
+-- Blizzard drives its own list and Train button when teaching the pet: those two are back in
+-- its navigation, what else it has under ours is not
+function M:PadPet()
+  if not self.petMode then self.padPet = nil return end
+  if self.padPet or not self.cover then return end
+  self.padPet = true
+  self.walk:UncoverParts()
+  for _, child in ipairs(self.cover:Parts()) do
+    if not self.cover.keep(child) then ns.Pad:Ignore(child) end
+  end
+end
+
+-- the rows Blizzard's list made since (it fills itself on an update): no touch for them
+function M:PadLay()
+  if self.padLaying or not self.cover then return end
+  self.padLaying = true
+  C_Timer.After(0, function()
+    self.padLaying = nil
+    self.cover:Lay()
+  end)
 end
 
 -- after a purchase another skill stands in the row in focus: that one is shown
 local refresh = M.Refresh
 function M:Refresh()
   refresh(self)
+  self:PadLay()
   local at = self.walk and self.walk.at
   local s = at and at:IsVisible() and at.service
   if s and not isPet() and keyOf(s) ~= self.selected then

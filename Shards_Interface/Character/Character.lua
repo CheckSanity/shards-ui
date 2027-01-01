@@ -1530,13 +1530,10 @@ function M:Build(cf)
   ui.title:SetPoint("LEFT", ui, "TOPLEFT", RAIL_W + 14, -TITLE_H / 2)
   ui.title:SetText(CHARACTER or "Character")
   -- Blizzard's own close (Skin:OwnClose): closing in combat stays untainted
-  if ns.Cover:Enabled() then -- with a switch to Blizzard's (Core/Cover.lua)
-    self.cover = ns.Cover:New({ frame = cf, ui = ui, apply = function(stock) M:Switched(stock) end })
-    ui.close = self.cover:Close()
-    self.cover:Icons()
-  else
-    ui.close = Skin:OwnClose(cf, ui, -4, -4)
-  end
+  -- with a switch to Blizzard's (Core/Cover.lua)
+  self.cover = ns.Cover:New({ frame = cf, ui = ui, apply = function(stock) M:Switched(stock) end })
+  ui.close = self.cover:Close()
+  self.cover:Icons()
   self:BuildHeader(ui)
   -- the Character tab's content; the other tabs get bodies of their own
   local body = CreateFrame("Frame", nil, ui)

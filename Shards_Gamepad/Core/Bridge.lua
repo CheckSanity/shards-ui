@@ -15,6 +15,7 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 --   Keys.lua     pad keys as bindings, secure clicks
 --   Walk.lua     our own D-pad / stick / A / X / Y / LB / RB / B over our elements
 --   Window.lua   the way in: ns.Pad:Attach(frame, spec)
+--   Switch.lua   from a window of ours to Blizzard's under it and back
 --   Combat.lua   a fight starts: every window closes
 --   Fight.lua    one of ours opened during it: the pad without Blizzard's window manager
 --   Panels.lua   the focus button with no window open: the HUD's lists (loot, quests)

@@ -15,6 +15,8 @@ local dressed = setmetatable({}, { __mode = "k" })
 local pages = setmetatable({}, { __mode = "k" })
 local function padOpts(frame)
   if not frame then return nil end
+  local theirs = Pad.Switch.Opts(frame) -- switched to Blizzard's own window
+  if theirs then return theirs end
   local list = pages[frame]
   if list then
     for _, o in ipairs(list) do if o.when() then return o end end
@@ -244,11 +246,23 @@ end
 -- stays: not a window a fight closes (Combat.lua).
 local tabGlyphs = setmetatable({}, { __mode = "k" }) -- our LB / RB beside a dressed window's tabs
 
+local loud = setmetatable({}, { __mode = "k" }) -- [region] = true: seen for now (Windows.Legends)
+
 local function quiet(region)
   if not region or region.shardsQuiet or not region.SetAlpha then return end
   region.shardsQuiet = true
   region:SetAlpha(0)
-  hooksecurefunc(region, "SetAlpha", function(r, a) if a ~= 0 then r:SetAlpha(0) end end)
+  hooksecurefunc(region, "SetAlpha", function(r, a) if a ~= 0 and not loud[r] then r:SetAlpha(0) end end)
+end
+
+-- the key legends of Blizzard's under a window we walk: seen while Blizzard's own is up (Switch.lua)
+function Windows.Legends(frame, seen)
+  for _, o in ipairs(pages[frame] or { dressed[frame] }) do
+    for region in pairs(o.walk and o.legends or {}) do
+      loud[region] = seen or nil
+      region:SetAlpha(seen and 1 or 0)
+    end
+  end
 end
 
 -- public: a Blizzard part a dressed window doesn't show (alpha 0, kept)
@@ -320,6 +334,8 @@ function Pad:Dress(frame, opts)
     for key, v in pairs(frame) do
       if (not opts.footer or key == opts.footer) and type(v) == "table" and not v.GetObjectType and type(v.inputLegend) == "table" then
         quiet(v.inputLegend)
+        opts.legends = opts.legends or {}
+        opts.legends[v.inputLegend] = true
       end
     end
     -- one per page, in a list (the Legacy window)

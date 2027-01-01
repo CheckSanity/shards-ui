@@ -588,8 +588,6 @@ function M:Build(tf)
   ui.title:SetPoint("LEFT", ui, "TOPLEFT", 14, -TITLE_H / 2)
   ui.sub = Kit:Text(ui, "muted")
   ui.sub:SetPoint("LEFT", ui.title, "RIGHT", 6, 0)
-  -- Blizzard's own close (Skin:OwnClose): closing in combat stays untainted
-  if not self.ownSize then ui.close = Skin:OwnClose(tf, ui, -4, -4) end
 
   -- skill bar (profession trainers)
   local sk = CreateFrame("Frame", nil, ui)
@@ -1404,7 +1402,7 @@ function M:ShowTrain(pet, can, sel)
     ui.train:SetEnabled(can and true or false)
   end
   -- its Train button and rows are dressed as ours now: nothing of Blizzard's own to go back to
-  if self.petTrain and self.cover then self.cover.toTheirs:Hide() end
+  if self.petTrain and self.cover then self.cover:Bar() end
 end
 
 -- Train all asks first: how many and what it costs
@@ -1529,6 +1527,7 @@ function M:BuildOver(tf, w, h)
   panel:SetAllPoints()
   panel:SetFrameLevel(ui:GetFrameLevel() - 1)
   Kit:Panel(panel)
+  ui.skinPanel = panel
   self.cover = ns.Cover:New({
     frame = tf, ui = ui, apply = function(stock) M:Switched(stock) end,
     hide = true, -- its list is in a higher strata and fills itself: unseen only, it took our clicks
@@ -1547,66 +1546,8 @@ function M:BuildSkin()
   if not tf then return false end
   Skin:InRow(tf, "npc") -- docs/WINDOWS.md
   local size = SIZE[ns.Input:Layout()] or SIZE.desktop
-  if ns.Cover:Enabled() then self:BuildOver(tf, size[1], size[2]) else self:BuildInPlace(tf, size) end
+  self:BuildOver(tf, size[1], size[2])
   self:Listen(tf)
-end
-
--- Blizzard's window for good ours: its art off, its widgets away
-function M:BuildInPlace(tf, size)
-  -- Blizzard's widgets: invisible (our overlay takes the clicks); its
-  -- texts too. Collected before Skin:Window adds our panel.
-  local theirs = { tf:GetChildren() }
-  Skin:Window(tf, { titleHeight = TITLE_H })
-  -- no mouse for any of them, children included (their list buttons sat
-  -- over our rows and took the clicks)
-  local function deaf(f)
-    if f.EnableMouse then pcall(f.EnableMouse, f, false) end
-    if f.EnableMouseWheel then pcall(f.EnableMouseWheel, f, false) end
-    for _, c in ipairs({ f:GetChildren() }) do deaf(c) end
-  end
-  -- hidden outright and kept hidden: the list's buttons are made later (a
-  -- scroll box fills itself on update) and, merely invisible, they still
-  -- took the clicks over our rows
-  local function keepHidden(f)
-    if f == M.petTrain and M.petMode then return end -- its Train stands in ours (pet training)
-    if M.petList and (f == tf.ScrollBox or f == tf.ScrollBar) then return end -- and its list ours (M:ShowPetList)
-    f:Hide()
-  end
-  -- its close button stays: it is ours too (Skin:OwnClose in M:Build)
-  local close = tf.CloseButton or (tf:GetName() and _G[tf:GetName() .. "CloseButton"])
-  for _, child in ipairs(theirs) do
-    if child ~= tf.skinPanel and child ~= close then
-      child:SetAlpha(0)
-      deaf(child)
-      if not child:IsProtected() then
-        child:Hide()
-        child:HookScript("OnShow", keepHidden)
-      end
-    end
-  end
-  for _, region in ipairs({ tf:GetRegions() }) do
-    if region:IsObjectType("FontString") then region:SetAlpha(0) end
-  end
-  -- Skin:Window may have kept Blizzard's title text: ours replaces it
-  local name = tf:GetName()
-  for _, key in ipairs({ "NameText", "TitleText", "GreetingText" }) do
-    local fs = name and _G[name .. key]
-    if fs then fs:SetAlpha(0) end
-  end
-  if tf.TitleContainer then tf.TitleContainer:SetAlpha(0) end
-
-  tf:SetSize(size[1], size[2])
-  local function keep(self)
-    if self.skinSizing then return end
-    local w, h = self:GetSize()
-    if w ~= size[1] or h ~= size[2] then
-      self.skinSizing = true; self:SetSize(size[1], size[2]); self.skinSizing = nil
-    end
-  end
-  hooksecurefunc(tf, "SetWidth", keep)
-  hooksecurefunc(tf, "SetHeight", keep)
-  hooksecurefunc(tf, "SetSize", keep)
-  M:Build(tf)
 end
 
 function M:Listen(tf)

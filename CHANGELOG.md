@@ -6,7 +6,7 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 ## Unreleased
 
 ### Added
-- Professions, spellbook, trainer, character and inspect: an icon beside the close button switches between our window and Blizzard's, and back. Addons that build on Blizzard's window, like ForeverRecipes, work there as usual. A window always opens as ours. Mouse and keyboard only
+- Professions, spellbook, trainer, character and inspect: an icon beside the close button switches between our window and Blizzard's, and back. Addons that build on Blizzard's window, like ForeverRecipes, work there as usual. With a gamepad, click the left stick. A window always opens as ours
 
 ### Changed
 - Books and letters: the text starts level with the title and uses the full width of the window; on a monitor it is a step larger, like in our other windows

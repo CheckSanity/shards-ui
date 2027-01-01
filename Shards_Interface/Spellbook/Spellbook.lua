@@ -929,21 +929,6 @@ local function dressWindow(f)
   end
 end
 
--- the book's own art (page backgrounds, header bar, bookmark) showed in the
--- title row above our view, and its pages reach past our narrower window
--- where they'd still catch the mouse: everything in it but our view is
--- hidden, and kept hidden when Blizzard shows it again
-local function hideAway(child)
-  if InCombatLockdown() and child:IsProtected() then return end
-  child:Hide()
-end
-
-function M:HidePage(child)
-  child:SetAlpha(0)
-  hideAway(child)
-  child:HookScript("OnShow", hideAway)
-end
-
 -- The switch in the title row (Core/Cover.lua). The title row stays ours either way: the
 -- talents share the window. Blizzard's pages are never hidden then, only unseen and without
 -- the mouse: shown by our code they would be tainted and their spells blocked.
@@ -974,15 +959,9 @@ function M:BuildSwitch(f, book)
   c.swap = c:Icon(book, nil, function() c:SetStock(not c.stock) end)
   c.swap:SetFrameLevel(f.CloseButton:GetFrameLevel())
   c.own[c.swap] = true
+  Kit:MouseOnly(c.swap)
   c:SetStock(false)
   book:HookScript("OnShow", function() C_Timer.After(0, function() c:Lay() end) end)
-end
-
-local function stripBook(book, ui)
-  Skin:Strip(book)
-  for _, child in ipairs({ book:GetChildren() }) do
-    if child ~= ui then M:HidePage(child) end
-  end
 end
 
 -- the width while the Spellbook tab shows; Blizzard sets its own on open,
@@ -1075,7 +1054,7 @@ function M:BuildSkin()
   -- buttons tainted, blocked on every bar in combat. Blizzard's own areas
   -- stay ("centerOrLeft", auto-minimized beside other panels).
   M:Build(f, book)
-  if ns.Cover:Enabled() then M:BuildSwitch(f, book) else stripBook(book, M.ui) end
+  M:BuildSwitch(f, book)
   hookFit(f, book)
   M:Fit()
 

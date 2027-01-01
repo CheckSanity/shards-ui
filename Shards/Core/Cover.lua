@@ -3,26 +3,26 @@ local addonName, ns = ...
 -- A window of ours over Blizzard's, with a switch between the two (an icon beside the close
 -- button of each). Blizzard's stays as it is under ours: unseen and without the mouse, nothing
 -- of it restyled, so ours can be taken off at any time (addons may hang their parts on it).
--- Not saved: closed, the window goes back to ours. With a mouse only.
+-- Not saved: closed, the window goes back to ours. With a gamepad a key switches instead of the
+-- icons (Shards_Gamepad/Core/Switch.lua).
 --
 --   local c = ns.Cover:New({ frame = Blizzard's window, ui = ours, apply = function(stock) end })
 --   c:Close(x, y)     our cross in ui's top right corner; Blizzard's close button does the work
 --   c:Icons()         the two icons of the switch
 --   c:Lay() c:Lift()  Blizzard's parts away / back as they were (for a window with no such code)
 --   c:SetStock(on)    apply() shows one and hides the other. In a fight: once it ends
+--   c:Bar()           no going to Blizzard's any more
+--   c:Parts()         Blizzard's children in it, without ours
 --   c.stock           Blizzard's is up
 --   c.own[frame]      ours, or the close button: not to be covered
 --
 -- Options: root (what is covered, default frame); hide (children hidden too, for lists that
--- would still take clicks; never where Blizzard casts from: it taints) with keep(child) true
--- for one that stays shown.
+-- would still take clicks; never where Blizzard casts from: it taints); keep(child) true: one
+-- that stands in ours now, left alone.
 
 local Cover = {}
 Cover.__index = Cover
 ns.Cover = Cover
-
--- (Shards_Gamepad/Core/Adapt.lua: no switch with a pad, Blizzard's window has keys of its own)
-function Cover:Enabled() return true end
 
 function Cover:New(o)
   local c = setmetatable({
@@ -78,12 +78,20 @@ function Cover:Away(child)
   self.busy = true; child:Hide(); self.busy = nil
 end
 
+function Cover:Parts()
+  local list = {}
+  for _, child in ipairs({ self.root:GetChildren() }) do
+    if not self.own[child] then list[#list + 1] = child end
+  end
+  return list
+end
+
 -- again at any time: what Blizzard made since goes too
 function Cover:Lay()
   if self.stock then return end
   for _, r in ipairs({ self.root:GetRegions() }) do self:Fade(r) end
-  for _, child in ipairs({ self.root:GetChildren() }) do
-    if not self.own[child] then
+  for _, child in ipairs(self:Parts()) do
+    if not (self.keep and self.keep(child)) then
       self:Fade(child)
       self:Quiet(child)
       if self.hide and not child:IsProtected() then self:Away(child) end
@@ -183,6 +191,11 @@ function Cover:Icons()
   b:Hide()
   self.toOurs = b
   self.own[b] = true
+end
+
+function Cover:Bar()
+  self.barred = true
+  if self.toTheirs then self.toTheirs:Hide() end
 end
 
 function Cover:SetStock(on)

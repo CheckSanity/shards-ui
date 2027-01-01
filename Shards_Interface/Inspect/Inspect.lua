@@ -633,13 +633,10 @@ function V:Build(frame)
   self:BuildRail(ui)
   ui.title = Kit:Text(ui, "title")
   ui.title:SetPoint("LEFT", ui, "TOPLEFT", SIZE.RAIL_W + 14, -SIZE.TITLE_H / 2)
-  if ns.Cover:Enabled() then -- with a switch to Blizzard's (Core/Cover.lua)
-    self.cover = ns.Cover:New({ frame = frame, ui = ui, apply = function(stock) V:Switched(stock) end })
-    ui.close = self.cover:Close()
-    self.cover:Icons()
-  else
-    ui.close = Skin:OwnClose(frame, ui, -4, -4) -- Blizzard's own: closes untainted
-  end
+  -- with a switch to Blizzard's (Core/Cover.lua)
+  self.cover = ns.Cover:New({ frame = frame, ui = ui, apply = function(stock) V:Switched(stock) end })
+  ui.close = self.cover:Close()
+  self.cover:Icons()
   self:BuildHeader(ui)
 
   local body = CreateFrame("Frame", nil, ui)

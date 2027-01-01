@@ -102,7 +102,7 @@ end
 function ns.Pad:Adapt()
   kit(ns.Kit)
   tips(ns.Tips, ns.Hint, ns.ItemTile, ns.Tooltip)
-  function ns.Cover:Enabled() return false end -- no switch to Blizzard's window: its keys are its own
+  self.Switch:Adapt(ns.Cover) -- Switch.lua
   ns.Skin.TAB_X = 34 -- room for the LB glyph before the first tab
   settings(ns.Config, ns.EditMode)
   self.Fight:Start() -- Fight.lua

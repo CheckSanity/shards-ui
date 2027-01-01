@@ -120,6 +120,8 @@ focus every key but the triggers is ours, bound as `keys` of `ns.Pad:Dress`, and
 - `asleep()`: a part of the window Blizzard drives itself (the map's cursor). None of our keys are bound while it is
   true, its footer's words come from `hints(cur, asleep)`. `free`: keys we never take, so Blizzard's own binding
   works (its focus can only be moved by its own secure code).
+- A window with a switch to Blizzard's under it (`ns.Cover`, `Core/Switch.lua`): the left stick click, in both. On Blizzard's its
+  own gamepad UI works as if we weren't there (`padOpts` answers with `Switch.Opts`), its legend is seen and our bar stands above.
 - In combat bindings can't change: the walk rests until combat ends.
 - A window of ours opened in a fight is unknown to Blizzard's window manager until it ends. `Shards_Gamepad/Core/Fight.lua` gives it the pad meanwhile:
   a frame that takes every press, the walk's code, no secure clicks (nothing is used or equipped). The focus button goes to it and back; it

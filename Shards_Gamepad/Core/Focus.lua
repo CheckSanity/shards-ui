@@ -58,6 +58,12 @@ function Pad:IsFocused(widget)
   return current ~= nil and current == widget
 end
 
+-- what you see of a window: itself, or our view over one that keeps its own size
+function Pad:View(window)
+  local view = window.shardsRowView
+  return view and view:IsShown() and view or window
+end
+
 -- With a pad there is no cursor to follow (it is hidden somewhere): a tooltip
 -- for an element sits beside its window, its top level with the element, on
 -- the side with room (DESIGN.md "Tooltips"). True when placed.
@@ -66,6 +72,7 @@ function Pad:AnchorTooltip(tip, owner)
   if not (tip and owner and owner.GetRight and self:Live()) then return false end
   local window = owner
   while window:GetParent() and window:GetParent() ~= UIParent do window = window:GetParent() end
+  window = self:View(window)
   local wl, wr, ol, or_ = window:GetLeft(), window:GetRight(), owner:GetLeft(), owner:GetRight()
   if not (wl and wr and ol and or_) then return false end
   if tip == GameTooltip or tip.SetOwner then tip:SetOwner(owner, "ANCHOR_NONE") end
@@ -273,7 +280,7 @@ end
 local function edgeOf(win)
   local opts = Pad.Windows.Opts(win)
   local ui = opts and opts.walk and opts.walk.opts.ui
-  for _, host in ipairs({ win, win.skinPanel or false, ui or false }) do
+  for _, host in ipairs({ win, win.skinPanel or false, ui or false, ui and ui.skinPanel or false }) do
     local art = host and host.shadow
     if art and art.Outset and art:IsVisible() then return art end
   end
@@ -283,7 +290,7 @@ end
 -- painted round it: there the glow starts outside the rim and lies over that shadow.
 local function placeGlow(g, win)
   local art = edgeOf(win)
-  local around = art or win
+  local around = art or Pad:View(win)
   local out = art and art:Outset() * art:GetEffectiveScale() / g:GetEffectiveScale() or 0
   g:ClearAllPoints()
   g:SetPoint("TOPLEFT", around, "TOPLEFT", -out, out)
@@ -327,6 +334,12 @@ end
 
 -- the window the glow goes to (nil: none)
 function Focus:SetWindow(win) state.winTarget = win end
+
+-- the window looks different now (Switch.lua): its glow is placed anew
+function Focus:Replace(win)
+  local g = glows[win]
+  if g then g:SetAlpha(0); g:Hide() end
+end
 
 -- something is lit or still fading
 function Focus:Busy()

@@ -253,7 +253,7 @@ function M:PadSetup(tf)
       if self.view ~= "prof" or not self.padRecipe then return nil end
       return function() self:PadClose() end, "Back"
     end,
-    covers = function() return self.covers end,
+    covers = function() return self.cover:Parts() end,
     closeButton = function() return tf.CloseButton or (tf:GetName() and _G[tf:GetName() .. "CloseButton"]) end,
   })
   -- opens on the list
@@ -434,13 +434,6 @@ function M:Build(tf)
   ft.queue:ClearAllPoints()
   ft.queue:SetPoint("RIGHT", -14, 0)
   self:PadSetup(tf)
-end
-
--- never Hide() here: its tab indicators and footers switch pad bindings as they hide,
--- and that would run tainted (docs/GAMEPAD.md "Taint")
-function M:HidePart(child, _, deaf)
-  ns.Pad:Quiet(child)
-  child:HookScript("OnShow", function(self) deaf(self) end)
 end
 
 local skin = M.BuildSkin

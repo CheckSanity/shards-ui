@@ -71,6 +71,13 @@ function Keys:Bind(frame, cur)
         want[key] = { keyButton(key):GetName(), "LeftButton" }
       end
     end
+    local switch = Pad.Switch.Action(frame)
+    if switch then
+      local key = Pad.Switch.KEY
+      want = want or {}
+      keyHandlers[key], keyReleases[key] = switch, nil
+      want[key] = { keyButton(key):GetName(), "LeftButton" }
+    end
   end
   local owner = bindOwner()
   -- only the keys that differ: a frame of our own, nothing else of ours is on it

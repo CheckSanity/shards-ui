@@ -51,7 +51,8 @@ dragged and keep no saved spot. The gap between them is 12 px.
 ## Ours or Blizzard's
 
 Professions, Spellbook, Trainer, Character and Inspect have an icon beside the close button that switches to Blizzard's own
-window and back (`Shards/Core/Cover.lua`), for addons that build on Blizzard's. With a mouse only. Blizzard's window is left
+window and back (`Shards/Core/Cover.lua`), for addons that build on Blizzard's. With a gamepad: a click of the left stick
+(`Shards_Gamepad/Core/Switch.lua`). Blizzard's window is left
 as it is under ours, so it can be shown at once; the choice lasts until the window closes. In a fight the switch waits for its
 end. Windows we restyle in place (vendor, mailbox, quests, map, talents, Legacy) can't be switched: their hooks stay until a
 reload. The spellbook keeps our title row, which it shares with the talents. Once a pet was trained, the trainer has no

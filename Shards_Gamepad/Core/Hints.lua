@@ -178,6 +178,8 @@ function Hints:Show(frame, cur)
   local list = {}
   for _, key in ipairs(PAD_ORDER) do if h[key] then list[#list + 1] = { key, h[key] } end end
   local fight = Pad.Fight:Holds(frame)
+  local switch, word = Pad.Switch.Action(frame)
+  if switch then list[#list + 1] = { Pad.Switch.KEY, word } end
   if (fight and Pad.Fight:Count() or Pad:CountWindows()) > 1 then list[#list + 1] = { "PADRTRIGGER", "Windows" } end
   -- a HUD panel: where the focus button goes from here (Panels.lua)
   local focusHint = fight and Pad.Fight.FocusHint or opts.focusHint
@@ -188,7 +190,8 @@ function Hints:Show(frame, cur)
   local sig = frame:GetName() or tostring(frame)
   for _, e in ipairs(list) do sig = sig .. e[1] .. e[2] end
   -- never wider than its window: two rows then
-  local _, _, winWidth = Pad.Focus.Rect(frame)
+  local view = Pad:View(frame)
+  local _, _, winWidth = Pad.Focus.Rect(view)
   winWidth = winWidth and math.floor(winWidth + 0.5)
   sig = sig .. (winWidth or "")
   if sig ~= sigShown then
@@ -196,17 +199,18 @@ function Hints:Show(frame, cur)
     bar:Set(list, winWidth)
   end
   -- a window down to the screen's edge (the full screen map): inside it
-  local inside = false
+  local inside, above = false, opts.above or false
   if opts.hintsInside then
-    local _, low = Pad.Focus.Rect(frame)
+    local _, low = Pad.Focus.Rect(view)
     inside = low ~= nil and low < 40
   end
-  if bar.anchor ~= frame or bar.inside ~= inside then
-    bar.anchor, bar.inside = frame, inside
+  if bar.anchor ~= view or bar.inside ~= inside or bar.above ~= above then
+    bar.anchor, bar.inside, bar.above = view, inside, above
     bar:SetFrameStrata(inside and "FULLSCREEN_DIALOG" or "DIALOG")
     bar:ClearAllPoints()
-    if inside then bar:SetPoint("BOTTOM", frame, "BOTTOM", 0, 14)
-    else bar:SetPoint("TOP", frame, "BOTTOM", 0, -8) end
+    if inside then bar:SetPoint("BOTTOM", view, "BOTTOM", 0, 14)
+    elseif above then bar:SetPoint("BOTTOM", view, "TOP", 0, 8)
+    else bar:SetPoint("TOP", view, "BOTTOM", 0, -8) end
   end
   local held = opts.progress and opts.progress()
   self.holding = held ~= nil

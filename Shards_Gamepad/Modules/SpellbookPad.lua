@@ -140,6 +140,7 @@ function M:Build(frame, book)
     -- and hints only while the book is up. B is Blizzard's own Back.
     when = function() return ui:IsVisible() end,
     footer = "spellsFrameFooter",
+    covers = function() return self.cover:Parts() end,
     items = function() return self:PadItems() end,
     actions = function()
       return { PAD4 = placer() and { "Edit action bar", function() placer():StartEditing() end } or nil }
@@ -159,30 +160,10 @@ end
 -- Blizzard's pages under ours
 --------------------------------------------------------------------------
 
--- a Blizzard frame and everything under it no longer takes pad buttons: a page frame
--- left shown took B (and the rest) before Blizzard's own Back binding (trace
--- 2026-12-21). A widget switch, like EnableMouse: no Lua state of Blizzard's written.
-local function deaf(frame, depth)
-  if depth > 8 then return end
-  if frame.EnableGamePadButton and frame.IsGamePadButtonEnabled and frame:IsGamePadButtonEnabled() then
-    pcall(frame.EnableGamePadButton, frame, false)
-  end
-  for _, c in ipairs({ frame:GetChildren() }) do deaf(c, depth + 1) end
-end
-
--- Its navigation watches its spell buttons: a Hide() from our code makes it move its
--- focus inside our call (tainted). The pages stay shown, unseen and out of it.
-function M:HidePage(child)
-  ns.Pad:Quiet(child)
-  ns.Pad:Ignore(child)
-  deaf(child, 0)
-end
-
+-- They stay shown, unseen (Core/Cover.lua) and out of its navigation: it watches its spell buttons,
+-- a Hide() from our code makes it move its focus inside our call (tainted).
 local open = M.Open
 function M:Open()
   open(self)
-  if InCombatLockdown() then return end
-  for _, child in ipairs({ self.ui.book:GetChildren() }) do
-    if child ~= self.ui then deaf(child, 0) end
-  end
+  if self.walk then self.walk:Recover() end -- what its pages made since
 end

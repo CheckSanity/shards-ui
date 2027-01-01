@@ -234,7 +234,6 @@ function M:Build(tf)
   ui.title:SetPoint("LEFT", ui, "TOPLEFT", 14, -TITLE_H / 2)
   ui.sub = Kit:Text(ui, "muted")
   ui.sub:SetPoint("LEFT", ui.title, "RIGHT", 6, 0)
-  if not self.ownSize then ui.close = Skin:OwnClose(tf, ui, -4, -4) end
   local tline = Kit:Divider(ui)
   tline:SetPoint("TOPLEFT", 0, -TITLE_H); tline:SetPoint("TOPRIGHT", 0, -TITLE_H)
 
@@ -1394,21 +1393,6 @@ function M:ReadSoon()
 end
 
 --------------------------------------------------------------------------
--- Blizzard's frame under ours
---------------------------------------------------------------------------
-
--- a part of Blizzard's window under ours. keep: its shown state is read by Blizzard's
--- own code, so it stays. deaf(frame): no mouse for it and all in it.
-function M:HidePart(child, keep, deaf)
-  if keep then
-    child:HookScript("OnShow", function(self) self:SetAlpha(0); deaf(self) end)
-  elseif not child:IsProtected() then
-    child:Hide()
-    child:HookScript("OnShow", function(self) self:Hide() end)
-  end
-end
-
---------------------------------------------------------------------------
 -- Blizzard's window and ours, with a switch between them
 --------------------------------------------------------------------------
 
@@ -1461,6 +1445,7 @@ function M:BuildOver(tf, w, h)
   panel:SetAllPoints()
   panel:SetFrameLevel(ui:GetFrameLevel() - 1)
   Kit:Panel(panel)
+  ui.skinPanel = panel
 
   self.cover = ns.Cover:New({ frame = tf, ui = ui, apply = function(stock) M:Switched(stock) end })
   ui.close = self.cover:Close()
@@ -1474,69 +1459,9 @@ function M:BuildSkin()
   if not tf then return false end
   -- a large UI scale leaves a low screen: the window row starts 100 px down (Core/Windows.lua)
   local size = { S[1], math.min(S[2], math.max(560, math.floor(UIParent:GetHeight() - 110))) }
-  if ns.Cover:Enabled() then
-    Skin:InRow(tf, "menu") -- docs/WINDOWS.md
-    self:BuildOver(tf, size[1], size[2])
-  else
-    self:BuildInPlace(tf, size)
-  end
-  self:Listen(tf)
-end
-
--- Blizzard's window for good ours: its art off, its pages invisible under our view
-function M:BuildInPlace(tf, size)
-  local theirs = { tf:GetChildren() }
-  Skin:Window(tf, { titleHeight = TITLE_H })
-  -- protected frames can't be touched in combat (skill-ups fire SKILL_LINES_CHANGED
-  -- mid-fight): skip them and go over the pages again once combat ends
-  local deafLater
-  local function deaf(f)
-    if InCombatLockdown() and f.IsProtected and f:IsProtected() then
-      if not deafLater then
-        deafLater = true
-        ns:RunAfterCombat(function() deafLater = nil; if M.deafPages then M.deafPages() end end)
-      end
-      return
-    end
-    if f.EnableMouse then pcall(f.EnableMouse, f, false) end
-    if f.EnableMouseWheel then pcall(f.EnableMouseWheel, f, false) end
-    for _, c in ipairs({ f:GetChildren() }) do deaf(c) end
-  end
-  -- the pages keep their shown state (Blizzard's own logic reads it, e.g.
-  -- whether closing a trade skill closes the window): invisible and deaf only
-  local keepState = { [tf.BookPage or 0] = true, [tf.CraftingPage or 0] = true, [tf.SpecPage or 0] = true, [tf.OrdersPage or 0] = true }
-  local close = tf.CloseButton or (tf:GetName() and _G[tf:GetName() .. "CloseButton"])
-  M.covers = {}
-  for _, child in ipairs(theirs) do
-    if child ~= tf.skinPanel and child ~= close then
-      child:SetAlpha(0)
-      deaf(child)
-      table.insert(M.covers, child)
-      M:HidePart(child, keepState[child], deaf)
-    end
-  end
-  M.deafPages = function()
-    for f in pairs(keepState) do if type(f) == "table" and f.GetChildren then deaf(f) end end
-  end
-  for _, region in ipairs({ tf:GetRegions() }) do
-    if region:IsObjectType("FontString") then region:SetAlpha(0) end
-  end
-  if tf.TitleContainer then tf.TitleContainer:SetAlpha(0) end
-
-  tf:SetSize(size[1], size[2])
-  local function keep(self)
-    if self.skinSizing then return end
-    local w, h = self:GetSize()
-    if w ~= size[1] or h ~= size[2] then
-      self.skinSizing = true; self:SetSize(size[1], size[2]); self.skinSizing = nil
-    end
-  end
-  hooksecurefunc(tf, "SetWidth", keep)
-  hooksecurefunc(tf, "SetHeight", keep)
-  hooksecurefunc(tf, "SetSize", keep)
   Skin:InRow(tf, "menu") -- docs/WINDOWS.md
-
-  M:Build(tf)
+  self:BuildOver(tf, size[1], size[2])
+  self:Listen(tf)
 end
 
 function M:Listen(tf)
@@ -1569,12 +1494,10 @@ function M:Listen(tf)
     ns:SafeCall("Professions:refresh", M.Refresh, M)
   end)
   tf:HookScript("OnHide", function() M.flash = nil end)
-  if self.cover then
-    tf.CraftingPage:HookScript("OnShow", function() M:HushArrowSoon() end)
-    local fight = CreateFrame("Frame") -- the arrow goes in a fight and is back after it
-    fight:RegisterEvent("PLAYER_REGEN_ENABLED")
-    fight:SetScript("OnEvent", function() if tf:IsShown() then M.deafPages(); M:HushArrowSoon() end end)
-  end
+  tf.CraftingPage:HookScript("OnShow", function() M:HushArrowSoon() end)
+  local fight = CreateFrame("Frame") -- the arrow goes in a fight and is back after it
+  fight:RegisterEvent("PLAYER_REGEN_ENABLED")
+  fight:SetScript("OnEvent", function() if tf:IsShown() then M.deafPages(); M:HushArrowSoon() end end)
   if tf:IsShown() then ns:SafeCall("Professions:read", M.Read, M) end
 end
 
