@@ -28,7 +28,9 @@ local ROLES = {
   body = { "reading", 13, "text", 3, 8 },
   book = { "reading", 14, "text", 3, 10 },
   row = { "medium", 12, "text", 0, 8 },
+  count = { "semibold", 11, "text", 0, 0 },
 }
+local ITEM_ICON, ITEM_PAD, ITEM_GAP = 28, 4, 4 -- a required or reward item: its icon, the room around it, between two
 
 -- its sections name the Blizzard text they stand for
 local SOURCES = {
@@ -129,6 +131,193 @@ local function layout(reader)
   fit(reader)
 end
 
+--------------------------------------------------------------------------
+-- Required items and rewards. The addon copies Blizzard's own (texts, icons, card art) under the
+-- text at every refresh, sized for Blizzard's two narrow columns and its font. After it, each item
+-- is a row of ours, as wide as the page; labels, money and experience keep their order.
+--------------------------------------------------------------------------
+
+local function offset(region)
+  local _, _, _, x, y = region:GetPoint(1)
+  return Plain(x) or 0, Plain(y) or 0
+end
+
+-- what was copied this time: the items (by the addon's unseen button over each) and the rest
+local function copied(reader)
+  local body = reader.body
+  local own = reader.shardsOwn or {}
+  reader.shardsOwn = own -- our rows' art
+  local skip = {}
+  for _, set in ipairs({ body.sections, body.rowIcons, own }) do for _, r in pairs(set) do skip[r] = true end end
+  if reader.shardsHeading then skip[reader.shardsHeading] = true end
+  local items, loose = {}, {}
+  for _, b in ipairs({ body.child:GetChildren() }) do
+    if b.rewardSource and b:IsShown() then
+      local x, y = offset(b)
+      items[#items + 1] = { button = b, x = x, y = y, w = b:GetWidth(), h = b:GetHeight(), parts = {} }
+    end
+  end
+  for _, r in ipairs({ body.child:GetRegions() }) do
+    if not skip[r] and r:IsShown() then
+      local x, y = offset(r)
+      local home
+      for _, it in ipairs(items) do
+        if x >= it.x - 4 and x < it.x + it.w and y <= it.y + 4 and y > it.y - it.h then home = it break end
+      end
+      if home then home.parts[#home.parts + 1] = r
+      else loose[#loose + 1] = { region = r, x = x, y = y, w = r:GetWidth(), h = r:GetHeight() } end
+    end
+  end
+  return items, loose
+end
+
+local function isCount(text) return text ~= nil and tostring(text):find("^[%d%s.,/]+$") ~= nil end
+
+-- an item's row; returns its height
+local function layItem(reader, it, n, y, width)
+  local body, own = reader.body, reader.shardsOwn
+  local left = ITEM_PAD * 2 + ITEM_ICON + 4
+  local name
+  for _, r in ipairs(it.parts) do
+    if r:IsObjectType("FontString") and not isCount(r:GetText()) then
+      if name then r:SetAlpha(0) else name = r end
+    end
+  end
+  local h = ITEM_ICON + ITEM_PAD * 2
+  if name then
+    dressText(name, "row", body.locale, name:GetText())
+    name:SetWordWrap(true)
+    name:SetJustifyH("LEFT")
+    name:SetJustifyV("MIDDLE")
+    name:SetSize(width - left - ITEM_PAD * 2, 0)
+    h = math.max(h, math.ceil(name:GetStringHeight()) + ITEM_PAD * 2)
+    name:ClearAllPoints()
+    name:SetPoint("LEFT", body.child, "TOPLEFT", left, -y - h / 2)
+  end
+  local iconY = -y - (h - ITEM_ICON) / 2
+  for _, r in ipairs(it.parts) do
+    if r:IsObjectType("Texture") then
+      local w, tall = r:GetWidth(), r:GetHeight()
+      r:ClearAllPoints()
+      if w >= 20 and math.abs(w - tall) < 4 then -- the icon, and its rim
+        r:SetSize(ITEM_ICON, ITEM_ICON)
+        r:SetPoint("TOPLEFT", body.child, "TOPLEFT", ITEM_PAD, iconY)
+      else
+        r:SetAlpha(0) -- the card's parchment art
+      end
+    elseif r ~= name and isCount(r:GetText()) then
+      dressText(r, "count", nil, r:GetText())
+      r:SetSize(0, 0)
+      r:ClearAllPoints()
+      r:SetPoint("BOTTOMRIGHT", body.child, "TOPLEFT", ITEM_PAD + ITEM_ICON - 1, iconY - ITEM_ICON + 1)
+    end
+  end
+  local bg = own[n]
+  if not bg then
+    bg = body.child:CreateTexture(nil, "BACKGROUND", nil, -1)
+    own[n] = bg
+  end
+  bg:SetColorTexture(Theme:Color("row"))
+  bg:ClearAllPoints()
+  bg:SetPoint("TOPLEFT", body.child, "TOPLEFT", 0, -y)
+  bg:SetSize(width, h)
+  bg:Show()
+  it.button:ClearAllPoints()
+  it.button:SetPoint("TOPLEFT", body.child, "TOPLEFT", 0, -y)
+  it.button:SetSize(width, h)
+  return h
+end
+
+-- labels, money, experience: what stood on one line stays on one; returns its height
+local function layLine(reader, line, y, width)
+  local body = reader.body
+  local left = line[1].x
+  for _, e in ipairs(line) do left = math.min(left, e.x) end
+  local h = 0
+  for _, e in ipairs(line) do
+    local r = e.region
+    local x = e.x - left
+    if r:IsObjectType("FontString") then
+      local text = r:GetText()
+      dressText(r, isCount(text) and "count" or "header", body.locale, text)
+      if not isCount(text) then
+        r:SetWordWrap(true)
+        r:SetSize(#line == 1 and width or 0, 0)
+      end
+      e.h = math.ceil(r:GetStringHeight())
+    end
+    e.to = x
+    h = math.max(h, e.h)
+  end
+  for _, e in ipairs(line) do
+    e.region:ClearAllPoints()
+    e.region:SetPoint("TOPLEFT", body.child, "TOPLEFT", e.to, -y - (h - e.h) / 2)
+  end
+  return h
+end
+
+-- Its refresh measures the page with its own, lower copy and pulls a page scrolled to the end back
+-- up: where the page stood before that.
+local function pulledFrom(reader)
+  local body, key = reader.body, reader.contentKey
+  local scroll = body.frame
+  local at = reader.shardsScroll
+  if not at then
+    at = { now = scroll:GetVerticalScroll() }
+    reader.shardsScroll = at
+    scroll:HookScript("OnVerticalScroll", function(_, offset) at.before, at.now, at.when = at.now, offset, GetTime() end)
+  end
+  local same = at.key == key
+  at.key = key
+  if not same or at.when ~= GetTime() or not at.before or at.before <= at.now then return nil end
+  local theirs = body.textHeight + body.spacerHeight - scroll:GetHeight()
+  return math.abs(at.now - math.max(0, theirs)) < 1 and at.before or nil
+end
+
+local function layRewards(reader)
+  local body = reader.body
+  local back = pulledFrom(reader)
+  for _, bg in ipairs(reader.shardsOwn or {}) do bg:Hide() end
+  if (body.spacerHeight or 0) <= 0 or not body.lastSections then return end
+  local width = (Plain(reader.frame:GetWidth()) or 0) - PAD_X * 2
+  if width < 100 then return end
+  local items, loose = copied(reader)
+  -- the lines, from the top; big art between them (seals, dividers) isn't ours to show
+  local rows = {}
+  for _, it in ipairs(items) do rows[#rows + 1] = it end
+  table.sort(loose, function(a, b) if a.y ~= b.y then return a.y > b.y end return a.x < b.x end)
+  local line
+  for _, e in ipairs(loose) do
+    if e.region:IsObjectType("Texture") and (e.w > 40 or e.h > 40) then
+      e.region:SetAlpha(0)
+    elseif line and line.y - e.y < 8 then
+      line[#line + 1] = e
+    else
+      line = { e, x = e.x, y = e.y }
+      rows[#rows + 1] = line
+    end
+  end
+  if #rows == 0 then return end
+  table.sort(rows, function(a, b) if math.abs(a.y - b.y) > 2 then return a.y > b.y end return a.x < b.x end)
+  local y = body.textHeight or 0
+  local n, before = 0, nil
+  for _, row in ipairs(rows) do
+    local kind = row.button and "item" or "line"
+    if kind == "line" then y = y + (before == nil and ROLES.header[5] or 12)
+    else y = y + (before == "item" and ITEM_GAP or 8) end
+    if kind == "item" then
+      n = n + 1
+      y = y + layItem(reader, row, n, y, width)
+    else
+      y = y + layLine(reader, row, y, width)
+    end
+    before = kind
+  end
+  body.spacerHeight = y - (body.textHeight or 0) + 4
+  body:UpdateScrollRange()
+  if back then body:ScrollTo(back) end
+end
+
 -- a new text: laid out now, and once more next frame (a font still loading
 -- measures wrong)
 local function relayout(reader)
@@ -208,6 +397,7 @@ local function follow(reader, bookmark)
   local inset = reader.frame.questInset
   if inset then inset:SetAlpha(0) end
   if reader.title then reader.title:SetAlpha(0) end
+  if reader.SyncRewards then ns:SafeCall("Quests:rosettaRewards", layRewards, reader) end
   fit(reader) -- it takes the window's height again when that changes
 end
 

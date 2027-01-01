@@ -56,7 +56,7 @@ end
 --   local row = ns.Pad:Legend(parent, iconSize, fontSize)
 --   local width, height = row:Set({ { "PAD1", "Buy" }, { "PAD2", "Close" } }, maxWidth)
 -- Wider than maxWidth: two rows, each centred, split where they come out most
--- even (a glyph without words, LB before RB, stays with the next one).
+-- even. A glyph without words (LB before RB, A before X) sits right by the next one: the words are for both.
 function Pad:Legend(parent, iconSize, fontSize)
   local Theme = ns.Theme
   local row = CreateFrame("Frame", nil, parent)
@@ -66,6 +66,7 @@ function Pad:Legend(parent, iconSize, fontSize)
   local gap, between = math.floor(fontSize * 0.45 + 0.5), math.floor(fontSize * 1.35 + 0.5)
   local lineGap = math.floor(iconSize * 0.35 + 0.5)
   function row:Set(list, maxWidth)
+    local function after(i) return list[i][2] == "" and 2 or between end -- the room from entry i to the next
     local widths, total = {}, 0 -- each entry's own width; the row's
     for i, entry in ipairs(list) do
       local it = self.items[i]
@@ -82,15 +83,15 @@ function Pad:Legend(parent, iconSize, fontSize)
       it.text:SetPoint("LEFT", it.icon, "RIGHT", gap, 0)
       it.text:SetText(entry[2])
       it.icon:Show(); it.text:Show()
-      widths[i] = iconSize + gap + (ns.Compat.Plain(it.text:GetStringWidth()) or 40)
-      total = total + widths[i] + (i > 1 and between or 0)
+      widths[i] = iconSize + (entry[2] == "" and 0 or gap + (ns.Compat.Plain(it.text:GetStringWidth()) or 40))
+      total = total + widths[i] + (i > 1 and after(i - 1) or 0)
     end
     for i = #list + 1, #self.items do self.items[i].icon:Hide(); self.items[i].text:Hide() end
     local w, split = total, #list -- split: the first row's last entry
     if maxWidth and total > maxWidth then
       local first = 0
       for i = 1, #list - 1 do
-        first = first + widths[i] + (i > 1 and between or 0)
+        first = first + widths[i] + (i > 1 and after(i - 1) or 0)
         local longer = math.max(first, total - first - between)
         if list[i][2] ~= "" and longer < w then w, split = longer, i end
       end
@@ -99,13 +100,13 @@ function Pad:Legend(parent, iconSize, fontSize)
     local two = split < #list
     local function place(from, to, y)
       local rowW = 0
-      for i = from, to do rowW = rowW + widths[i] + (i > from and between or 0) end
+      for i = from, to do rowW = rowW + widths[i] + (i > from and after(i - 1) or 0) end
       local x = math.floor((w - rowW) / 2 + 0.5)
       for i = from, to do
         local icon = self.items[i].icon
         icon:ClearAllPoints()
         icon:SetPoint("TOPLEFT", self, "TOPLEFT", x, y)
-        x = x + widths[i] + between
+        x = x + widths[i] + after(i)
       end
     end
     place(1, split, 0)

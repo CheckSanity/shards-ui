@@ -9,8 +9,9 @@ How things fit together: `ARCHITECTURE.md`. Primary client: `_forever_` (interfa
   On Handheld the parked cast bar of the focus frame gave an error, now `ns:MutePart`: opened there without an error = delete this.
   Never override Edit Mode's methods: tried, it only moved the block to the party frames in combat. If `TargetUnit()` is blocked again:
   `/console taintLog 2`, open Blizzard's Edit Mode, copy `Logs/taint.log` before a reload, find the first tainted read.
-- **`SetPreferredGamepadInteractTarget()` forbidden** "because of Shards", last seen 2026-12-23. Next time: `/shards pad` right
-  after it, and what was open just before (GAMEPAD.md "Taint").
+- **`SetPreferredGamepadInteractTarget()` / `InteractUnit()` forbidden.** Seen with the professions window, which opened another
+  profession from our code; now a secure button does (GAMEPAD.md "Taint", from Blizzard's source, not proven by a log). Switched
+  professions on the pad, then talked to an NPC without the error = delete this. Else `/shards pad` right after it.
 
 ## 2. Next
 

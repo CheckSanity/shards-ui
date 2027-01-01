@@ -37,6 +37,7 @@ Spellbook\Spellbook.lua
 Trainer\Trainer.lua
 Professions\ProfessionsData.lua
 Professions\Professions.lua
+Professions\ProfessionsCraft.lua
 Professions\ProfessionsDock.lua
 Character\CharacterData.lua
 Character\Character.lua

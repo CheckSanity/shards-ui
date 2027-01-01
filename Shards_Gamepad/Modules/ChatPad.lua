@@ -9,6 +9,8 @@ if not ns.Input:IsPad() or not ns:GetModule("Chat") then return end
 --   writing    the whole chat moves to the top centre of the screen, solid, with
 --              its tabs and input, and an on-screen keyboard right under it, with pages
 --              for the channels and the emotes (the lists of Emotes/Picker.lua)
+--   reading    a click of the left stick puts the keyboard away and gives its room to the lines:
+--              the D-pad turns the pages (the game's own commands), the right stick scrolls
 -- Blizzard opens and closes the chat, moves between tabs (LB / RB) and sends:
 -- our keys are bindings (ns.Pad:Attach) that exist only while the keyboard is
 -- up. RT (and A on Send) press Blizzard's own A button, so no code of ours is
@@ -223,7 +225,7 @@ local function focusKey(r, c)
 end
 
 local function move(dx, dy)
-  if not live() then return end
+  if not live() or kb.view == "read" then return end
   if dx ~= 0 then
     local n = kb.rows[kb.row].count
     focusKey(kb.row, (kb.col - 1 + dx) % n + 1)
@@ -383,6 +385,11 @@ function fill()
   local sizes = openSizes()
   local y = PAD
   local r = 0
+  if kb.view == "read" then -- no keys; what was marked stays so for the way back
+    for _, row in ipairs(kb.rows) do for _, k in ipairs(row) do k:Hide() end end
+    coverMacros()
+    return
+  end
   if kb.view == "channels" then
     for _, list in ipairs(channelRows()) do
       r = r + 1
@@ -453,6 +460,19 @@ function M.PadShift()
   fill()
 end
 
+-- Reading: the keyboard makes room for the lines, and comes back where it was
+local placeOpen -- (below: sizes of the chat and the keyboard)
+local function setReading(on)
+  kb.held = nil
+  if on then
+    setView("read")
+    ns.Pad:Hold(nil)
+  else
+    setView("keys")
+  end
+  placeOpen()
+end
+
 local ACTIONS = {
   PADDUP = function() move(0, -1) end,
   PADDDOWN = function() move(0, 1) end,
@@ -471,6 +491,8 @@ local ACTIONS = {
   PADLSTICK = function()
     if live() and suggesting() then
       M:AcceptSuggestion(eb(), M.suggestions[M.suggestIndex or 1] or M.suggestions[1])
+    elseif live() then
+      setReading(true)
     end
   end,
 }
@@ -503,6 +525,20 @@ local function withoutPaging(list)
 end
 local keysPaged, keysBackPaged = withoutPaging(keys), withoutPaging(keysBack)
 
+-- Reading: the lines turn by the game's own commands. Scrolled from our code, the place they are at
+-- would be ours, and Blizzard's stick and every new message read it. The rest does nothing:
+-- Blizzard's own A would send the line.
+local function nothing() end
+local function toKeyboard() setReading(false) end
+local keysRead = {
+  PADDUP = "CHATPAGEUP", PADDDOWN = "CHATPAGEDOWN",
+  PADLSTICK = toKeyboard, PAD2 = function() kb.backHeld = true; toKeyboard() end,
+  PAD1 = nothing, PAD3 = nothing, PAD4 = nothing, PADDLEFT = nothing, PADDRIGHT = nothing,
+  PADLTRIGGER = nothing, PADRTRIGGER = nothing,
+}
+local keysReadPaged = withoutPaging(keysRead)
+keysReadPaged.PADRTRIGGER = nil
+
 -- Blizzard's own button behind A: while the chat has the pad it sends
 local function sendButton() return _G.InputFunctionBindingButton_PAD1 end
 
@@ -512,13 +548,14 @@ local PAD_OPTS = {
   keys = function()
     if not live() then return nil end
     if kb.backHeld and not IsKeyDown("PAD2") then kb.backHeld = nil end
+    if kb.view == "read" then return kb.paged and keysReadPaged or keysRead end
     local back = kb.view ~= "keys" or kb.backHeld
     if kb.paged then return back and keysBackPaged or keysPaged end
     return back and keysBack or keys
   end,
   secure = {
-    PADRTRIGGER = { label = "Send", always = true, match = function() return live() and not kb.paged end, target = sendButton },
-    PAD1 = { label = "Send", match = function(cur) return live() and (cur.send or cur.macros) end,
+    PADRTRIGGER = { label = "Send", always = true, match = function() return live() and not kb.paged and kb.view ~= "read" end, target = sendButton },
+    PAD1 = { label = "Send", match = function(cur) return live() and kb.view ~= "read" and (cur.send or cur.macros) end,
       target = function(cur) if cur.macros then return Picker.macros end return sendButton() end },
   },
 }
@@ -533,21 +570,32 @@ local function legend()
     -- Blizzard's own keys
     return { { "PAD1", "Send" }, { "PAD3", "Channels" }, { "PAD4", "Tab menu" }, { "PAD2", "Close" } }
   end
+  if kb.view == "read" then
+    return { { "PADDUP", "" }, { "PADDDOWN", "Page" }, { "<right-stick-vertical>", "Scroll" },
+      { "PADLSTICK", "" }, { "PAD2", "Keyboard" } }
+  end
   if kb.view == "channels" then return { { "PAD1", "Choose" }, { "PAD2", "Back" } } end
   if kb.view == "emotes" then return { { "PAD1", "Choose" }, { "PAD3", kb.voice and "Emotes" or "Voice" }, { "PAD2", "Back" } } end
   local list = { { "PAD1", "Type" }, { "PAD3", "Delete" }, { "PAD4", "Space" },
     { "PADLTRIGGER", kb.shift == 2 and "CAPS" or "Shift" }, { "PADRTRIGGER", "Send" }, { "PAD2", "Close" } }
   if kb.paged then list[4] = { "PADLTRIGGER", "" }; list[5] = { "PADRTRIGGER", "Windows" } end
-  if suggesting() then list[#list] = { "PADLSTICK", "Accept" } end -- in Close's place: one row
+  -- the same key; Accept in Close's place: one row
+  if suggesting() then list[#list] = { "PADLSTICK", "Accept" } else table.insert(list, #list, { "PADLSTICK", "Read" }) end
   return list
 end
 
+-- always as tall as the letters: the list of channels doesn't move the edge
+local function keysHeight() return PAD + STRIP + GAP + 5 * (openSizes().key + GAP) end
+
 local function layoutKeyboard()
-  local sizes = openSizes()
-  local height = LEGEND
-  -- always as tall as the letters: the list of channels doesn't move the edge
-  if kb.on then height = PAD + STRIP + GAP + 5 * (sizes.key + GAP) + LEGEND end
-  kb:SetSize(sizes.width, height)
+  kb:SetSize(openSizes().width, (kb.on and kb.view ~= "read" and keysHeight() or 0) + LEGEND)
+end
+
+-- the lines and the keyboard under them: while reading the lines have the room of both
+function placeOpen()
+  local w, h = unpack(openSizes().text)
+  M.padHolder:SetSize(w, h + (kb.on and kb.view == "read" and keysHeight() or 0))
+  layoutKeyboard()
 end
 
 local function build()
@@ -581,11 +629,11 @@ local function setKeyboard(on)
   if on then
     kb.view, kb.symbols = "keys", false
     fill()
-    layoutKeyboard()
+    placeOpen()
     focusKey(kb.row, kb.col)
   else
     for _, row in ipairs(kb.rows) do for _, k in ipairs(row) do k:Hide() end end
-    layoutKeyboard()
+    placeOpen()
     coverMacros()
     local held = ns.Pad.held -- another window may hold its own by now
     if held and held:GetParent() == kb then ns.Pad:Hold(nil) end
@@ -739,6 +787,7 @@ function M:PadTouchKey(k)
 end
 
 local function keyUnder()
+  if kb.view == "read" then return nil end
   for r = 1, kb.count do
     for i = 1, kb.rows[r].count do
       if kb.rows[r][i]:IsMouseOver() then return kb.rows[r][i] end
@@ -759,6 +808,7 @@ local function onPress()
     if M.padBehind and (kb.touchedAt or 0) < at then return end
     if inside then
       M.touchHold = true
+      if last and live() and kb.view == "read" and kb:IsMouseOver() then setReading(false) end
       -- the first look leaves it to the key's own OnMouseDown
       local k = last and live() and (kb.touchedAt or 0) < at and keyUnder()
       if k then M:PadTouchKey(k) elseif last then restoreDraft() end
@@ -867,7 +917,7 @@ local function setOpen(frame)
   if frame then
     if not kb then build() end
     local sizes = openSizes()
-    M.padHolder:SetSize(sizes.text[1], sizes.text[2])
+    placeOpen()
     M.padHolder:ClearAllPoints()
     M.padHolder:SetPoint("TOP", UIParent, "TOP", 0, -(sizes.top + 36))
     ns.Pad:Dress(frame, PAD_OPTS)
@@ -1010,7 +1060,7 @@ function M:PadTick()
   if kb.on and kb.view == "keys" and quickChanged() then fill() end
   -- the marked key: only while the chat has the pad
   local held = ns.Pad.held
-  if focused and kb.on then
+  if focused and kb.on and kb.view ~= "read" then
     if held ~= currentKey() then ns.Pad:Hold(currentKey()) end
   elseif held and held:GetParent() == kb then
     ns.Pad:Hold(nil)

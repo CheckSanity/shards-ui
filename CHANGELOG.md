@@ -7,6 +7,9 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 
 ### Added
 - Professions, spellbook, trainer, character and inspect: an icon beside the close button switches between our window and Blizzard's, and back. Addons that build on Blizzard's window, like ForeverRecipes, work there as usual. With a gamepad, click the left stick. A window always opens as ours
+- Chat with a gamepad: click the left stick to put the keyboard away and read. The lines take its place, D-pad up / down turns the pages, the right stick scrolls. The left stick again, or B, brings the keyboard back with what you had written
+
+- Professions: while you craft, the line at the bottom of the window shows the cast with its time, which one of how many it is, and how long the whole series will take. With a gamepad, X stops it
 
 ### Changed
 - Books and letters: the text starts level with the title and uses the full width of the window; on a monitor it is a step larger, like in our other windows
@@ -14,6 +17,10 @@ the player sees, not how the code does it. `node scripts/release.js <version>` t
 ### Fixed
 - Books and letters with a gamepad: the page arrows are in the title row by the page number, no longer yellow ones over the line under it, and gone when there is only one page. D-pad left / right turns the page, up / down scrolls a long one, and the key hints are ours
 - Books and letters: pages that fill the whole window are no longer cut off on the right
+- Gamepad: after switching between professions, talking to an NPC no longer fails with "action blocked"
+- Professions: a recipe's description no longer runs into the "Reagents" heading
+- Gamepad hints: two buttons that do the same now stand together before their words, instead of one that looks empty
+- Quest translations from Forever Rosetta Stone: required items and rewards are rows in our style, with names that fit
 
 ## 0.3.2 (2026-12-31)
 

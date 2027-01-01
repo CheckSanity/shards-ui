@@ -154,6 +154,11 @@ The chat (2026-12-24): a screenshot scene that opened it with `FrameShown` from 
 `FrameHidden` was refused in `SmartNavigation:DeactivateBinding`; from then on our bags and settings were refused in
 `ActivateBinding`, and `SetPreferredGamepadInteractTarget` was forbidden "because of Shards_Social". Which value was tainted
 first is not known (no taint log). The scene now only draws the open chat (`Chat:PadPose`), without the navigation.
+Professions (2026-12-31, from Blizzard's source; no taint log): `SetPreferredGamepadInteractTarget()` and `InteractUnit()` forbidden
+"because of Shards_Interface" after switching professions on our rail. `C_TradeSkillUI.OpenTradeSkill` sends `TRADE_SKILL_SHOW` inside
+the call (`SynchronousEvent` in the API docs), so `ProfessionsFrame` selects its tab and sets its pad bindings in our name. With a pad
+another profession is opened by casting its spell from a secure button (`ProfessionsPad.lua` `opener`). Before calling a game function that
+opens or changes a Blizzard window, look for `SynchronousEvent` on the event it sends.
 **Check:** `/shards pad` lists tainted
 gamepad / chat state; a guard runs at login (gamepad UI on) and prints a warning only if the binding
 stack, gamepad focus or chat globals are tainted.

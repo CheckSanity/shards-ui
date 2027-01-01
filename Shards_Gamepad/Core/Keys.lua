@@ -67,8 +67,12 @@ function Keys:Bind(frame, cur)
     for key, fn in pairs(keys or {}) do
       if not (want and want[key]) then
         want = want or {}
-        keyHandlers[key], keyReleases[key] = fn, opts.released
-        want[key] = { keyButton(key):GetName(), "LeftButton" }
+        if type(fn) == "string" then
+          want[key] = fn -- one of the game's own commands (CHATPAGEUP): its code runs as its own
+        else
+          keyHandlers[key], keyReleases[key] = fn, opts.released
+          want[key] = { keyButton(key):GetName(), "LeftButton" }
+        end
       end
     end
     local switch = Pad.Switch.Action(frame)
@@ -93,12 +97,13 @@ function Keys:Bind(frame, cur)
   -- Blizzard's own.
   local claim = not lastClaim or GetTime() - lastClaim >= 0.25
   for key, v in pairs(want or {}) do
-    local action = "CLICK " .. v[1] .. ":" .. v[2]
+    local command = type(v) == "string"
+    local action = command and v or "CLICK " .. v[1] .. ":" .. v[2]
     local lost = bound[key] == action and GetBindingAction(key, true) ~= action
     if bound[key] ~= action or (lost and claim) then
       if lost then lastClaim = GetTime() end
       SetOverrideBinding(owner, true, key, nil)
-      SetOverrideBindingClick(owner, true, key, v[1], v[2])
+      if command then SetOverrideBinding(owner, true, key, v) else SetOverrideBindingClick(owner, true, key, v[1], v[2]) end
       bound[key] = action
     end
   end

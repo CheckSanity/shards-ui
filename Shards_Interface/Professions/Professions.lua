@@ -20,7 +20,7 @@ local ns = Shards -- the core's namespace (this file is part of a load-on-demand
 --               have / need with where to get the rest (bank, merchant, other
 --               character, Auction House); count, Queue, Create all, Create
 --   Queue tab   the queue across professions and its shopping list; Create next
---   footer      skill bar, rank, the queue's state, Shopping list
+--   footer      skill bar, rank, the queue's state, Shopping list; while crafting, the craft (ProfessionsCraft.lua)
 --   switch      beside the close button: to Blizzard's own window (where addons like
 --               ForeverRecipes are) and back (Core/Cover.lua)
 --
@@ -55,6 +55,7 @@ M.words = {
   spells = "Drag the icon to your action bar",
   spell = "Drag it to your action bar",
   queueEmpty = "Queue is empty. Pick a recipe and press Queue.",
+  notOpened = "Open %s from your spellbook",
 }
 
 --------------------------------------------------------------------------
@@ -286,23 +287,26 @@ function M:Build(tf)
   ft:SetHeight(FOOT_H)
   local fline = Kit:Divider(ft)
   fline:SetPoint("TOPLEFT"); fline:SetPoint("TOPRIGHT")
-  ft.name = Theme:CreateFontString(ft, 12, "OVERLAY", nil, "semibold")
+  ft.rest = CreateFrame("Frame", nil, ft) -- all of it but the craft going on
+  ft.rest:SetAllPoints()
+  ft.name = Theme:CreateFontString(ft.rest, 12, "OVERLAY", nil, "semibold")
   ft.name:SetPoint("LEFT", 14, 0)
-  ft.bar = statusBar(ft, 14)
+  ft.bar = statusBar(ft.rest, 14)
   ft.bar:SetWidth(160)
   ft.bar:SetPoint("LEFT", ft.name, "RIGHT", 12, 0)
-  ft.tier = Kit:Text(ft, "muted")
+  ft.tier = Kit:Text(ft.rest, "muted")
   ft.tier:SetPoint("LEFT", ft.bar, "RIGHT", 12, 0)
-  ft.list = Kit:Button(ft, "Shopping list", "secondary", function()
+  ft.list = Kit:Button(ft.rest, "Shopping list", "secondary", function()
     M.tab = "queue"
     if M.view == "all" then M.view = D:Current() and "prof" or "all" end
     M:Refresh()
   end)
   ft.list:SetPoint("RIGHT", -12, 0)
-  ft.queue = Theme:CreateFontString(ft, 12, "OVERLAY", nil, "medium")
+  ft.queue = Theme:CreateFontString(ft.rest, 12, "OVERLAY", nil, "medium")
   ft.queue:SetPoint("RIGHT", ft.list, "LEFT", -12, 0)
   ft.queue:SetJustifyH("RIGHT")
   ui.footer = ft
+  self:BuildCraft(ft)
 end
 
 -- the body's top: under the banner when it shows
@@ -362,7 +366,7 @@ function M:RailButton(i)
       if cur and cur.line == self.line then
         M.view = "prof"
       elseif not D:Open(self.line) then
-        M.flash = "Open " .. (self.label or "it") .. " from your spellbook"
+        M.flash = M.words.notOpened:format(self.label or "it")
       else
         M.view = "prof"
         M.selected, M.count = nil, 1
@@ -1021,8 +1025,7 @@ local function sourceOf(itemID, have, need)
   return "Auction", "textSecondary"
 end
 
--- the lines under what a recipe makes: how many at most, and their height
-M.descLines, M.descH = 2, 30
+M.descLines = 2 -- under what a recipe makes: at most
 
 function M:RecipeText(r)
   local desc = D:Description(r.id)
@@ -1077,12 +1080,14 @@ function M:FillRecipe(r, cur)
   end
   local desc = self:RecipeText(r)
   pane.desc:SetText(desc)
-  local descH = desc ~= "" and math.min(self.descH, (Plain(pane.desc:GetStringHeight()) or 14)) + 6 or 0
+  pane.desc:SetShown(desc ~= "")
 
+  -- under the text itself, not a height measured now: the pane may get another width after this
+  local above = desc ~= "" and pane.desc or pane.makes
   pane.reagentsLabel:ClearAllPoints()
-  pane.reagentsLabel:SetPoint("TOPLEFT", pane.makes, "BOTTOMLEFT", 0, -10 - S.air - descH)
+  pane.reagentsLabel:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -10 - S.air)
   pane.canMake:ClearAllPoints()
-  pane.canMake:SetPoint("TOPRIGHT", pane.makes, "BOTTOMRIGHT", 0, -10 - S.air - descH)
+  pane.canMake:SetPoint("TOPRIGHT", above, "BOTTOMRIGHT", 0, -10 - S.air)
   local n = D:Craftable(r, true)
   if cd then
     pane.canMake:SetText("On cooldown · " .. duration(cd)); pane.canMake:SetTextColor(Theme:Color("warning"))
@@ -1238,8 +1243,7 @@ function M:Create(n)
   if not r then return end
   if n == "all" then n = D:Craftable(r, true) end
   if not n or n < 1 then return end
-  local ok = D:Craft(r.id, n)
-  if ok then self.flash = "Making " .. n .. " x " .. r.name end
+  self:Make(r, n)
   self:Refresh()
 end
 
@@ -1252,7 +1256,7 @@ function M:CreateNext()
     return
   end
   self.selected = nxt.recipe.id
-  if D:Craft(nxt.recipe.id, nxt.n) then self.flash = "Making " .. nxt.n .. " x " .. nxt.recipe.name end
+  self:Make(nxt.recipe, nxt.n)
   self:Refresh()
 end
 
@@ -1301,6 +1305,7 @@ function M:Refresh()
   end
   self:PlaceBody(bn:IsShown())
 
+  self:FillCraft()
   self:FillRail(cur)
   local all = self.view == "all"
   self.overview:SetShown(all)
@@ -1486,6 +1491,7 @@ function M:Listen(tf)
     end
     if tf:IsShown() then M:Soon(e == "SPELL_UPDATE_COOLDOWN") end
   end)
+  self:ListenCraft()
   D:Watch(function() if tf:IsShown() then M:Soon() end end)
   tf:HookScript("OnShow", function()
     M.flash = nil

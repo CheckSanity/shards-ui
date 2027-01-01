@@ -10,7 +10,7 @@ if not ns.Input:IsPad() or not ns:GetModule("Professions") then return end
 --            (left / right); B back to the list
 --   queue    the last chip: the queue and its shopping list
 --
---   X creates (held: all you can), Y adds to the queue (in it: takes off, held: clears it);
+--   X creates (held: all you can) and, while something is being made, stops it; Y adds to the queue (in it: takes off, held: clears it);
 --   LB / RB the chips (All, Can make, Skill-up, Queue). All page: a profession's spells go to the gamepad bar.
 --
 -- The merchant strip and the Auction House panel: ProfessionsDockPad.lua.
@@ -24,10 +24,11 @@ local TITLE_H, TOOL_H, LIST_W, SIDE = 32, 44, M.size.list, M.size.side -- as in 
 
 M.words.spells = "Move to the icon to put it on your bar"
 M.words.spell = nil -- the hint bar says it
+M.words.notOpened = "Press A to open %s"
 M.words.queueEmpty = "Queue is empty. Y on a recipe adds it."
 
 -- the item's own lines (armor, stats, what it does) in the preview, in place of its tooltip
-M.descLines, M.descH = 3, 46
+M.descLines = 3
 
 local recipeText = M.RecipeText
 function M:RecipeText(r)
@@ -174,6 +175,7 @@ local function spellActions(b)
 end
 
 function M:PadCreateAction()
+  if self.run then return nil end
   local r = self:Selected()
   local n = r and not D:Cooldown(r, true) and D:Craftable(r, true) or 0
   if n < self.count then return nil end
@@ -184,6 +186,12 @@ function M:PadCreateAction()
 end
 
 function M:PadActions(cur)
+  local actions = self:PadPageActions(cur)
+  if self.run then actions.PAD3 = self:PadStop() and { "Stop" } or nil end -- (the press is the secure button's)
+  return actions
+end
+
+function M:PadPageActions(cur)
   if self.view == "all" then return {} end
   if self.tab == "queue" then
     local nxt, label = self:NextInQueue(D:Current())
@@ -214,11 +222,81 @@ function M:PadTab(step)
   chips[(at - 1 + step) % #chips + 1]:Click()
 end
 
--- A or right on the rail: into that profession. Opening one takes the game a moment: the
+-- Another profession is opened by casting its spell from a secure button, as Blizzard's own tabs do.
+-- C_TradeSkillUI.OpenTradeSkill from our code runs Blizzard's window inside our call, and that taints
+-- the pad's key bindings: no NPC can be talked to after it (docs/GAMEPAD.md "Taint").
+-- Here "open" only says whether it is open already.
+function D:Open(line)
+  local cur = self:Current()
+  return cur ~= nil and cur.line == line
+end
+
+local openers, openerCount = {}, 0
+-- enter: from the rail or a card, its list comes up; else (the queue) the page stays
+local function opener(line, enter)
+  local id = line .. (enter and "" or ":stay")
+  if openers[id] or InCombatLockdown() then return openers[id] end
+  local spell
+  for _, p in ipairs(D:List()) do if p.line == line and p.window then spell = p.spellID end end
+  if not spell then return nil end
+  openerCount = openerCount + 1
+  local b = CreateFrame("Button", "ShardsProfessionButton" .. openerCount, UIParent, "SecureActionButtonTemplate")
+  b:SetSize(1, 1)
+  b:EnableMouse(false)
+  b:RegisterForClicks("AnyDown")
+  b:SetAttribute("useOnKeyDown", true)
+  b:SetAttribute("type", "spell")
+  b:SetAttribute("spell", spell)
+  if enter then
+    b:HookScript("PostClick", function() M.tab, M.padRecipe, M.padInto = "recipe", nil, line end)
+  end
+  openers[id] = b
+  return b
+end
+
+-- the profession a key would open: the one in focus on the rail or the cards, or the queue's next
+local function toEnter(cur)
+  return cur.line and cur.line ~= "all" and not D:Open(cur.line) and opener(cur.line, true) or nil
+end
+local function toEnterRight(cur) return cur.padHome == "rail" and toEnter(cur) or nil end
+local function toContinue()
+  if M.view ~= "prof" or M.tab ~= "queue" then return nil end
+  local nxt = M:NextInQueue(D:Current())
+  return nxt and nxt.open and opener(nxt.open) or nil
+end
+
+-- Stopping a cast is the game's to do: a secure button runs its own /stopcasting. Not in the first
+-- moment of a series: a second press of X on Create would take it back.
+local stopper
+function M:PadStop()
+  if not self.run or GetTime() - self.run.since < 0.5 then return nil end
+  if stopper or InCombatLockdown() then return stopper end
+  stopper = CreateFrame("Button", "ShardsCraftStopButton1", UIParent, "SecureActionButtonTemplate")
+  stopper:SetSize(1, 1)
+  stopper:EnableMouse(false)
+  stopper:RegisterForClicks("AnyDown")
+  stopper:SetAttribute("useOnKeyDown", true)
+  stopper:SetAttribute("type", "macro")
+  stopper:SetAttribute("macrotext", "/stopcasting")
+  return stopper
+end
+
+-- X: stop what is being made (not over a spell's own X), else the queue's next profession
+local function toStopOrContinue(cur)
+  if M.run then return not (cur and cur.spell) and M:PadStop() or nil end
+  return toContinue()
+end
+
+local function secureKey(label, find)
+  return { label = label, target = find, match = function(cur) return not GetCursorInfo() and find(cur) ~= nil end }
+end
+
+-- A or right on the rail: into that page. Opening a profession takes the game a moment: the
 -- focus goes in once it is there (Refresh), unless it has moved on by then.
 -- padInto: the line waited for, "all", or true: whatever page comes up (the window opened).
 M.padInto = true
 function M:PadEnter(b)
+  if b.line ~= "all" and not D:Open(b.line) then return end -- (the stick: it can't press a secure button)
   self.tab, self.padRecipe = "recipe", nil
   self.padInto = b.line
   b:Click()
@@ -254,6 +332,11 @@ function M:PadSetup(tf)
       return function() self:PadClose() end, "Back"
     end,
     covers = function() return self.cover:Parts() end,
+    secure = {
+      PAD1 = secureKey("Open", toEnter),
+      PADDRIGHT = secureKey(nil, toEnterRight),
+      PAD3 = secureKey(nil, toStopOrContinue),
+    },
     closeButton = function() return tf.CloseButton or (tf:GetName() and _G[tf:GetName() .. "CloseButton"]) end,
   })
   -- opens on the list
@@ -270,13 +353,29 @@ function M:RailButton(i)
   if b.padHome then return b end
   b.padHome, b.padStep, b.padSide = "rail", railStep, railSide
   b.padActions = function() return { PAD1 = { "Open", function() self:PadEnter(b) end } } end
+  -- a tap on the screen: the focus, A opens it
+  b:HookScript("OnClick", function() if b.line ~= "all" and not D:Open(b.line) then self.walk:Focus(b) end end)
   return b
+end
+
+local overviewCard = M.OverviewCard
+function M:OverviewCard(i)
+  local had = self.overview.cards[i]
+  local c = overviewCard(self, i)
+  if not had then c.open:HookScript("OnClick", function(b) if not D:Open(b.line) then self.walk:Focus(b) end end) end
+  return c
 end
 
 -- the end of a list: stays there, never over to the rail; over the top the merchant's banner
 local function listEnd(row, step)
   local buy = M.ui.banner.buy
   return step < 0 and buy:IsVisible() and buy or row
+end
+
+local craftChanged = M.CraftChanged
+function M:CraftChanged()
+  craftChanged(self)
+  ns.Pad:Changed()
 end
 
 local newRow = M.Row
